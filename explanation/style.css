@@ -404,6 +404,48 @@ th {
   margin-left: 8px;
 }
 
+/* Screenshot with clickable, numbered areas (index.html "The screen, mapped").
+   Areas are positioned in percent, so they stay on target at any width. */
+.screen-map {
+  position: relative;
+  margin: 16px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.screen-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.screen-map .region {
+  position: absolute;
+  border: 2px dashed rgba(255, 77, 106, 0.9);
+  border-radius: 6px;
+}
+.screen-map .region:hover,
+.screen-map .region:focus-visible {
+  background: rgba(255, 77, 106, 0.15);
+}
+.screen-map .region span {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.legend li {
+  margin: 4px 0;
+}
+
 /* Byte layout strips on the kn5 page. */
 .bytes {
   display: flex;

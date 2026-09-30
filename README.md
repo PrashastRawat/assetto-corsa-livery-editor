@@ -20,7 +20,7 @@ npm install        # once
 npm run dev        # start the app with live reload
 npm test           # run the automated tests
 npm run build      # build the app into out/
-npm start          # run the built app
+npm start          # build, then run the production version
 ```
 
 Developer tools:

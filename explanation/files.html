@@ -90,6 +90,7 @@
 
           <h4>explanation</h4>
           <a class="file-link" href="#f-explanation-index-html">index.html</a>
+          <a class="file-link" href="#f-explanation-images-app-screen-jpg">images/app-screen.jpg</a>
           <a class="file-link" href="#f-explanation-files-html">files.html</a>
           <a class="file-link" href="#f-explanation-kn5-format-html">kn5-format.html</a>
           <a class="file-link" href="#f-explanation-style-css">style.css</a>
@@ -923,8 +924,21 @@
 
           <article class="file" id="f-explanation-index-html" data-path="explanation/index.html">
             <header><h3>explanation/index.html</h3><span class="badge tooling">tooling</span></header>
-            <p class="summary">The overview page: how to run, the big-picture diagram, folder map, journeys through the code, decisions, glossary.</p>
-            <p>The architecture diagram is inline SVG, drawn with the same colour variables as the badges so it follows light/dark mode.</p>
+            <p class="summary">The overview page: how to run, the big-picture diagram, the screen map, folder map, journeys through the code, decisions, glossary.</p>
+            <p>
+              The architecture diagram is inline SVG, drawn with the same colour variables as the badges so it follows
+              light/dark mode. The screen map is the screenshot below with <code>&lt;a&gt;</code> links placed on top of it
+              using percentage positions, so each area stays on target at any window width.
+            </p>
+          </article>
+
+          <article class="file" id="f-explanation-images-app-screen-jpg" data-path="explanation/images/app-screen.jpg">
+            <header><h3>explanation/images/app-screen.jpg</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">A screenshot of the running app (Abarth 500 loaded), used by the screen map on the overview page.</p>
+            <p>
+              It was captured automatically by driving the real app, together with the exact position of each panel, which
+              is where the map's percentages come from. If the layout changes, retake it so the numbered areas still line up.
+            </p>
           </article>
 
           <article class="file" id="f-explanation-files-html" data-path="explanation/files.html">
@@ -947,7 +961,8 @@
             <p>
               Colours are CSS variables on <code>:root</code> (<code>--text</code>, <code>--main</code>…), redefined inside
               <code>@media (prefers-color-scheme: dark)</code>, so the site follows your system's light/dark setting. The layout is a
-              CSS grid (sidebar + content) that becomes one column on narrow screens.
+              CSS grid (sidebar + content) that becomes one column on narrow screens. <code>.screen-map</code> styles the
+              clickable screenshot: numbered, dashed areas positioned in percent over the image.
             </p>
           </article>
 

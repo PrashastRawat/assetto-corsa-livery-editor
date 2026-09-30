@@ -17,6 +17,7 @@
           <a href="#start">Start here</a>
           <a href="#run">Running the project</a>
           <a href="#big-picture">The big picture</a>
+          <a href="#screen">The screen, mapped</a>
           <a href="#folders">Folder map</a>
           <a href="#click">Journey of a click</a>
           <a href="#colour">Journey of a colour change</a>
@@ -67,7 +68,7 @@
           <tr><td><code>npm run dev</code></td><td>Starts the app in development mode. Edit a file in <code>src/renderer</code> and the window updates instantly. Changes in <code>src/main</code> restart the app.</td></tr>
           <tr><td><code>npm test</code></td><td>Runs the automated tests in <code>tests/</code> (kn5 parser, JSON reader, DDS reader).</td></tr>
           <tr><td><code>npm run build</code></td><td>Produces the optimised app in <code>out/</code>.</td></tr>
-          <tr><td><code>npm start</code></td><td>Runs the built app from <code>out/</code> (run <code>npm run build</code> first).</td></tr>
+          <tr><td><code>npm start</code></td><td>Builds the app, then runs that production version (no live reload). Useful to check what users would get.</td></tr>
           <tr><td><code>npm run scan-kn5</code></td><td>Developer tool: parses the main model of every installed car and reports which ones fail and why.</td></tr>
           <tr><td><code>npm run check-explanation</code></td><td>Checks that every project file is explained on <a href="files.html">the files page</a>.</td></tr>
         </table>
@@ -167,6 +168,38 @@
           every file operation through a few checked functions in main is the security model Electron
           recommends (<code>contextIsolation</code>, <code>sandbox</code>, no <code>nodeIntegration</code>; see
           <a href="files.html#f-src-main-index-js">src/main/index.js</a>).
+        </p>
+
+        <!-- ============================================================ -->
+        <h2 id="screen">The screen, mapped to files</h2>
+        <p>
+          Which file draws which part of the window? Each numbered area links to its file's explanation
+          (click it).
+        </p>
+
+        <figure class="screen-map">
+          <img src="images/app-screen.jpg" alt="EDITRace showing the Abarth 500 with the car list, 3D view, paint panel and model panel" width="1384" height="861" />
+          <a class="region" href="files.html#f-src-renderer-src-components-TopBar-jsx" aria-label="1: TopBar.jsx" style="left:0%; top:0%; width:100%; height:5.11%"><span style="left:45%; top:50%; transform:translateY(-50%)">1</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-components-CarList-jsx" aria-label="2: CarList.jsx" style="left:0%; top:5.11%; width:20.81%; height:94.89%"><span>2</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-components-viewer-CarViewer-jsx" aria-label="3: CarViewer.jsx" style="left:20.81%; top:5.11%; width:56.07%; height:94.89%"><span style="top:auto; bottom:36px">3</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-App-jsx" aria-label="4: App.jsx" style="left:21.97%; top:6.5%; width:18.71%; height:7.43%"><span style="left:auto; right:-30px">4</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-components-PaintPanel-jsx" aria-label="5: PaintPanel.jsx" style="left:76.95%; top:5.11%; width:23.05%; height:30.08%"><span style="left:auto; right:6px">5</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-components-ModelInfo-jsx" aria-label="6: ModelInfo.jsx" style="left:76.95%; top:35.19%; width:23.05%; height:29.73%"><span style="left:auto; right:6px">6</span></a>
+        </figure>
+
+        <ol class="legend">
+          <li><a href="files.html#f-src-renderer-src-components-TopBar-jsx">TopBar.jsx</a>: app name, current Assetto Corsa folder, "Change…".</li>
+          <li><a href="files.html#f-src-renderer-src-components-CarList-jsx">CarList.jsx</a>: search box and car list. The data comes from <a href="files.html#f-src-main-cars-js">main/cars.js</a>.</li>
+          <li><a href="files.html#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer.jsx</a> with <a href="files.html#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> and <a href="files.html#f-src-renderer-src-components-viewer-StudioEnvironment-jsx">StudioEnvironment.jsx</a>: the 3D view. The car itself is built by <a href="files.html#f-src-renderer-src-three-buildCarObject-js">three/buildCarObject.js</a>.</li>
+          <li><a href="files.html#f-src-renderer-src-App-jsx">App.jsx</a>: the floating car name and the kn5 file picker.</li>
+          <li><a href="files.html#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a>: colour picker and paint materials. The recolouring happens in <a href="files.html#f-src-renderer-src-three-bodyPaint-js">three/bodyPaint.js</a>.</li>
+          <li><a href="files.html#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo.jsx</a>: facts about the kn5 file, plus <a href="files.html#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a> when opened.</li>
+        </ol>
+        <p>
+          Not visible in this picture: <a href="files.html#f-src-renderer-src-components-WelcomeScreen-jsx">WelcomeScreen.jsx</a>
+          (before a folder is chosen), <a href="files.html#f-src-renderer-src-components-LoadProgress-jsx">LoadProgress.jsx</a>
+          (while a car loads), <a href="files.html#f-src-renderer-src-components-CarLoadError-jsx">CarLoadError.jsx</a> and
+          <a href="files.html#f-src-renderer-src-components-Notice-jsx">Notice.jsx</a> (when something goes wrong).
         </p>
 
         <!-- ============================================================ -->
