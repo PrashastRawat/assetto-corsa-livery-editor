@@ -208,6 +208,7 @@
               <li><code>createWindow()</code> makes a <code>BrowserWindow</code> (1400×900, dark background so there's no white flash) and loads the UI into it.</li>
               <li><code>webPreferences</code> is the security setup: <code>contextIsolation: true</code>, <code>nodeIntegration: false</code>, <code>sandbox: true</code>. Together they make the page a normal, powerless web page. The <code>preload</code> path points to the bridge script.</li>
               <li><code>setWindowOpenHandler</code> blocks pop-up windows; http(s) links open in your real browser.</li>
+              <li><code>will-navigate</code> stops the window from ever leaving our page. If it could load a website, that website would get <code>window.editrace</code> too. Blocking navigation is on Electron's own security checklist.</li>
               <li><code>process.env.ELECTRON_RENDERER_URL</code> is set by electron-vite during <code>npm run dev</code>: the window then loads the live-reloading dev server instead of the built HTML file.</li>
               <li><code>app.whenReady()</code> waits until Electron is initialised, then calls <code>registerIpcHandlers()</code> and <code>createWindow()</code>.</li>
             </ul>

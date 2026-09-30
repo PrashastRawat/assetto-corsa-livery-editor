@@ -37,6 +37,12 @@ function createWindow() {
     return { action: 'deny' }
   })
 
+  // Never let the window itself navigate away from our page. A web page
+  // loaded here would get window.editrace too, so the answer is always no.
+  win.webContents.on('will-navigate', (event, url) => {
+    if (url !== win.webContents.getURL()) event.preventDefault()
+  })
+
   // In development (`npm run dev`) electron-vite runs a dev server with live
   // reload and tells us its URL. In a built app we load the HTML file instead.
   if (process.env.ELECTRON_RENDERER_URL) {
