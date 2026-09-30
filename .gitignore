@@ -1,0 +1,11 @@
+# Installed packages (recreated by `npm install`)
+node_modules/
+
+# Build output (recreated by `npm run build` / `npm run dev`)
+out/
+dist/
+
+# Logs and OS junk
+*.log
+.DS_Store
+Thumbs.db
