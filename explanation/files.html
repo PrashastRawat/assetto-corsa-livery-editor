@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EDITRace File Guide</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="brand" href="index.html">EDIT<span>Race</span> explained</a>
+        <p class="brand-sub">Every file, explained</p>
+        <input class="search" type="search" placeholder="Search files…  ( / )" data-search aria-label="Search files" />
+        <nav>
+          <a href="index.html">← Overview</a>
+          <a href="kn5-format.html">The kn5 format</a>
+
+          <h4>Project root</h4>
+          <a class="file-link" href="#f-package-json">package.json</a>
+          <a class="file-link" href="#f-package-lock-json">package-lock.json</a>
+          <a class="file-link" href="#f-electron-vite-config-mjs">electron.vite.config.mjs</a>
+          <a class="file-link" href="#f--gitignore">.gitignore</a>
+          <a class="file-link" href="#f-README-md">README.md</a>
+
+          <h4>src/main</h4>
+          <a class="file-link" href="#f-src-main-index-js">index.js</a>
+          <a class="file-link" href="#f-src-main-ipc-js">ipc.js</a>
+          <a class="file-link" href="#f-src-main-settings-js">settings.js</a>
+          <a class="file-link" href="#f-src-main-appError-js">appError.js</a>
+          <a class="file-link" href="#f-src-main-acFolder-js">acFolder.js</a>
+          <a class="file-link" href="#f-src-main-looseJson-js">looseJson.js</a>
+          <a class="file-link" href="#f-src-main-cars-js">cars.js</a>
+          <a class="file-link" href="#f-src-main-carModel-js">carModel.js</a>
+
+          <h4>src/main/kn5</h4>
+          <a class="file-link" href="#f-src-main-kn5-parseKn5-js">parseKn5.js</a>
+          <a class="file-link" href="#f-src-main-kn5-BinaryReader-js">BinaryReader.js</a>
+          <a class="file-link" href="#f-src-main-kn5-Kn5Error-js">Kn5Error.js</a>
+
+          <h4>src/preload</h4>
+          <a class="file-link" href="#f-src-preload-index-js">index.js</a>
+
+          <h4>src/shared</h4>
+          <a class="file-link" href="#f-src-shared-ipcChannels-js">ipcChannels.js</a>
+          <a class="file-link" href="#f-src-shared-kn5Model-js">kn5Model.js</a>
+
+          <h4>src/renderer</h4>
+          <a class="file-link" href="#f-src-renderer-index-html">index.html</a>
+          <a class="file-link" href="#f-src-renderer-src-main-jsx">src/main.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-index-css">src/index.css</a>
+          <a class="file-link" href="#f-src-renderer-src-App-jsx">src/App.jsx</a>
+
+          <h4>…/components</h4>
+          <a class="file-link" href="#f-src-renderer-src-components-Notice-jsx">Notice.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-WelcomeScreen-jsx">WelcomeScreen.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-TopBar-jsx">TopBar.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-CarList-jsx">CarList.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-LoadProgress-jsx">LoadProgress.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-CarLoadError-jsx">CarLoadError.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a>
+
+          <h4>…/components/viewer</h4>
+          <a class="file-link" href="#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-viewer-StudioEnvironment-jsx">StudioEnvironment.jsx</a>
+
+          <h4>…/hooks</h4>
+          <a class="file-link" href="#f-src-renderer-src-hooks-useCarModel-js">useCarModel.js</a>
+
+          <h4>…/three</h4>
+          <a class="file-link" href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a>
+          <a class="file-link" href="#f-src-renderer-src-three-kn5Materials-js">kn5Materials.js</a>
+          <a class="file-link" href="#f-src-renderer-src-three-kn5Textures-js">kn5Textures.js</a>
+          <a class="file-link" href="#f-src-renderer-src-three-dds-js">dds.js</a>
+          <a class="file-link" href="#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a>
+
+          <h4>tests</h4>
+          <a class="file-link" href="#f-tests-kn5Parser-test-js">kn5Parser.test.js</a>
+          <a class="file-link" href="#f-tests-dds-test-js">dds.test.js</a>
+          <a class="file-link" href="#f-tests-looseJson-test-js">looseJson.test.js</a>
+          <a class="file-link" href="#f-tests-helpers-kn5Builder-js">helpers/kn5Builder.js</a>
+
+          <h4>scripts</h4>
+          <a class="file-link" href="#f-scripts-scan-kn5-mjs">scan-kn5.mjs</a>
+          <a class="file-link" href="#f-scripts-check-explanation-mjs">check-explanation.mjs</a>
+
+          <h4>explanation</h4>
+          <a class="file-link" href="#f-explanation-index-html">index.html</a>
+          <a class="file-link" href="#f-explanation-files-html">files.html</a>
+          <a class="file-link" href="#f-explanation-kn5-format-html">kn5-format.html</a>
+          <a class="file-link" href="#f-explanation-style-css">style.css</a>
+          <a class="file-link" href="#f-explanation-site-js">site.js</a>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <h1>Every file, explained</h1>
+        <p class="lead">
+          One card per file, grouped by folder. Each says what the file does, how it works, and which files it
+          talks to. Press <code>/</code> to search.
+        </p>
+        <p>
+          The coloured badge says which world the file runs in:
+          <span class="badge main">main</span> Node.js side,
+          <span class="badge preload">preload</span> the bridge,
+          <span class="badge renderer">renderer</span> the window/UI,
+          <span class="badge shared">shared</span> used by several,
+          <span class="badge tests">tests</span> automated tests,
+          <span class="badge tooling">tooling</span> configuration and developer tools.
+          New to this? Read <a href="index.html#big-picture">the big picture</a> first.
+        </p>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-root">
+          <h2 class="folder-title">Project root</h2>
+          <p>Configuration files that describe the project as a whole.</p>
+
+          <article class="file" id="f-package-json" data-path="package.json">
+            <header><h3>package.json</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">The project's ID card: its name, the commands you can run, and the libraries it needs.</p>
+            <h4>What's inside</h4>
+            <ul>
+              <li><code>"main": "./out/main/index.js"</code> tells Electron which file to start: the <em>built</em> version of <a href="#f-src-main-index-js">src/main/index.js</a>.</li>
+              <li><code>"scripts"</code>: the shortcuts behind <code>npm run dev</code>, <code>npm test</code>, <code>npm run scan-kn5</code>… Each one just runs a command-line tool (electron-vite, vitest, node).</li>
+              <li><code>"dependencies"</code>: libraries used by the app itself (React, three.js, React Three Fiber, drei).</li>
+              <li><code>"devDependencies"</code>: tools only needed while developing (Electron, electron-vite, Vite, Tailwind, Vitest).</li>
+            </ul>
+            <h4>Worth knowing</h4>
+            <p>
+              Version numbers like <code>"^19.3.0"</code> mean "19.3.0 or a newer 19.x". Vite is pinned to version 7
+              because electron-vite 5 doesn't support Vite 8 yet. The <code>scan-kn5</code> script passes
+              <code>--disable-warning=MODULE_TYPELESS_PACKAGE_JSON</code> because Node detects that our <code>.js</code>
+              files use <code>import</code>/<code>export</code> and would otherwise print a harmless warning.
+            </p>
+            <p class="try"><strong>Try it:</strong> run <code>npm run</code> with no name to list every script.</p>
+          </article>
+
+          <article class="file" id="f-package-lock-json" data-path="package-lock.json">
+            <header><h3>package-lock.json</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">An automatically generated list of the <em>exact</em> version of every installed library.</p>
+            <p>
+              <code>package.json</code> says "React 19.x"; the lock file says "exactly 19.3.0, downloaded from here,
+              with this checksum", for every library and every library's library. It makes <code>npm install</code>
+              give everyone the same versions. You never edit it by hand: npm updates it when you add or upgrade a
+              package. It should be committed to git.
+            </p>
+          </article>
+
+          <article class="file" id="f-electron-vite-config-mjs" data-path="electron.vite.config.mjs">
+            <header><h3>electron.vite.config.mjs</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">Tells electron-vite how to build the three parts of the app.</p>
+            <h4>What it does</h4>
+            <p>
+              It has one section per part: <code>main</code>, <code>preload</code> and <code>renderer</code>. By
+              convention electron-vite looks for <code>src/main/index.js</code>, <code>src/preload/index.js</code> and
+              <code>src/renderer/index.html</code>, so we only configure what's special:
+            </p>
+            <ul>
+              <li>the <code>@shared</code> alias, so any file can write <code>import … from '@shared/ipcChannels.js'</code> instead of a long <code>../../../shared/…</code> path;</li>
+              <li>for the renderer, the React plugin (understands JSX, live reload) and the Tailwind plugin (generates CSS classes).</li>
+            </ul>
+            <h4>Worth knowing</h4>
+            <p>
+              The <code>.mjs</code> extension means "this file uses <code>import</code>/<code>export</code>" (ES
+              modules). The build output goes to <code>out/</code>, which is ignored by git.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-package-json">package.json</a> <a href="#f-src-shared-ipcChannels-js">shared/ipcChannels.js</a></p>
+          </article>
+
+          <article class="file" id="f--gitignore" data-path=".gitignore">
+            <header><h3>.gitignore</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">Files and folders git should never save.</p>
+            <p>
+              <code>node_modules/</code> (hundreds of MB of downloaded libraries, recreated by <code>npm install</code>),
+              <code>out/</code> and <code>dist/</code> (build output, recreated by <code>npm run build</code>), plus logs and
+              operating-system junk files. Anything you can regenerate doesn't belong in git.
+            </p>
+          </article>
+
+          <article class="file" id="f-README-md" data-path="README.md">
+            <header><h3>README.md</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">The project's front page on GitHub: what it is and how to run it.</p>
+            <p>
+              Written in Markdown (<code>#</code> = heading, <code>-</code> = bullet, backticks = code). It stays short
+              on purpose and points to this explanation site for the details.
+            </p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-main">
+          <h2 class="folder-title">src/main/</h2>
+          <p>
+            The <strong>main process</strong>: Node.js code with full access to your computer. It creates the window,
+            reads the file system and parses kn5 files. The UI can only reach it through the IPC messages defined in
+            <a href="#f-src-shared-ipcChannels-js">ipcChannels.js</a>.
+          </p>
+
+          <article class="file" id="f-src-main-index-js" data-path="src/main/index.js">
+            <header><h3>src/main/index.js</h3><span class="badge main">main</span></header>
+            <p class="summary">The app's starting point: runs first, creates the window, registers the IPC handlers.</p>
+            <h4>Key parts</h4>
+            <ul>
+              <li><code>createWindow()</code> makes a <code>BrowserWindow</code> (1400×900, dark background so there's no white flash) and loads the UI into it.</li>
+              <li><code>webPreferences</code> is the security setup: <code>contextIsolation: true</code>, <code>nodeIntegration: false</code>, <code>sandbox: true</code>. Together they make the page a normal, powerless web page. The <code>preload</code> path points to the bridge script.</li>
+              <li><code>setWindowOpenHandler</code> blocks pop-up windows; http(s) links open in your real browser.</li>
+              <li><code>process.env.ELECTRON_RENDERER_URL</code> is set by electron-vite during <code>npm run dev</code>: the window then loads the live-reloading dev server instead of the built HTML file.</li>
+              <li><code>app.whenReady()</code> waits until Electron is initialised, then calls <code>registerIpcHandlers()</code> and <code>createWindow()</code>.</li>
+            </ul>
+            <h4>Worth knowing</h4>
+            <p>
+              <code>__dirname</code> (the folder of the current file) works here because electron-vite builds main as a
+              CommonJS file in <code>out/main/</code>. That's why the preload path is <code>../preload/index.js</code>,
+              relative to the <em>built</em> file.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-preload-index-js">preload/index.js</a> <a href="#f-src-renderer-index-html">renderer/index.html</a></p>
+            <p class="try"><strong>Try it:</strong> change <code>width: 1400</code> to <code>1000</code>, save while <code>npm run dev</code> runs, and watch the app restart with a narrower window.</p>
+          </article>
+
+          <article class="file" id="f-src-main-ipc-js" data-path="src/main/ipc.js">
+            <header><h3>src/main/ipc.js</h3><span class="badge main">main</span></header>
+            <p class="summary">The "reception desk" of the main process: answers every request the UI sends.</p>
+            <h4>Key parts</h4>
+            <ul>
+              <li><code>handle(channel, fn)</code>: a small wrapper around <code>ipcMain.handle</code>. It runs <code>fn</code> and always answers with <code>{ ok: true, data }</code> or <code>{ ok: false, error: { code, message, details } }</code>, so a thrown error never crashes anything and the UI always gets the same shape. Unexpected errors (bugs) are also logged; expected ones (<code>AppError</code>, <code>Kn5Error</code>) aren't.</li>
+              <li><code>requireAcFolder()</code>: reads the saved folder or throws <code>NO_AC_FOLDER</code>.</li>
+              <li><code>registerIpcHandlers()</code> sets up the four requests:
+                <ul>
+                  <li><code>settings:get</code> → <code>{ acFolder }</code></li>
+                  <li><code>acFolder:pick</code> → opens the folder dialog, checks it with <a href="#f-src-main-acFolder-js">resolveAcRoot</a>, saves it. Returns <code>null</code> if you cancel.</li>
+                  <li><code>cars:list</code> → <a href="#f-src-main-cars-js">listCars()</a></li>
+                  <li><code>car:loadModel</code> → <a href="#f-src-main-carModel-js">loadCarModel()</a>, sending <code>car:loadProgress</code> messages while the file is read (<code>event.sender.send</code>).</li>
+                </ul>
+              </li>
+            </ul>
+            <h4>JavaScript worth knowing</h4>
+            <p>
+              <code>async (event, ...args) =&gt; …</code>: <code>...args</code> collects any number of arguments into an
+              array, and <code>fn(event, ...args)</code> spreads them back out. <code>await</code> inside
+              <code>try</code> means a rejected Promise lands in <code>catch</code> just like a thrown error.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-shared-ipcChannels-js">ipcChannels.js</a> <a href="#f-src-preload-index-js">preload/index.js</a> <a href="#f-src-main-settings-js">settings.js</a> <a href="#f-src-main-cars-js">cars.js</a> <a href="#f-src-main-carModel-js">carModel.js</a></p>
+            <p class="try"><strong>Try it:</strong> add a new handler, e.g. <code>handle('app:version', () =&gt; app.getVersion())</code> (import <code>app</code> from electron). Then expose it in the preload and call it from the UI.</p>
+          </article>
+
+          <article class="file" id="f-src-main-settings-js" data-path="src/main/settings.js">
+            <header><h3>src/main/settings.js</h3><span class="badge main">main</span></header>
+            <p class="summary">Remembers your Assetto Corsa folder between launches, in a small JSON file.</p>
+            <ul>
+              <li>The file lives in Electron's per-user folder: <code>%APPDATA%\editrace\settings.json</code> on Windows (<code>app.getPath('userData')</code>).</li>
+              <li><code>loadSettings()</code> reads and parses it, returning <code>{}</code> if it doesn't exist yet (first launch).</li>
+              <li><code>saveSettings(changes)</code> merges the changes into what's saved (<code>{ ...old, ...changes }</code>) and writes it back, creating the folder if needed.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-scripts-scan-kn5-mjs">scan-kn5.mjs</a> (reads the same file)</p>
+            <p class="try"><strong>Try it:</strong> open <code>%APPDATA%\editrace\settings.json</code> in Notepad. Delete the file and restart the app: you're back on the welcome screen.</p>
+          </article>
+
+          <article class="file" id="f-src-main-appError-js" data-path="src/main/appError.js">
+            <header><h3>src/main/appError.js</h3><span class="badge main">main</span></header>
+            <p class="summary">An <code>Error</code> with a short code (like <code>NOT_AC_FOLDER</code>) next to a friendly message.</p>
+            <p>
+              <code>class AppError extends Error</code> creates a new kind of error that has everything a normal
+              <code>Error</code> has, plus a <code>code</code>. The UI shows the message to you and can use the code to
+              decide what to do. <a href="#f-src-main-ipc-js">ipc.js</a> uses <code>instanceof AppError</code> to tell
+              "expected problem" apart from "bug". Codes used so far: <code>NOT_AC_FOLDER</code>,
+              <code>NO_AC_FOLDER</code>, <code>BAD_REQUEST</code>, <code>FILE_UNREADABLE</code>, <code>CANCELLED</code>.
+            </p>
+          </article>
+
+          <article class="file" id="f-src-main-acFolder-js" data-path="src/main/acFolder.js">
+            <header><h3>src/main/acFolder.js</h3><span class="badge main">main</span></header>
+            <p class="summary">Answers "is this an Assetto Corsa folder?", forgivingly.</p>
+            <ul>
+              <li><code>resolveAcRoot(pickedFolder)</code>: if you picked <code>…\content\cars</code> or <code>…\content</code> by mistake, it walks up to the real root. Then it checks that <code>content\cars</code> exists, or throws a <code>NOT_AC_FOLDER</code> error that says exactly which folder to pick.</li>
+              <li><code>carsFolder(acRoot)</code>: builds the path to <code>content\cars</code>.</li>
+            </ul>
+            <p>
+              <code>path.join</code>, <code>basename</code> and <code>dirname</code> build and take apart paths correctly on every
+              operating system (backslashes on Windows, slashes elsewhere).
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-main-cars-js">cars.js</a> <a href="#f-src-main-carModel-js">carModel.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-main-looseJson-js" data-path="src/main/looseJson.js">
+            <header><h3>src/main/looseJson.js</h3><span class="badge main">main</span></header>
+            <p class="summary">Reads Assetto Corsa's "almost JSON" files, which <code>JSON.parse</code> rejects.</p>
+            <p>
+              On your PC, 130 of 273 <code>ui_car.json</code> files contain real line breaks and tabs inside
+              text (strict JSON requires <code>\n</code>), and some mods leave trailing commas. <code>parseLooseJson()</code>
+              first tries normal <code>JSON.parse</code>. If that fails it repairs the text and tries again:
+            </p>
+            <ul>
+              <li><code>escapeControlCharsInStrings()</code> walks the text one character at a time, tracking whether it's inside a <code>"string"</code> (and whether the previous character was a <code>\</code>). Only line breaks/tabs <em>inside</em> strings are escaped; whitespace between values is left alone.</li>
+              <li>A regular expression removes commas right before <code>}</code> or <code>]</code>.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-cars-js">cars.js</a> <a href="#f-tests-looseJson-test-js">looseJson.test.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-main-cars-js" data-path="src/main/cars.js">
+            <header><h3>src/main/cars.js</h3><span class="badge main">main</span></header>
+            <p class="summary">Lists the installed cars: one entry per folder in <code>content\cars</code>.</p>
+            <h4>Key parts</h4>
+            <ul>
+              <li><code>readUiInfo(carDir)</code>: reads the name, brand and class from <code>ui\ui_car.json</code> using <a href="#f-src-main-looseJson-js">parseLooseJson</a>. If even that fails, a regular expression grabs just <code>"name"</code>/<code>"brand"</code>.</li>
+              <li><code>readLod0FromIni(carDir)</code>: if a mod ships an unpacked <code>data\lods.ini</code>, reads which file is <code>[LOD_0]</code>, the main model. (Kunos packs <code>data</code> into the encrypted <code>data.acd</code>, which we never open.)</li>
+              <li><code>pickDefaultKn5()</code>: the <code>lods.ini</code> answer if there is one; otherwise the <strong>largest</strong> <code>.kn5</code> that isn't <code>collider.kn5</code>, because the most detailed model is always the biggest file.</li>
+              <li><code>listCars(acRoot)</code>: describes all folders in parallel with <code>Promise.allSettled</code> (one broken folder can't break the list), hides folders without any <code>.kn5</code> (DLC placeholders Steam installs for cars you don't own) and sorts by name.</li>
+            </ul>
+            <p>Each car is <code>{ id, name, brand, carClass, kn5Files: [{ file, sizeBytes }], defaultKn5 }</code>. The <code>id</code> is the folder name, which is how AC itself identifies cars.</p>
+            <h4>JavaScript worth knowing</h4>
+            <p>
+              <code>readdir(dir, { withFileTypes: true })</code> returns entries you can ask <code>isFile()</code> /
+              <code>isDirectory()</code>. Some mods contain <em>folders</em> named like <code>unp_car.kn5</code>, so checking
+              <code>isFile()</code> matters. <code>?.</code> (optional chaining) returns <code>undefined</code> instead of crashing when
+              something is missing: <code>match(...)?.[1]</code>.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-main-acFolder-js">acFolder.js</a> <a href="#f-src-main-looseJson-js">looseJson.js</a> <a href="#f-src-renderer-src-components-CarList-jsx">CarList.jsx</a></p>
+          </article>
+
+          <article class="file" id="f-src-main-carModel-js" data-path="src/main/carModel.js">
+            <header><h3>src/main/carModel.js</h3><span class="badge main">main</span></header>
+            <p class="summary">Reads one car's <code>.kn5</code> from disk (with progress) and hands it to the parser.</p>
+            <h4>Key parts</h4>
+            <ul>
+              <li><code>assertPlainName()</code>: <strong>security</strong>. The UI sends only a car id and a file name. We refuse anything with slashes or <code>..</code> and rebuild the full path ourselves, so a compromised page could never read <code>..\..\Windows\…</code>.</li>
+              <li><code>readFileInChunks()</code>: opens the file, allocates one <code>Uint8Array</code> of the right size, and fills it 4 MB at a time. After each chunk it reports progress and asks "am I cancelled?".</li>
+              <li><code>latestLoadId</code>: every load gets a number. When you click another car, a newer load starts and older ones stop at their next chunk (<code>CANCELLED</code>), so a slow disk isn't busy reading a car you no longer want.</li>
+              <li><code>loadCarModel()</code>: validates, reads, then calls <a href="#f-src-main-kn5-parseKn5-js">parseKn5()</a> and times it. Returns <code>{ carId, kn5File, fileSizeBytes, parseMs, model }</code>.</li>
+            </ul>
+            <h4>Why chunks?</h4>
+            <p>
+              Car models are 3 to 520 MB. <code>fs.readFile</code> would read everything in one go with no way to
+              show progress or stop. Reading in chunks costs almost nothing and makes big loads feel alive.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-main-kn5-parseKn5-js">parseKn5.js</a> <a href="#f-src-renderer-src-hooks-useCarModel-js">useCarModel.js</a> <a href="#f-src-renderer-src-components-LoadProgress-jsx">LoadProgress.jsx</a></p>
+            <p class="try"><strong>Try it:</strong> change <code>CHUNK_BYTES</code> to <code>256 * 1024</code> and load a car: the progress bar moves in finer steps.</p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-kn5">
+          <h2 class="folder-title">src/main/kn5/</h2>
+          <p>
+            The kn5 parser. It has no Electron code at all, so tests and plain Node scripts can use it directly. The
+            file format itself is explained on <a href="kn5-format.html">its own page</a>.
+          </p>
+
+          <article class="file" id="f-src-main-kn5-parseKn5-js" data-path="src/main/kn5/parseKn5.js">
+            <header><h3>src/main/kn5/parseKn5.js</h3><span class="badge main">main</span></header>
+            <p class="summary">Turns the bytes of a <code>.kn5</code> file into a JavaScript object: textures, materials and the node tree.</p>
+            <h4>How it reads the file</h4>
+            <ol>
+              <li><strong>Header:</strong> checks the <code>sc6969</code> signature and version (5 or 6).</li>
+              <li><strong>Textures:</strong> <code>readTexture()</code> for each: name + a <em>copy</em> of the image bytes, with the format detected by <code>detectImageFormat()</code>.</li>
+              <li><strong>Materials:</strong> <code>readMaterial()</code>: name, shader, blend mode, properties (<code>ksDiffuse</code>…) and texture slots (<code>txDiffuse</code> → <code>"Carpaint.dds"</code>).</li>
+              <li><strong>Node tree:</strong> <code>readNode()</code> reads one node and then <em>calls itself</em> for each child (recursion). Mesh nodes use <code>readMesh()</code>/<code>readSkinnedMesh()</code>.</li>
+            </ol>
+            <h4>Details that matter</h4>
+            <ul>
+              <li><code>readVertices()</code> splits the interleaved vertex data (position, normal, uv, tangent… per vertex) into separate <code>Float32Array</code>s, the layout three.js wants. Tangents and bone weights are skipped because the viewer doesn't use them yet.</li>
+              <li><code>readIndices()</code> checks no triangle points to a vertex that doesn't exist; <code>readMaterialId()</code> checks the material exists. Garbage data (encrypted files) fails these quickly.</li>
+              <li><code>MAX_TREE_DEPTH</code> (200) stops a corrupted file from recursing forever.</li>
+              <li><code>protectionBlockName()</code> looks at bytes left over after the tree. Some protected mods append a block of named entries there (<code>"ver.&lt;mesh&gt;.i"</code>, <code>"acd.checksum.e"</code>) and deliberately scramble the visible vertex data: such cars rendered as shattered glass. If the leftovers start like a named entry, the parser throws <code>KN5_PROTECTED</code>. Only the first name is read; nothing in the block is decoded. Other leftovers produce a <em>warning</em>.</li>
+              <li>Any unexpected JavaScript error is converted into a <code>Kn5Error</code> "unreadable", so callers only ever see one kind of error.</li>
+            </ul>
+            <h4>Tested on real cars</h4>
+            <p>
+              <code>npm run scan-kn5</code> parses the main model of every installed car. On your install
+              (274 cars, 18.4 GB of models) parsing took 23 seconds in total, 592 ms for the largest 519 MB file.
+              Reading from disk usually takes longer than parsing. The first full scan is also what revealed the
+              protected mods: 30 files had tens of MB "left over" after the tree, which turned out to be the
+              encrypted block described above.
+            </p>
+            <p>
+              Final result on your install: <strong>241 cars open</strong>, <strong>30 refused as protected</strong>
+              (<code>KN5_PROTECTED</code>) and <strong>3 refused as unreadable</strong> (<code>KN5_UNREADABLE</code>: scrambled
+              from the very first texture, which is how the encrypted RSS and ASR mods look). No car loads as garbage.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-kn5-BinaryReader-js">BinaryReader.js</a> <a href="#f-src-main-kn5-Kn5Error-js">Kn5Error.js</a> <a href="#f-src-shared-kn5Model-js">kn5Model.js</a> <a href="#f-src-main-carModel-js">carModel.js</a> <a href="#f-tests-kn5Parser-test-js">kn5Parser.test.js</a> <a href="kn5-format.html">kn5 format</a></p>
+          </article>
+
+          <article class="file" id="f-src-main-kn5-BinaryReader-js" data-path="src/main/kn5/BinaryReader.js">
+            <header><h3>src/main/kn5/BinaryReader.js</h3><span class="badge main">main</span></header>
+            <p class="summary">Reads numbers and strings from a block of bytes, one after another, and refuses to read past the end.</p>
+            <h4>How it works</h4>
+            <p>
+              It keeps a cursor (<code>offset</code>). Each method reads a value at the cursor and moves it forward:
+              <code>u8</code>, <code>bool</code>, <code>i32</code>, <code>u32</code>, <code>f32</code>, <code>vec(n)</code>,
+              <code>matrix()</code>, <code>string()</code>, <code>bytesCopy(n)</code>, <code>skip(n)</code>. Numbers are read with a
+              <code>DataView</code>, a standard JavaScript tool for reading typed numbers from bytes, passing
+              <code>true</code> for little-endian.
+            </p>
+            <h4>The safety checks</h4>
+            <ul>
+              <li><code>ensure(count)</code> runs before every read: not enough bytes left → <code>Kn5Error</code> with the byte position.</li>
+              <li><code>string()</code> rejects negative or huge lengths.</li>
+              <li><code>count(minBytesEach)</code> reads a count and checks it could fit: 2 billion vertices × 44 bytes can't fit in a 40 MB file, so it fails immediately instead of trying to allocate gigabytes.</li>
+            </ul>
+            <p>
+              <code>bytesCopy()</code> uses <code>new Uint8Array(view)</code> to make a real copy. Careful: Node's
+              <code>Buffer.slice()</code> does <em>not</em> copy, it returns a window onto the same memory. This bug was
+              caught while writing the parser; a test now checks it.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-kn5-parseKn5-js">parseKn5.js</a> <a href="#f-src-main-kn5-Kn5Error-js">Kn5Error.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-main-kn5-Kn5Error-js" data-path="src/main/kn5/Kn5Error.js">
+            <header><h3>src/main/kn5/Kn5Error.js</h3><span class="badge main">main</span></header>
+            <p class="summary">The parser's error messages, written for people.</p>
+            <ul>
+              <li><code>KN5_NOT_KN5</code>: doesn't start with <code>sc6969</code>.</li>
+              <li><code>KN5_UNSUPPORTED_VERSION</code>: a version other than 5 or 6.</li>
+              <li><code>KN5_UNREADABLE</code>: the contents don't follow the kn5 layout.</li>
+              <li><code>KN5_PROTECTED</code>: the file follows the layout but carries an encrypted block, so its visible 3D data is scrambled on purpose.</li>
+            </ul>
+            <p>
+              Each message says the file may be encrypted/protected, damaged or an unsupported variant, and that
+              <strong>EDITRace does not open protected files</strong>. The technical reason (e.g. "at byte 14: texture count
+              … is not plausible") is kept separately in <code>details</code> and shown under "Technical details".
+              <code>static</code> methods like <code>Kn5Error.notKn5()</code> are small factories so the messages live in one place.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-kn5-parseKn5-js">parseKn5.js</a> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-renderer-src-components-CarLoadError-jsx">CarLoadError.jsx</a></p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-preload">
+          <h2 class="folder-title">src/preload/</h2>
+
+          <article class="file" id="f-src-preload-index-js" data-path="src/preload/index.js">
+            <header><h3>src/preload/index.js</h3><span class="badge preload">preload</span></header>
+            <p class="summary">The bridge: creates <code>window.editrace</code>, the UI's only way to reach the main process.</p>
+            <h4>What it does</h4>
+            <p>
+              <code>contextBridge.exposeInMainWorld('editrace', {...})</code> puts an object on the page's
+              <code>window</code>. Each function forwards one IPC message:
+            </p>
+            <ul>
+              <li><code>getSettings()</code>, <code>pickAcFolder()</code>, <code>listCars()</code>, <code>loadCarModel(carId, kn5File)</code>: each uses <code>ipcRenderer.invoke</code> and returns a Promise of <code>{ ok, data | error }</code>.</li>
+              <li><code>onLoadProgress(callback)</code> listens for <code>car:loadProgress</code> messages and returns a function that stops listening. React effects call it on cleanup.</li>
+            </ul>
+            <h4>Why not expose ipcRenderer itself?</h4>
+            <p>
+              Then the page could send <em>any</em> message. Exposing five named functions keeps the door as small as
+              possible. It's also why the renderer has no <code>require</code> and no <code>fs</code>.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-shared-ipcChannels-js">ipcChannels.js</a> <a href="#f-src-main-ipc-js">main/ipc.js</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-hooks-useCarModel-js">useCarModel.js</a></p>
+            <p class="try"><strong>Try it:</strong> in the running app press <code>Ctrl+Shift+I</code> (developer tools), open the Console and type <code>await window.editrace.listCars()</code>.</p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-shared">
+          <h2 class="folder-title">src/shared/</h2>
+          <p>Code and descriptions used by more than one world.</p>
+
+          <article class="file" id="f-src-shared-ipcChannels-js" data-path="src/shared/ipcChannels.js">
+            <header><h3>src/shared/ipcChannels.js</h3><span class="badge shared">shared</span></header>
+            <p class="summary">The names of all IPC messages, in one object: <code>IPC.listCars === 'cars:list'</code>, etc.</p>
+            <p>
+              Main and preload both import this file. If they each typed <code>'cars:list'</code> by hand, a typo on one
+              side would silently break the app. With a shared constant, both sides always agree. Two kinds are listed:
+              requests the UI makes and main answers (<code>invoke</code>/<code>handle</code>), and notifications main sends
+              without an answer (<code>loadProgress</code>, via <code>send</code>/<code>on</code>).
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">main/ipc.js</a> <a href="#f-src-preload-index-js">preload/index.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-shared-kn5Model-js" data-path="src/shared/kn5Model.js">
+            <header><h3>src/shared/kn5Model.js</h3><span class="badge shared">shared</span></header>
+            <p class="summary">Describes the shape of a parsed kn5 model, plus two small constant lists.</p>
+            <ul>
+              <li><code>BLEND_MODE</code> (opaque / alpha blend / alpha to coverage) and <code>NODE_TYPE</code> (<code>'base'</code>, <code>'mesh'</code>, <code>'skinnedMesh'</code>): named constants instead of magic numbers.</li>
+              <li><code>@typedef</code> comments describe <code>Kn5Model</code>, <code>Kn5Texture</code>, <code>Kn5Material</code>, <code>Kn5Node</code>, <code>Kn5Mesh</code>… field by field.</li>
+            </ul>
+            <h4>Worth knowing</h4>
+            <p>
+              JavaScript has no built-in way to declare "an object with these fields". <strong>JSDoc</strong> comments
+              (<code>/** @typedef … */</code>) are plain comments that document it, and VS Code reads them: hover over a
+              variable annotated with <code>@type</code> or <code>@returns</code> and you'll see its fields. That gives much of
+              TypeScript's help while staying plain JavaScript.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-kn5-parseKn5-js">parseKn5.js</a> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a> <a href="#f-src-renderer-src-three-kn5Materials-js">kn5Materials.js</a></p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-renderer">
+          <h2 class="folder-title">src/renderer/</h2>
+          <p>
+            The <strong>renderer</strong>: the web page inside the window. React builds the interface, Tailwind styles
+            it, three.js draws the car. Like any website, it can't touch files; it asks through
+            <code>window.editrace</code>.
+          </p>
+
+          <article class="file" id="f-src-renderer-index-html" data-path="src/renderer/index.html">
+            <header><h3>src/renderer/index.html</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The page Electron loads: an empty <code>&lt;div id="root"&gt;</code> and one script tag.</p>
+            <p>
+              React fills the <code>root</code> div (see <a href="#f-src-renderer-src-main-jsx">main.jsx</a>). The
+              <strong>Content-Security-Policy</strong> meta tag is a safety rule for the browser: only scripts shipped with
+              the app may run (no inline or downloaded code). <code>blob:</code> and <code>data:</code> are allowed for images
+              because textures are turned into in-memory images.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-main-jsx">main.jsx</a> <a href="#f-src-main-index-js">main/index.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-main-jsx" data-path="src/renderer/src/main.jsx">
+            <header><h3>src/renderer/src/main.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Starts React: renders <code>&lt;App /&gt;</code> into the page and loads the CSS.</p>
+            <p>
+              <code>createRoot(...).render(...)</code> hands the <code>#root</code> div to React. <code>&lt;StrictMode&gt;</code> is a
+              development helper: it deliberately runs effects twice to expose code that doesn't clean up after itself. That's
+              why every <code>useEffect</code> in this project returns a cleanup function.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-index-css">index.css</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-index-css" data-path="src/renderer/src/index.css">
+            <header><h3>src/renderer/src/index.css</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Loads Tailwind and sets page basics: full height, dark background, no page scrolling.</p>
+            <ul>
+              <li><code>@import 'tailwindcss';</code> makes Tailwind generate every utility class used anywhere in the code (<code>flex</code>, <code>p-4</code>, <code>text-zinc-400</code>…).</li>
+              <li><code>color-scheme: dark</code> tells Chromium the page is dark, so scrollbars, dropdowns and the colour picker are drawn dark too. (Before this line, the car list had a bright white scrollbar.)</li>
+              <li><code>overflow: hidden</code> on body: the app is a tool with its own scrolling panels, not a scrolling document.</li>
+            </ul>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-App-jsx" data-path="src/renderer/src/App.jsx">
+            <header><h3>src/renderer/src/App.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The main screen. It owns the app's state and decides what to show.</p>
+            <h4>State it keeps (<code>useState</code>)</h4>
+            <ul>
+              <li><code>acFolder</code>: <code>undefined</code> while asking main, <code>null</code> if never chosen (welcome screen), otherwise the path.</li>
+              <li><code>cars</code>, <code>carsStatus</code>, <code>hiddenWithoutModel</code>: the car list.</li>
+              <li><code>selectedCarId</code>, <code>selectedKn5</code>: what you clicked.</li>
+              <li><code>paint</code>: <code>{ enabled, color, keepTexture }</code>, and <code>bodyMaterialIds</code>: a <code>Set</code> of material ids treated as paint.</li>
+              <li><code>error</code>: a folder/list problem shown in a <a href="#f-src-renderer-src-components-Notice-jsx">Notice</a>.</li>
+            </ul>
+            <h4>Effects (<code>useEffect</code>)</h4>
+            <ul>
+              <li>On start: ask main for the saved settings.</li>
+              <li>When the folder changes: load the car list. The <code>cancelled</code> flag ignores a late answer if the folder changed again meanwhile.</li>
+              <li>When a new model arrives: <a href="#f-src-renderer-src-three-bodyPaint-js">guess the paint materials</a>.</li>
+            </ul>
+            <h4>Layout</h4>
+            <p>
+              TopBar across the top; below it the <a href="#f-src-renderer-src-components-CarList-jsx">CarList</a>, the 3D view
+              with floating overlays (car name + kn5 picker, progress, errors), and the right panel with
+              <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel</a> and
+              <a href="#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo</a>. Loading itself lives in the
+              <a href="#f-src-renderer-src-hooks-useCarModel-js">useCarModel</a> hook.
+            </p>
+            <h4>React worth knowing</h4>
+            <p>
+              <strong>Never change state in place.</strong> <code>toggleBodyMaterial</code> makes a <em>new</em>
+              <code>Set</code>, changes it and stores that. React notices a new object and re-renders; if you modify the
+              old Set, React sees "same object" and nothing updates. <code>useCallback</code> keeps the same function
+              object between renders, so child components and effects that depend on it don't re-run needlessly.
+              <code>useMemo</code> caches a computed value (the material list) until its inputs change.
+            </p>
+            <p class="links"><strong>Connected to:</strong> every file in <a href="#folder-components">components/</a>, <a href="#f-src-renderer-src-hooks-useCarModel-js">useCarModel.js</a>, <a href="#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a>, <a href="#f-src-preload-index-js">window.editrace</a></p>
+            <p class="try"><strong>Try it:</strong> change the default colour <code>'#c8102e'</code> in the <code>paint</code> state to your favourite colour.</p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-components">
+          <h2 class="folder-title">src/renderer/src/components/</h2>
+          <p>
+            React components: functions that receive <strong>props</strong> (inputs) and return JSX (what to show).
+            Most are "presentational": they display what App gives them and report clicks back through callback
+            props like <code>onSelect</code>.
+          </p>
+
+          <article class="file" id="f-src-renderer-src-components-Notice-jsx" data-path="src/renderer/src/components/Notice.jsx">
+            <header><h3>components/Notice.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">A coloured message box (error / warning / info) with an optional title and ✕ button.</p>
+            <p>
+              <code>kind</code> picks the colours from the <code>STYLES</code> object. <code>children</code> is whatever you put
+              between the tags: <code>&lt;Notice&gt;this text&lt;/Notice&gt;</code>. <code>role="alert"</code> makes screen readers
+              announce errors.
+            </p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-WelcomeScreen-jsx" data-path="src/renderer/src/components/WelcomeScreen.jsx">
+            <header><h3>components/WelcomeScreen.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The first screen: explains where Assetto Corsa usually lives and offers the "Choose folder" button.</p>
+            <p>Shown while <code>acFolder</code> is <code>null</code>. Any folder error is passed in as <code>children</code> and shown under the button.</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-TopBar-jsx" data-path="src/renderer/src/components/TopBar.jsx">
+            <header><h3>components/TopBar.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The top strip: app name, current Assetto Corsa folder and a "Change…" button.</p>
+            <p><code>truncate</code> (Tailwind) cuts long paths with "…"; the full path is in the tooltip (<code>title</code>).</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-CarList-jsx" data-path="src/renderer/src/components/CarList.jsx">
+            <header><h3>components/CarList.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The left sidebar: a search box and the list of cars.</p>
+            <ul>
+              <li>The search text is local state: only this component needs it.</li>
+              <li><code>useMemo</code> recomputes the filtered list only when the cars or the search text change. It matches name, brand and folder id.</li>
+              <li>Each car is a <code>&lt;button&gt;</code> (keyboard accessible) that calls <code>onSelect(car.id)</code>. The selected one gets a red left border.</li>
+              <li>The footer counts folders hidden because they contain no model.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-main-cars-js">main/cars.js</a> (where the data comes from)</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-LoadProgress-jsx" data-path="src/renderer/src/components/LoadProgress.jsx">
+            <header><h3>components/LoadProgress.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The "Reading abarth500.kn5… 12.4 / 42.5 MB" box with a progress bar.</p>
+            <p>
+              Two stages: <code>'reading'</code> (bar width = percentage read) and <code>'building'</code> (full bar, pulsing,
+              "Preparing 3D view…"). Above 50 MB it adds a hint that the first load from a hard drive can be slow.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-hooks-useCarModel-js">useCarModel.js</a> <a href="#f-src-main-carModel-js">main/carModel.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-CarLoadError-jsx" data-path="src/renderer/src/components/CarLoadError.jsx">
+            <header><h3>components/CarLoadError.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Explains why a car couldn't be shown: title, message, collapsible technical details.</p>
+            <p>
+              The message comes from main (<a href="#f-src-main-kn5-Kn5Error-js">Kn5Error</a> or AppError). This file only
+              adds a title per error code (<code>TITLES</code>) and hides the technical detail in a
+              <code>&lt;details&gt;</code> element, a built-in HTML collapsible.
+            </p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-PaintPanel-jsx" data-path="src/renderer/src/components/PaintPanel.jsx">
+            <header><h3>components/PaintPanel.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The body colour controls and the list of "paint" materials.</p>
+            <ul>
+              <li><code>&lt;input type="color"&gt;</code> is the browser's own colour picker. Its <code>onChange</code> fires continuously while you drag, which is what makes the colour change <em>live</em>.</li>
+              <li>Swatches: quick colours. The active one gets a ring.</li>
+              <li>"Keep livery texture (tint it)" switches between solid colour and colour multiplied over the original texture.</li>
+              <li>"Show original paint" sets <code>enabled: false</code>.</li>
+              <li>The checkbox list lets you fix the automatic guess of which materials are paint. It opens by itself if nothing was recognised.</li>
+            </ul>
+            <p>
+              Every change calls <code>onPaintChange({ ...paint, color })</code>: <code>...paint</code> copies the old
+              settings and then overrides one field, creating a new object for React.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-ModelInfo-jsx" data-path="src/renderer/src/components/ModelInfo.jsx">
+            <header><h3>components/ModelInfo.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Facts about the loaded model, any texture problems, and the node tree.</p>
+            <p>
+              File, size, kn5 version, parse time, texture/material counts, and (once built) meshes and triangles. Textures
+              that couldn't be displayed are listed with the reason. Parser warnings are shown too. The node tree is inside a
+              collapsible section.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a> (stats, texture problems)</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-NodeTree-jsx" data-path="src/renderer/src/components/NodeTree.jsx">
+            <header><h3>components/NodeTree.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The kn5 node tree as an expandable list (▣ group, ◆ mesh, ◇ skinned mesh).</p>
+            <p>
+              <code>TreeNode</code> is <strong>recursive</strong>: it renders a <code>TreeNode</code> for each child, just like
+              the parser's <code>readNode()</code>. Children are only rendered when a node is opened, so a tree with
+              thousands of nodes stays fast. Nodes hidden in the outside view are greyed out.
+            </p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-viewer">
+          <h2 class="folder-title">src/renderer/src/components/viewer/</h2>
+          <p>
+            The 3D view, written with <strong>React Three Fiber</strong>: three.js objects written as JSX tags. Components
+            inside <code>&lt;Canvas&gt;</code> can use <code>useThree()</code> to reach the renderer, camera and scene.
+          </p>
+
+          <article class="file" id="f-src-renderer-src-components-viewer-CarViewer-jsx" data-path="src/renderer/src/components/viewer/CarViewer.jsx">
+            <header><h3>viewer/CarViewer.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The <code>&lt;Canvas&gt;</code>: background, lighting, the car, a ground shadow and orbit controls.</p>
+            <ul>
+              <li><code>frameloop="demand"</code>: draw only when something changes, not 60 times a second.</li>
+              <li><code>gl={{ toneMapping: THREE.NeutralToneMapping }}</code>: tone mapping converts bright 3D light into screen colours. The default (ACES) made the picked blue look pale; Neutral keeps colours true.</li>
+              <li><code>&lt;ContactShadows&gt;</code> (from drei) draws a soft shadow under the car, sized to the car.</li>
+              <li><code>&lt;OrbitControls makeDefault&gt;</code>: drag to orbit, right-drag to pan, scroll to zoom. <code>maxPolarAngle</code> stops the camera going below the ground.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-components-viewer-StudioEnvironment-jsx">StudioEnvironment.jsx</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a></p>
+            <p class="try"><strong>Try it:</strong> change the background <code>'#16181d'</code> to <code>'#e5e7eb'</code> for a light studio.</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-viewer-CarModel-jsx" data-path="src/renderer/src/components/viewer/CarModel.jsx">
+            <header><h3>viewer/CarModel.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Puts the car in the scene: builds it, frames the camera, applies the paint.</p>
+            <h4>Three effects, three jobs</h4>
+            <ol>
+              <li><strong>Build</strong> (when <code>model</code> changes): <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject()</a>. The cleanup function calls <code>dispose()</code> on the previous car to free GPU memory. Without it, every car you open would stay in video memory.</li>
+              <li><strong>Frame</strong> (when a new car is built): puts the camera at a 3/4 front view, far enough to fit the whole car (a little trigonometry with the camera's field of view).</li>
+              <li><strong>Paint</strong> (when colour or paint materials change): <a href="#f-src-renderer-src-three-bodyPaint-js">applyBodyPaint()</a> then <code>invalidate()</code> to request one new frame.</li>
+            </ol>
+            <h4>React worth knowing</h4>
+            <p>
+              <code>callbacks = useRef(...)</code> stores the latest <code>onBuilt</code>/<code>onBuildError</code>. A ref is a box
+              whose content can change without causing a re-render, and without making the build effect re-run (and rebuild the
+              whole car) just because the parent passed a new function.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a> <a href="#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a> <a href="#f-src-renderer-src-three-kn5Textures-js">kn5Textures.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-viewer-StudioEnvironment-jsx" data-path="src/renderer/src/components/viewer/StudioEnvironment.jsx">
+            <header><h3>viewer/StudioEnvironment.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Soft studio lighting and reflections, generated in code (works offline).</p>
+            <p>
+              Shiny paint needs something to <em>reflect</em>. three.js's <code>RoomEnvironment</code> is a small virtual room;
+              <code>PMREMGenerator</code> pre-blurs it so both rough and glossy surfaces look right. The result goes into
+              <code>scene.environment</code>, which lights every material. drei's <code>&lt;Environment preset&gt;</code> would
+              download an image from the internet, which is why we don't use it. The component draws nothing itself
+              (<code>return null</code>).
+            </p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-hooks">
+          <h2 class="folder-title">src/renderer/src/hooks/</h2>
+
+          <article class="file" id="f-src-renderer-src-hooks-useCarModel-js" data-path="src/renderer/src/hooks/useCarModel.js">
+            <header><h3>hooks/useCarModel.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">A custom hook that runs the whole "load a car" process and reports which stage it's in.</p>
+            <p>Stages: <code>'idle'</code> → <code>'reading'</code> (with bytes loaded) → <code>'building'</code> → <code>'ready'</code>, or <code>'error'</code>.</p>
+            <ul>
+              <li>The effect starts when the car id or file changes: it subscribes to progress messages, calls <code>window.editrace.loadCarModel()</code> and moves to <code>'building'</code> when the parsed model arrives.</li>
+              <li>The cleanup sets <code>cancelled = true</code> and unsubscribes, so answers for a car you already left are ignored.</li>
+              <li><code>markBuilt</code> / <code>markBuildFailed</code> are called by the 3D view when it finishes.</li>
+              <li><code>setState((s) =&gt; …)</code> (the function form) uses the <em>current</em> state, which matters when many progress messages arrive quickly.</li>
+            </ul>
+            <p>A <strong>custom hook</strong> is just a function starting with <code>use</code> that uses other hooks. It keeps App.jsx short.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-preload-index-js">preload</a> <a href="#f-src-main-carModel-js">main/carModel.js</a></p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-three">
+          <h2 class="folder-title">src/renderer/src/three/</h2>
+          <p>Plain JavaScript (no React) that turns parsed kn5 data into three.js objects.</p>
+
+          <article class="file" id="f-src-renderer-src-three-buildCarObject-js" data-path="src/renderer/src/three/buildCarObject.js">
+            <header><h3>three/buildCarObject.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Builds the three.js scene graph for a car: textures, materials, then Groups and Meshes.</p>
+            <h4>Steps</h4>
+            <ol>
+              <li><strong>Textures:</strong> <code>textureFor(name)</code> creates each needed texture once (materials often share them) and records problems ("BC7 not supported by this GPU", "not stored in this kn5 file").</li>
+              <li><strong>Materials:</strong> one three.js material per kn5 material, via <a href="#f-src-renderer-src-three-kn5Materials-js">createMaterial()</a>. Only materials actually used by a mesh get textures.</li>
+              <li><strong>Nodes:</strong> <code>convertNode()</code>, recursive again: base node → <code>THREE.Group</code> with the matrix split into position/rotation/scale; mesh node → <code>THREE.Mesh</code> with a <code>BufferGeometry</code> made of the parser's arrays (no copying).</li>
+              <li><strong>Place:</strong> measures the visible meshes (<code>visibleBounds()</code>), centres the car and puts its lowest point on the ground.</li>
+            </ol>
+            <h4>Hidden by default</h4>
+            <p>
+              <code>HIDDEN_BY_DEFAULT</code> hides what AC also hides in the outside view: <code>COCKPIT_HR</code>/<code>STEER_HR</code>
+              (high-detail interior for the driver's camera), <code>*BLUR*</code> (motion-blurred rims), <code>DAMAGE*</code> (cracked
+              glass) and <code>CINTURE_ON*</code> (fastened seatbelts; "cinture" is Italian for belts). These names come from surveying
+              real cars.
+            </p>
+            <h4>A lesson learned</h4>
+            <p>
+              The first version mirrored the car (<code>scale.x = -1</code>) on the theory that DirectX data is "left-handed". The
+              Abarth's side decal then read "HTRABA". Removing the mirror fixed it. The data is used as stored.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-kn5Materials-js">kn5Materials.js</a> <a href="#f-src-renderer-src-three-kn5Textures-js">kn5Textures.js</a> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a></p>
+            <p class="try"><strong>Try it:</strong> remove <code>/^COCKPIT_HR$/i</code> from <code>HIDDEN_BY_DEFAULT</code> and look through a car's window: the high- and low-detail interiors now overlap.</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-three-kn5Materials-js" data-path="src/renderer/src/three/kn5Materials.js">
+            <header><h3>three/kn5Materials.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Translates an Assetto Corsa material into a three.js material.</p>
+            <p>AC's shaders can't be copied exactly, so the important parts are translated:</p>
+            <ul>
+              <li><code>txDiffuse</code> texture → <code>map</code>. No texture → neutral grey.</li>
+              <li>Blend mode 1 → <code>transparent</code> (glass); alpha-tested or blend mode 2 → <code>alphaTest = 0.5</code> (cut-out grilles).</li>
+              <li><code>ksSpecularEXP</code> (sharpness of highlights) → <code>roughness</code>, with the standard conversion formula.</li>
+              <li><code>fresnelMaxLevel</code> ≥ 0.1 (reflective paint, chrome) → <code>MeshPhysicalMaterial</code> with a clear-coat layer.</li>
+            </ul>
+            <p>Helpers <code>prop()</code> and <code>diffuseTextureName()</code> are also used by the paint logic.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a> <a href="#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a> <a href="kn5-format.html#materials">kn5 materials</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-three-kn5Textures-js" data-path="src/renderer/src/three/kn5Textures.js">
+            <header><h3>three/kn5Textures.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Turns an embedded image (DDS/PNG/JPEG) into a GPU texture.</p>
+            <ul>
+              <li><strong>Compressed DDS</strong> → <code>CompressedTexture</code>: sent to the GPU as-is (small and fast). <code>COMPRESSED</code> maps each format to its three.js constant and the GPU feature it needs.</li>
+              <li><strong>Uncompressed DDS</strong> → <code>DataTexture</code> from the RGBA bytes <a href="#f-src-renderer-src-three-dds-js">dds.js</a> produced.</li>
+              <li><strong>PNG/JPEG</strong> → the browser decodes them (<code>createImageBitmap</code>).</li>
+              <li><code>detectGpuTextureSupport()</code> asks the WebGL renderer which compressed formats this PC supports, so an unsupported one gives a clear message instead of a black surface.</li>
+              <li><code>flipY = false</code>: AC (DirectX) and DDS both start images at the top row, so images are uploaded unflipped and the model's UVs work unchanged. The upright "ABARTH" decal confirms it.</li>
+              <li><code>colorSpace = SRGBColorSpace</code> for colour images, so colours aren't too dark or too bright.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-dds-js">dds.js</a> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-three-dds-js" data-path="src/renderer/src/three/dds.js">
+            <header><h3>three/dds.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Our own reader for DDS images, the texture format most AC cars use.</p>
+            <h4>Why our own?</h4>
+            <p>
+              three.js's DDS loader knows only a few variants. A survey of 15 real cars found DXT5, DXT1, DXT3, 24- and 32-bit
+              colour, 8- and 16-bit greyscale, 16-bit colour and BC7. This reader handled every one.
+            </p>
+            <h4>How it works</h4>
+            <ul>
+              <li>Reads the 128-byte header: size, number of mip levels (smaller copies of the image for distant viewing), pixel format.</li>
+              <li><strong>Compressed</strong> (<code>DXT1/3/5</code>, <code>BC4/5/7</code>, old four-letter codes or the newer <code>DX10</code> numeric codes): <code>sliceMipmaps()</code> cuts the data into mip levels. Each level is (width/4 × height/4) blocks of 8 or 16 bytes. If the file ends early, the complete levels are kept.</li>
+              <li><strong>Uncompressed</strong>: <code>decodeUncompressed()</code> converts each pixel to 4 bytes (R, G, B, A) using bit masks. A mask like <code>0x00ff0000</code> means "red is in bits 16-23". The code finds the mask's lowest bit, shifts the value down and scales it to 0-255, which works for any bit layout.</li>
+              <li>Anything else → <code>DdsError</code> with the format's name, which ends up in the Model panel's texture problems.</li>
+            </ul>
+            <p>It contains no three.js code, so it can be tested in Node (<a href="#f-tests-dds-test-js">dds.test.js</a>).</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-three-bodyPaint-js" data-path="src/renderer/src/three/bodyPaint.js">
+            <header><h3>three/bodyPaint.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Decides which materials are the car's paint, and recolours them.</p>
+            <h4>The guess: <code>guessBodyMaterialIds()</code></h4>
+            <p>kn5 files don't label the paint. Real names found: <code>EXT_Carpaint</code>, <code>Carpaint</code>, <code>BODY</code>, <code>SKIN_00</code>, <code>carpaint_2</code> and, on the Italian-made Abarth, <code>CAR_Livrea</code>. Three tries, most reliable first:</p>
+            <ol>
+              <li>material <strong>name</strong> sounds like paint (<code>PAINT_WORDS</code>), minus names that clearly aren't (<code>NOT_PAINT_WORDS</code>: glass, rim, interior…);</li>
+              <li>the material uses Kunos' car-paint shader <code>ksPerPixelMultiMap_damage_dirt</code>;</li>
+              <li>its <strong>texture</strong> name sounds like paint. Least reliable: plastic and rubber parts often share the livery texture.</li>
+            </ol>
+            <p>
+              <code>NOT_PAINT_WORDS</code> treats "int" as a word only (<code>INT_body</code>), because otherwise it would match inside
+              "Carpa<b>int</b>_2". <code>describeMaterials()</code> builds the list the Paint panel shows.
+            </p>
+            <h4>The recolour: <code>applyBodyPaint()</code></h4>
+            <p>
+              The first time a material is touched, its original colour and texture are saved in <code>material.userData.original</code>.
+              Then painted materials get the new colour, with the texture removed (solid) or kept (tint). Everything else is restored
+              from the saved original. Adding or removing a texture changes the shader program, hence <code>needsUpdate = true</code>.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a></p>
+            <p class="try"><strong>Try it:</strong> find a car where the guess is wrong, then add its paint material's name pattern to <code>PAINT_WORDS</code>.</p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-tests">
+          <h2 class="folder-title">tests/</h2>
+          <p>
+            Automated checks, run with <code>npm test</code> (the <strong>Vitest</strong> tool). Each <code>it('…')</code> is one
+            test; <code>expect(value).toBe(expected)</code> fails the test if they differ. The tests don't need Assetto Corsa
+            installed: they build small fake files in memory.
+          </p>
+
+          <article class="file" id="f-tests-kn5Parser-test-js" data-path="tests/kn5Parser.test.js">
+            <header><h3>tests/kn5Parser.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks the kn5 parser on valid files and on files it must refuse.</p>
+            <ul>
+              <li><strong>Valid:</strong> version 6 and 5 files, every field of a texture/material/mesh, skinned meshes, texture bytes being real copies, extra bytes giving a warning.</li>
+              <li><strong>Refused, with the right code:</strong> wrong signature, version 7, truncated file, 2 billion vertices, a triangle pointing to vertex 9 of 3, a missing material, a protected mod's named block after the tree (<code>"ver.BODY.i"</code>), and 4 KB of random bytes after a valid header (what an encrypted file looks like).</li>
+            </ul>
+            <p><code>errorOf(fn)</code> runs code that should throw and returns the error, so tests can check its <code>code</code> and message.</p>
+          </article>
+
+          <article class="file" id="f-tests-dds-test-js" data-path="tests/dds.test.js">
+            <header><h3>tests/dds.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks the DDS reader with tiny hand-made images.</p>
+            <p>
+              <code>makeDds()</code> writes a real DDS header. Tests cover DXT1 mip sizes, truncated files keeping complete levels,
+              BC7 in the DX10 header, a clear error for unknown formats, and exact pixel values for 24-bit BGR, 16-bit grey+alpha and
+              16-bit R5G6B5 colour.
+            </p>
+          </article>
+
+          <article class="file" id="f-tests-looseJson-test-js" data-path="tests/looseJson.test.js">
+            <header><h3>tests/looseJson.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks the forgiving JSON reader: line breaks and tabs inside text, trailing commas, byte-order mark, escaped quotes, and that real garbage still fails.</p>
+          </article>
+
+          <article class="file" id="f-tests-helpers-kn5Builder-js" data-path="tests/helpers/kn5Builder.js">
+            <header><h3>tests/helpers/kn5Builder.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Writes small, fake kn5 files byte by byte for the tests.</p>
+            <ul>
+              <li><code>ByteWriter</code>: the mirror image of <a href="#f-src-main-kn5-BinaryReader-js">BinaryReader</a>. <code>i32()</code>, <code>f32()</code>, <code>string()</code>… append bytes, and <code>build()</code> joins them. Each method returns <code>this</code>, so calls chain: <code>w.i32(1).string('ROOT')</code>.</li>
+              <li><code>buildSimpleKn5(options)</code>: one texture, one material, a root group with one triangle. Options break one thing at a time (wrong signature, bad index, a protected-style block at the end…) so each refusal can be tested.</li>
+            </ul>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-scripts">
+          <h2 class="folder-title">scripts/</h2>
+          <p>Developer tools run from the terminal with <code>npm run …</code>. They aren't part of the app.</p>
+
+          <article class="file" id="f-scripts-scan-kn5-mjs" data-path="scripts/scan-kn5.mjs">
+            <header><h3>scripts/scan-kn5.mjs</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">Parses the main model of every installed car and reports what loads, what fails and why.</p>
+            <ul>
+              <li>Uses the folder you pass, or the one saved by the app (it reads the same <code>settings.json</code>).</li>
+              <li>Picks the main model like the app does (largest non-collider). <code>--all</code> scans every kn5 file.</li>
+              <li>Prints progress, totals, the slowest file, texture formats found, warnings, failures counted by reason, and every failure with its code and detail.</li>
+            </ul>
+            <p>This is how the parser was tested against hundreds of real cars instead of one or two.</p>
+            <p class="try"><strong>Try it:</strong> <code>npm run scan-kn5 -- "D:\SteamLibrary\steamapps\common\assettocorsa"</code>. The first run reads many GB from disk and takes a while.</p>
+          </article>
+
+          <article class="file" id="f-scripts-check-explanation-mjs" data-path="scripts/check-explanation.mjs">
+            <header><h3>scripts/check-explanation.mjs</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">Checks that this page explains every file in the project.</p>
+            <p>
+              It asks git for the project's files (<code>git ls-files</code>, which respects <code>.gitignore</code>), collects every
+              <code>data-path="…"</code> on this page, and lists files that aren't explained, and explanations of files that no longer
+              exist. It exits with an error code if either list isn't empty.
+            </p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-explanation">
+          <h2 class="folder-title">explanation/</h2>
+          <p>This website. Plain HTML, CSS and JavaScript: no build step, just double-click <code>index.html</code>.</p>
+
+          <article class="file" id="f-explanation-index-html" data-path="explanation/index.html">
+            <header><h3>explanation/index.html</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">The overview page: how to run, the big-picture diagram, folder map, journeys through the code, decisions, glossary.</p>
+            <p>The architecture diagram is inline SVG, drawn with the same colour variables as the badges so it follows light/dark mode.</p>
+          </article>
+
+          <article class="file" id="f-explanation-files-html" data-path="explanation/files.html">
+            <header><h3>explanation/files.html</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">This page: one card per project file.</p>
+            <p>
+              Each card is an <code>&lt;article class="file" data-path="…"&gt;</code>. The <code>data-path</code> attribute is what
+              <a href="#f-scripts-check-explanation-mjs">check-explanation</a> reads, and what the search box filters.
+            </p>
+          </article>
+
+          <article class="file" id="f-explanation-kn5-format-html" data-path="explanation/kn5-format.html">
+            <header><h3>explanation/kn5-format.html</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">The kn5 file format, section by section, with the byte layouts and how protected files are detected.</p>
+          </article>
+
+          <article class="file" id="f-explanation-style-css" data-path="explanation/style.css">
+            <header><h3>explanation/style.css</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">Shared styles for all pages.</p>
+            <p>
+              Colours are CSS variables on <code>:root</code> (<code>--text</code>, <code>--main</code>…), redefined inside
+              <code>@media (prefers-color-scheme: dark)</code>, so the site follows your system's light/dark setting. The layout is a
+              CSS grid (sidebar + content) that becomes one column on narrow screens.
+            </p>
+          </article>
+
+          <article class="file" id="f-explanation-site-js" data-path="explanation/site.js">
+            <header><h3>explanation/site.js</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">The search box and "current section" highlight.</p>
+            <ul>
+              <li><code>setupSearch()</code>: on every keystroke, hides cards whose text doesn't contain the search, plus their sidebar links and empty folder headings. <code>/</code> focuses the box.</li>
+              <li><code>highlightCurrentSection()</code>: an <code>IntersectionObserver</code> tells us which section is at the top of the screen, and its sidebar link is highlighted.</li>
+            </ul>
+          </article>
+        </section>
+
+        <nav class="page-nav">
+          <a href="index.html">← Overview</a>
+          <a href="kn5-format.html">The kn5 format →</a>
+        </nav>
+      </main>
+    </div>
+  </body>
+</html>

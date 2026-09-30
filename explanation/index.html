@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EDITRace Explained</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="brand" href="index.html">EDIT<span>Race</span> explained</a>
+        <p class="brand-sub">A guided tour of the code, for JavaScript developers.</p>
+        <nav>
+          <h4>This page</h4>
+          <a href="#start">Start here</a>
+          <a href="#run">Running the project</a>
+          <a href="#big-picture">The big picture</a>
+          <a href="#folders">Folder map</a>
+          <a href="#click">Journey of a click</a>
+          <a href="#colour">Journey of a colour change</a>
+          <a href="#decisions">Important decisions</a>
+          <a href="#glossary">Glossary</a>
+          <a href="#next">What could come next</a>
+          <h4>Other pages</h4>
+          <a href="files.html">Every file, explained</a>
+          <a href="kn5-format.html">The kn5 file format</a>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <h1 id="start">EDITRace, explained</h1>
+        <p class="lead">
+          EDITRace is a free, open-source livery (skin) editor for Assetto Corsa. This site explains how the
+          code works: every file, why it exists, and how the pieces talk to each other.
+        </p>
+
+        <div class="callout info">
+          <p><strong>How to read this site.</strong></p>
+          <p>
+            1. Read <a href="#big-picture">the big picture</a>: it explains the three "worlds" an Electron app
+            is split into. Everything else makes sense after that.<br />
+            2. Follow <a href="#click">the journey of a click</a> to see a real request travel through the code.<br />
+            3. Use <a href="files.html">Every file, explained</a> as a reference whenever you open a file.
+          </p>
+        </div>
+
+        <p>
+          Version 0.1 does five things: sets up the project, lets you pick your Assetto Corsa folder and lists
+          the installed cars, reads the car's <code>.kn5</code> 3D model file, shows it in a 3D view you can
+          orbit around, and lets you change the body colour live.
+        </p>
+
+        <p>
+          The whole project is written in <strong>plain JavaScript</strong> (no TypeScript). React components
+          use <code>.jsx</code> files: JavaScript plus HTML-like tags. Where the shape of an object matters,
+          it's described in comments (see <a href="files.html#f-src-shared-kn5Model-js">kn5Model.js</a>).
+        </p>
+
+        <!-- ============================================================ -->
+        <h2 id="run">Running the project</h2>
+        <p>Open a terminal in the project folder (<code>D:\Projects\EDITRace</code>) and run:</p>
+        <table>
+          <tr><th>Command</th><th>What it does</th></tr>
+          <tr><td><code>npm install</code></td><td>Downloads all libraries into <code>node_modules/</code>. Needed once (and after <code>package.json</code> changes).</td></tr>
+          <tr><td><code>npm run dev</code></td><td>Starts the app in development mode. Edit a file in <code>src/renderer</code> and the window updates instantly. Changes in <code>src/main</code> restart the app.</td></tr>
+          <tr><td><code>npm test</code></td><td>Runs the automated tests in <code>tests/</code> (kn5 parser, JSON reader, DDS reader).</td></tr>
+          <tr><td><code>npm run build</code></td><td>Produces the optimised app in <code>out/</code>.</td></tr>
+          <tr><td><code>npm start</code></td><td>Runs the built app from <code>out/</code> (run <code>npm run build</code> first).</td></tr>
+          <tr><td><code>npm run scan-kn5</code></td><td>Developer tool: parses the main model of every installed car and reports which ones fail and why.</td></tr>
+          <tr><td><code>npm run check-explanation</code></td><td>Checks that every project file is explained on <a href="files.html">the files page</a>.</td></tr>
+        </table>
+        <div class="callout">
+          <p>
+            <strong>Tip:</strong> the first time you open a big car, reading it from a hard drive can take a
+            while (Windows Defender also scans it). The app shows a progress bar. Opening the same car again
+            is fast because Windows keeps it in memory.
+          </p>
+        </div>
+
+        <!-- ============================================================ -->
+        <h2 id="big-picture">The big picture: three worlds</h2>
+        <p>
+          An Electron app is a website running inside its own Chrome window, plus a Node.js program that
+          controls it. For security they run as <strong>separate processes</strong> (separate programs) and
+          can only talk by sending messages. EDITRace's code is split the same way:
+        </p>
+
+        <svg class="diagram" viewBox="0 0 860 390" role="img" aria-label="Diagram: the main process (Node.js) reads files and parses kn5; the preload script is a bridge; the renderer shows the React UI and 3D view. They exchange IPC messages. src/shared is used by all three.">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)" />
+            </marker>
+          </defs>
+
+          <!-- Disk -->
+          <rect x="20" y="280" width="220" height="70" rx="10" fill="none" stroke="var(--muted)" stroke-dasharray="5 4" />
+          <text x="130" y="308" text-anchor="middle" font-weight="600">Your disk</text>
+          <text x="130" y="330" text-anchor="middle" class="muted" font-size="13">assettocorsa\content\cars</text>
+          <line x1="130" y1="232" x2="130" y2="276" stroke="var(--muted)" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+
+          <!-- Main -->
+          <rect x="20" y="40" width="220" height="190" rx="12" fill="none" stroke="var(--main)" stroke-width="2.5" />
+          <text x="130" y="68" text-anchor="middle" font-weight="700" style="fill: var(--main)">MAIN process</text>
+          <text x="130" y="88" text-anchor="middle" class="muted" font-size="13">Node.js · src/main</text>
+          <text x="36" y="120" font-size="13.5">• creates the window</text>
+          <text x="36" y="142" font-size="13.5">• folder dialog, settings</text>
+          <text x="36" y="164" font-size="13.5">• lists cars (reads files)</text>
+          <text x="36" y="186" font-size="13.5">• reads + parses .kn5</text>
+          <text x="36" y="208" font-size="13.5">• full access to your PC</text>
+
+          <!-- Preload -->
+          <rect x="320" y="70" width="210" height="130" rx="12" fill="none" stroke="var(--preload)" stroke-width="2.5" />
+          <text x="425" y="98" text-anchor="middle" font-weight="700" style="fill: var(--preload)">PRELOAD</text>
+          <text x="425" y="118" text-anchor="middle" class="muted" font-size="13">the bridge · src/preload</text>
+          <text x="425" y="148" text-anchor="middle" font-size="13.5">builds window.editrace</text>
+          <text x="425" y="170" text-anchor="middle" font-size="13.5">(5 small functions,</text>
+          <text x="425" y="188" text-anchor="middle" font-size="13.5">nothing else)</text>
+
+          <!-- Renderer -->
+          <rect x="610" y="40" width="230" height="190" rx="12" fill="none" stroke="var(--renderer)" stroke-width="2.5" />
+          <text x="725" y="68" text-anchor="middle" font-weight="700" style="fill: var(--renderer)">RENDERER</text>
+          <text x="725" y="88" text-anchor="middle" class="muted" font-size="13">the window · src/renderer</text>
+          <text x="626" y="120" font-size="13.5">• React user interface</text>
+          <text x="626" y="142" font-size="13.5">• three.js 3D view</text>
+          <text x="626" y="164" font-size="13.5">• paint colour logic</text>
+          <text x="626" y="186" font-size="13.5">• a normal web page:</text>
+          <text x="626" y="208" font-size="13.5">  NO file access</text>
+
+          <!-- Arrows -->
+          <line x1="606" y1="120" x2="534" y2="120" stroke="var(--muted)" stroke-width="2" marker-end="url(#arrow)" />
+          <text x="570" y="110" text-anchor="middle" class="muted" font-size="12">calls</text>
+          <line x1="316" y1="120" x2="244" y2="120" stroke="var(--muted)" stroke-width="2" marker-end="url(#arrow)" />
+          <text x="280" y="110" text-anchor="middle" class="muted" font-size="12">IPC</text>
+          <path d="M244 215 C 400 262, 470 262, 606 215" fill="none" stroke="var(--muted)" stroke-width="2" marker-end="url(#arrow)" />
+          <text x="425" y="264" text-anchor="middle" class="muted" font-size="12">answers + progress messages</text>
+
+          <!-- Shared -->
+          <rect x="320" y="295" width="210" height="60" rx="12" fill="none" stroke="var(--shared)" stroke-width="2.5" />
+          <text x="425" y="320" text-anchor="middle" font-weight="700" style="fill: var(--shared)">SHARED</text>
+          <text x="425" y="340" text-anchor="middle" class="muted" font-size="13">src/shared · used by all three</text>
+        </svg>
+
+        <div class="cards">
+          <div class="card">
+            <h3><span class="badge main">main</span></h3>
+            <p>A Node.js program. It can read files, open dialogs and do anything on your PC. It has no visible UI of its own.</p>
+          </div>
+          <div class="card">
+            <h3><span class="badge renderer">renderer</span></h3>
+            <p>The window's web page: React draws the buttons and lists, three.js draws the car. Like any website, it <em>cannot</em> touch your files.</p>
+          </div>
+          <div class="card">
+            <h3><span class="badge preload">preload</span></h3>
+            <p>A tiny script that runs before the page and hands it exactly five functions (<code>window.editrace.*</code>). That's the only door between the two worlds.</p>
+          </div>
+          <div class="card">
+            <h3><span class="badge shared">shared</span></h3>
+            <p>Constants and descriptions both sides agree on: the names of IPC messages and the shape of a parsed kn5 model.</p>
+          </div>
+        </div>
+
+        <p>
+          <strong>Why so strict?</strong> If the page could read files directly and ever displayed something
+          malicious, that content could read your files too. Keeping the page "just a web page" and routing
+          every file operation through a few checked functions in main is the security model Electron
+          recommends (<code>contextIsolation</code>, <code>sandbox</code>, no <code>nodeIntegration</code>; see
+          <a href="files.html#f-src-main-index-js">src/main/index.js</a>).
+        </p>
+
+        <!-- ============================================================ -->
+        <h2 id="folders">Folder map</h2>
+<pre>EDITRace/
+├─ package.json               project name, scripts (npm run ...) and libraries
+├─ electron.vite.config.mjs   how the three parts are built
+├─ src/
+│  ├─ main/                   <span style="color:var(--main)">MAIN process (Node.js)</span>
+│  │  ├─ index.js             app start, creates the window
+│  │  ├─ ipc.js               answers the UI's requests
+│  │  ├─ settings.js          remembers the AC folder
+│  │  ├─ acFolder.js          "is this an Assetto Corsa folder?"
+│  │  ├─ cars.js              lists installed cars
+│  │  ├─ looseJson.js         reads AC's not-quite-valid JSON
+│  │  ├─ carModel.js          reads a .kn5 from disk (with progress)
+│  │  ├─ appError.js          errors with a code + friendly message
+│  │  └─ kn5/                 the kn5 parser
+│  │     ├─ parseKn5.js       reads the whole file format
+│  │     ├─ BinaryReader.js   reads numbers/strings from bytes, safely
+│  │     └─ Kn5Error.js       "can't read this file" messages
+│  ├─ preload/index.js        <span style="color:var(--preload)">the bridge: window.editrace</span>
+│  ├─ shared/                 <span style="color:var(--shared)">used by main, preload and renderer</span>
+│  │  ├─ ipcChannels.js       names of the IPC messages
+│  │  └─ kn5Model.js          shape of a parsed kn5 model
+│  └─ renderer/               <span style="color:var(--renderer)">the UI (runs in the window)</span>
+│     ├─ index.html           the page that React fills
+│     └─ src/
+│        ├─ main.jsx          starts React
+│        ├─ App.jsx           the main screen and its state
+│        ├─ index.css         Tailwind + page basics
+│        ├─ components/       buttons, lists, panels (+ viewer/ for 3D)
+│        ├─ hooks/            useCarModel: the loading steps
+│        └─ three/            kn5 → three.js conversion, textures, paint
+├─ tests/                     automated tests (npm test)
+├─ scripts/                   developer tools (scan-kn5, check-explanation)
+└─ explanation/               this website</pre>
+
+        <!-- ============================================================ -->
+        <h2 id="click">Journey of a click: from the car list to the 3D view</h2>
+        <p>What happens, step by step, when you click "Abarth 500 EsseEsse" in the list.</p>
+        <ol class="flow">
+          <li>
+            <span class="badge renderer where">renderer</span>
+            <strong>CarList</strong> calls <code>onSelect("abarth500")</code>. <strong>App</strong> stores the
+            car id and its default model file (<code>abarth500.kn5</code>) in React state.
+            <br /><small><a href="files.html#f-src-renderer-src-components-CarList-jsx">CarList.jsx</a> → <a href="files.html#f-src-renderer-src-App-jsx">App.jsx</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            The state change re-runs the <strong>useCarModel</strong> hook. Its effect calls
+            <code>window.editrace.loadCarModel("abarth500", "abarth500.kn5")</code> and starts listening for
+            progress messages.
+            <br /><small><a href="files.html#f-src-renderer-src-hooks-useCarModel-js">useCarModel.js</a></small>
+          </li>
+          <li>
+            <span class="badge preload where">preload</span>
+            That function sends the IPC message <code>"car:loadModel"</code> to the main process and returns a
+            Promise for the answer.
+            <br /><small><a href="files.html#f-src-preload-index-js">preload/index.js</a>, <a href="files.html#f-src-shared-ipcChannels-js">ipcChannels.js</a></small>
+          </li>
+          <li>
+            <span class="badge main where">main</span>
+            <strong>ipc.js</strong> receives it, looks up the saved Assetto Corsa folder and calls
+            <code>loadCarModel()</code>.
+            <br /><small><a href="files.html#f-src-main-ipc-js">ipc.js</a></small>
+          </li>
+          <li>
+            <span class="badge main where">main</span>
+            <strong>carModel.js</strong> checks the names are plain names (no <code>..\</code> tricks), builds
+            the path, and reads the file 4 MB at a time, sending a <code>"car:loadProgress"</code> message after
+            each chunk. The UI shows the progress bar.
+            <br /><small><a href="files.html#f-src-main-carModel-js">carModel.js</a> → <a href="files.html#f-src-renderer-src-components-LoadProgress-jsx">LoadProgress.jsx</a></small>
+          </li>
+          <li>
+            <span class="badge main where">main</span>
+            <strong>parseKn5</strong> turns the bytes into a JavaScript object: textures, materials and the
+            node tree with triangle data. If the file is encrypted or damaged, it throws a
+            <code>Kn5Error</code> with a clear message instead.
+            <br /><small><a href="files.html#f-src-main-kn5-parseKn5-js">parseKn5.js</a>, <a href="kn5-format.html">the kn5 format</a></small>
+          </li>
+          <li>
+            <span class="badge main where">main</span>
+            The result travels back as the IPC answer <code>{ ok: true, data: {...} }</code>. Electron copies
+            the typed arrays (vertex data, texture bytes) into the renderer.
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            useCarModel moves to the <code>'building'</code> stage. <strong>CarViewer</strong> gets the model
+            and its <strong>CarModel</strong> component calls <code>buildCarObject()</code>: textures are
+            decoded (DDS/PNG), materials created, and the node tree becomes three.js Groups and Meshes.
+            <br /><small><a href="files.html#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> → <a href="files.html#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            The car is added to the scene, the camera is aimed at it, and the stage becomes
+            <code>'ready'</code>. The Paint and Model panels appear on the right.
+          </li>
+        </ol>
+
+        <!-- ============================================================ -->
+        <h2 id="colour">Journey of a colour change</h2>
+        <ol class="flow">
+          <li>
+            <span class="badge renderer where">renderer</span>
+            You drag the colour picker. <strong>PaintPanel</strong> calls
+            <code>onPaintChange({ enabled: true, color: "#1d4ed8", ... })</code> and App stores the new paint
+            object in state.
+            <br /><small><a href="files.html#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            React re-renders; <strong>CarModel</strong>'s paint effect runs
+            <code>applyBodyPaint()</code>, which changes the colour of the materials marked as "paint".
+            <br /><small><a href="files.html#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            <code>invalidate()</code> asks React Three Fiber for one new frame. Every mesh using those
+            materials is redrawn in the new colour. No IPC and no main process involved: it's all in the window.
+          </li>
+        </ol>
+
+        <!-- ============================================================ -->
+        <h2 id="decisions">Important decisions (and why)</h2>
+        <table>
+          <tr><th>Decision</th><th>Why</th></tr>
+          <tr>
+            <td>Parse kn5 files in the <strong>main</strong> process</td>
+            <td>Only main can read files. Parsing right where the bytes are avoids sending the raw file across and keeps the parser usable from plain Node scripts and tests.</td>
+          </tr>
+          <tr>
+            <td>Never decrypt or bypass protection</td>
+            <td>Some authors protect their models. When a file doesn't follow the kn5 layout, or carries an encrypted block, the parser stops and explains ("This model is protected by its author"). It never decodes protected data. The same goes for <code>data.acd</code> (Kunos' encrypted data pack): EDITRace never opens it.</td>
+          </tr>
+          <tr>
+            <td>A safe <code>BinaryReader</code> that checks every read</td>
+            <td>A damaged or encrypted file produces nonsense numbers ("2 billion vertices"). Checking sizes before reading turns that into a clear error instead of a crash or a huge memory allocation.</td>
+          </tr>
+          <tr>
+            <td>Read files in chunks, with progress</td>
+            <td>Car models are 30-520 MB. On a hard drive the first read can take a minute, so the app shows progress and cancels a load you no longer need.</td>
+          </tr>
+          <tr>
+            <td>Use kn5 coordinates exactly as stored</td>
+            <td>The first version mirrored the car, assuming DirectX-style "left-handed" data. The Abarth's side decal then read "HTRABA". Removing the mirror made it read "ABARTH" on both sides, so we trust the data as-is. Lesson: check assumptions against something you can see (like text).</td>
+          </tr>
+          <tr>
+            <td>Our own DDS reader</td>
+            <td>three.js's built-in loader only knows a few DDS variants. Mods use many (BC7, grey-scale, uncompressed…), so <code>dds.js</code> handles the common ones and explains the rest.</td>
+          </tr>
+          <tr>
+            <td>Render "on demand"</td>
+            <td>The 3D view only redraws when something changes, instead of 60 times per second, so the app is quiet when you aren't touching it.</td>
+          </tr>
+          <tr>
+            <td>Guess the paint materials, but let you correct it</td>
+            <td>kn5 files don't mark which material is the body paint. Names like "Carpaint" usually give it away; checkboxes cover the cases where they don't.</td>
+          </tr>
+          <tr>
+            <td>Plain JavaScript, not TypeScript</td>
+            <td>Easier to read and learn from. Data shapes are documented in comments instead (<code>@typedef</code>).</td>
+          </tr>
+        </table>
+
+        <!-- ============================================================ -->
+        <h2 id="glossary">Glossary</h2>
+        <table>
+          <tr><th>Word</th><th>Meaning</th></tr>
+          <tr><td>Electron</td><td>A framework for desktop apps built with web technology: Chromium (the browser engine) + Node.js.</td></tr>
+          <tr><td>Process</td><td>A running program. Electron runs the main process and one renderer process per window, isolated from each other.</td></tr>
+          <tr><td>IPC</td><td>Inter-process communication: sending messages between main and renderer. <code>invoke</code>/<code>handle</code> = request and answer; <code>send</code>/<code>on</code> = one-way notification.</td></tr>
+          <tr><td>Vite / electron-vite</td><td>Build tools. They bundle the source files, run the dev server with instant reload, and produce the final <code>out/</code> folder.</td></tr>
+          <tr><td>React</td><td>A UI library. You describe what the screen should look like for the current <em>state</em>; React updates the page when state changes.</td></tr>
+          <tr><td>JSX</td><td>HTML-like tags inside JavaScript (<code>&lt;button onClick={…}&gt;</code>). Vite turns it into normal function calls.</td></tr>
+          <tr><td>Hook</td><td>A React function starting with <code>use</code> (useState, useEffect, useMemo…) that gives a component memory or side effects.</td></tr>
+          <tr><td>Tailwind CSS</td><td>Styling with small class names in the markup: <code>p-4</code> = padding, <code>text-zinc-400</code> = grey text, <code>flex</code> = flexbox.</td></tr>
+          <tr><td>three.js</td><td>A 3D library for the browser (WebGL). Scenes are trees of objects: Groups, Meshes, lights, a camera.</td></tr>
+          <tr><td>React Three Fiber (R3F)</td><td>Lets you write three.js scenes as React components. <code>drei</code> is its toolbox (OrbitControls, ContactShadows…).</td></tr>
+          <tr><td>Mesh / geometry / material</td><td>A mesh is a visible 3D object = geometry (the triangles) + material (how the surface looks).</td></tr>
+          <tr><td>Texture / UV</td><td>An image wrapped onto a mesh. Each vertex has UV coordinates saying which point of the image it shows.</td></tr>
+          <tr><td>kn5</td><td>Assetto Corsa's 3D model format: textures + materials + node tree in one binary file. See <a href="kn5-format.html">the kn5 page</a>.</td></tr>
+          <tr><td>DDS</td><td>An image format made for GPUs; most AC textures use it. Often compressed (DXT/BC formats).</td></tr>
+          <tr><td>LOD</td><td>Level of detail. Cars ship several models (<code>_B</code>, <code>_C</code>, <code>_D</code>) with fewer triangles for when they're far away.</td></tr>
+          <tr><td>Livery / skin</td><td>A car's paint design. In AC, the files in <code>skins/&lt;name&gt;/</code> replace textures of the same name inside the kn5.</td></tr>
+          <tr><td>Typed array</td><td><code>Float32Array</code>, <code>Uint16Array</code>, <code>Uint8Array</code>: compact arrays of numbers used for binary and 3D data.</td></tr>
+          <tr><td>Little-endian</td><td>Byte order where the smallest part of a number comes first. kn5 and DDS use it.</td></tr>
+        </table>
+
+        <!-- ============================================================ -->
+        <h2 id="next">What could come next</h2>
+        <ul>
+          <li>Load a skin folder's textures on top of the kn5 (how AC shows liveries).</li>
+          <li>Normal maps and AC's "multi map" shader details for a closer look to the game.</li>
+          <li>Painting decals and numbers onto the livery texture, then exporting a skin folder.</li>
+          <li>Car thumbnails in the list (from <code>skins/*/preview.jpg</code>).</li>
+          <li>Parsing very large models in a background worker so main never pauses.</li>
+        </ul>
+
+        <nav class="page-nav">
+          <span></span>
+          <a href="files.html">Next: every file, explained →</a>
+        </nav>
+      </main>
+    </div>
+  </body>
+</html>

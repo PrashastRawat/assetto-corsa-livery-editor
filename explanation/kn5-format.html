@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The kn5 Format</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="brand" href="index.html">EDIT<span>Race</span> explained</a>
+        <p class="brand-sub">The kn5 file format</p>
+        <nav>
+          <h4>This page</h4>
+          <a href="#what">What a kn5 file is</a>
+          <a href="#binary">Reading binary files</a>
+          <a href="#header">1. Header</a>
+          <a href="#textures">2. Textures</a>
+          <a href="#materials">3. Materials</a>
+          <a href="#nodes">4. Node tree</a>
+          <a href="#mesh">Mesh data</a>
+          <a href="#errors">When a file can't be read</a>
+          <a href="#coords">Coordinates &amp; textures</a>
+          <h4>Other pages</h4>
+          <a href="index.html">Overview</a>
+          <a href="files.html">Every file, explained</a>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <h1 id="what">The kn5 file format</h1>
+        <p class="lead">
+          Every Assetto Corsa car and track is stored in <code>.kn5</code> files. This page explains how one
+          is laid out, byte by byte, and how <a href="files.html#f-src-main-kn5-parseKn5-js">parseKn5.js</a>
+          reads it.
+        </p>
+
+        <p>A car folder usually contains several kn5 files:</p>
+        <table>
+          <tr><th>File</th><th>What it is</th></tr>
+          <tr><td><code>abarth500.kn5</code></td><td>The main, most detailed model ("LOD A"). The biggest file. This is what EDITRace shows by default.</td></tr>
+          <tr><td><code>abarth500_B.kn5</code>, <code>_C</code>, <code>_D</code> (or <code>_lod_b</code>…)</td><td>Simpler versions used when the car is far away (levels of detail).</td></tr>
+          <tr><td><code>collider.kn5</code></td><td>An invisible, very simple shape used for crash physics.</td></tr>
+        </table>
+        <p>
+          Which file is the main model is officially written in <code>data/lods.ini</code>. Kunos packs the
+          <code>data</code> folder into the encrypted <code>data.acd</code>, which EDITRace never opens, so
+          <a href="files.html#f-src-main-cars-js">cars.js</a> reads <code>lods.ini</code> only when a mod ships
+          it unpacked and otherwise picks the largest non-collider file.
+        </p>
+
+        <h2 id="binary">Reading binary files, in 60 seconds</h2>
+        <p>
+          A text file stores characters. A <strong>binary</strong> file stores raw numbers in a fixed order,
+          and you must know that order to read it. kn5 uses a few building blocks:
+        </p>
+        <table>
+          <tr><th>Block</th><th>Size</th><th>How it's read</th></tr>
+          <tr><td>byte / flag</td><td>1 byte</td><td><code>r.u8()</code>, <code>r.bool()</code> (0 = false)</td></tr>
+          <tr><td>int32 / uint32</td><td>4 bytes</td><td><code>r.i32()</code>, <code>r.u32()</code>: whole numbers (counts, ids)</td></tr>
+          <tr><td>float</td><td>4 bytes</td><td><code>r.f32()</code>: decimal numbers (positions, settings)</td></tr>
+          <tr><td>string</td><td>4 + n bytes</td><td>an int32 length <em>n</em>, then <em>n</em> bytes of text</td></tr>
+          <tr><td>vec2 / vec3 / vec4</td><td>8 / 12 / 16 bytes</td><td>2, 3 or 4 floats in a row</td></tr>
+          <tr><td>matrix</td><td>64 bytes</td><td>16 floats: a 4×4 position/rotation/scale transform</td></tr>
+        </table>
+        <p>
+          All numbers are <strong>little-endian</strong> (lowest byte first). The
+          <a href="files.html#f-src-main-kn5-BinaryReader-js">BinaryReader</a> keeps a cursor, reads the next
+          value, and moves the cursor forward. A real example: the first 26 bytes of
+          <code>abarth500.kn5</code> in hexadecimal:
+        </p>
+<pre>73 63 36 39 36 39   06 00 00 00   00 00 00 00   50 00 00 00   01 00 00 00 ...
+ s  c  6  9  6  9   version = 6   (v6 extra)    80 textures   texture type = 1</pre>
+
+        <p>The file is four sections, one after another:</p>
+
+        <h2 id="header">1. Header</h2>
+        <div class="bytes">
+          <span>"sc6969"<small>6 bytes: signature</small></span>
+          <span>int32<small>version (5 or 6)</small></span>
+          <span>int32<small>only if version ≥ 6</small></span>
+        </div>
+        <p>
+          The signature proves it's a kn5 file. If it's missing, the parser stops immediately with
+          <code>KN5_NOT_KN5</code>. Only versions 5 and 6 are known; others give
+          <code>KN5_UNSUPPORTED_VERSION</code>. Version 6 adds one number whose meaning isn't needed to display
+          the model, so it's skipped. (On your PC, some official Kunos cars have a non-zero value
+          there, so it's not an encryption marker.)
+        </p>
+
+        <h2 id="textures">2. Textures</h2>
+        <div class="bytes">
+          <span>int32<small>texture count</small></span>
+        </div>
+        <p>then, for each texture:</p>
+        <div class="bytes">
+          <span>int32<small>type (usually 1)</small></span>
+          <span>string<small>name, e.g. "Carpaint.dds"</small></span>
+          <span>uint32<small>size in bytes</small></span>
+          <span>bytes…<small>a complete .dds or .png file</small></span>
+        </div>
+        <p>
+          The images are stored exactly as they would be on disk, so the first bytes tell the format:
+          <code>DDS </code> or <code>‰PNG</code>. That's what <code>detectImageFormat()</code> checks. The bulk
+          of a kn5 file is usually textures.
+        </p>
+
+        <h2 id="materials">3. Materials</h2>
+        <div class="bytes">
+          <span>int32<small>material count</small></span>
+        </div>
+        <p>then, for each material:</p>
+        <div class="bytes">
+          <span>string<small>name, e.g. "EXT_Carpaint"</small></span>
+          <span>string<small>shader, e.g. "ksPerPixelMultiMap"</small></span>
+          <span>byte<small>blend mode</small></span>
+          <span>byte<small>alpha tested?</small></span>
+          <span>int32<small>depth mode</small></span>
+          <span>int32<small>property count</small></span>
+          <span>properties…</span>
+          <span>int32<small>texture slot count</small></span>
+          <span>slots…</span>
+        </div>
+        <p>Each <strong>property</strong> is a shader setting:</p>
+        <div class="bytes">
+          <span>string<small>name, e.g. "ksDiffuse"</small></span>
+          <span>float<small>value</small></span>
+          <span>vec2</span>
+          <span>vec3<small>used by e.g. ksEmissive</small></span>
+          <span>vec4</span>
+        </div>
+        <p>Each <strong>texture slot</strong> connects a texture to the shader:</p>
+        <div class="bytes">
+          <span>string<small>slot, e.g. "txDiffuse"</small></span>
+          <span>int32<small>slot number</small></span>
+          <span>string<small>texture name, e.g. "Carpaint.dds"</small></span>
+        </div>
+        <table>
+          <tr><th>Blend mode</th><th>Meaning</th><th>three.js</th></tr>
+          <tr><td>0 — opaque</td><td>solid surface</td><td>normal material</td></tr>
+          <tr><td>1 — alpha blend</td><td>see-through (glass, lights)</td><td><code>transparent = true</code></td></tr>
+          <tr><td>2 — alpha to coverage</td><td>cut-out edges (grilles, meshes)</td><td><code>alphaTest = 0.5</code></td></tr>
+        </table>
+        <p>
+          Common slots: <code>txDiffuse</code> (colour), <code>txNormal</code> (surface bumps),
+          <code>txMaps</code> (shine/reflection masks), <code>txDetail</code>. Version 0.1 uses
+          <code>txDiffuse</code>; see <a href="files.html#f-src-renderer-src-three-kn5Materials-js">kn5Materials.js</a>.
+        </p>
+
+        <h2 id="nodes">4. The node tree</h2>
+        <p>
+          The rest of the file is one <strong>root node</strong>. Each node says how many children it has, and
+          those children follow it directly, each with their own children, and so on. Reading it is naturally
+          <em>recursive</em>: <code>readNode()</code> calls itself for every child.
+        </p>
+        <div class="bytes">
+          <span>int32<small>type: 1, 2 or 3</small></span>
+          <span>string<small>name, e.g. "WHEEL_LF"</small></span>
+          <span>int32<small>children count</small></span>
+          <span>byte<small>active?</small></span>
+          <span>…type-specific data…</span>
+          <span>children…</span>
+        </div>
+        <table>
+          <tr><th>Type</th><th>Name</th><th>Data</th></tr>
+          <tr><td>1</td><td>base</td><td>a 4×4 matrix: this node's position/rotation/scale relative to its parent. Wheels, doors and the steering wheel are base nodes so the game can move them.</td></tr>
+          <tr><td>2</td><td>mesh</td><td>triangles (below)</td></tr>
+          <tr><td>3</td><td>skinned mesh</td><td>triangles plus bones that bend them (mostly drivers)</td></tr>
+        </table>
+
+        <h2 id="mesh">Mesh data</h2>
+        <div class="bytes">
+          <span>byte ×3<small>cast shadows, visible, transparent</small></span>
+          <span>int32<small>vertex count</small></span>
+          <span>vertices…<small>44 bytes each</small></span>
+          <span>int32<small>index count</small></span>
+          <span>uint16…<small>3 per triangle</small></span>
+          <span>uint32<small>material id</small></span>
+          <span>uint32<small>layer</small></span>
+          <span>float ×2<small>LOD in / out</small></span>
+          <span>vec3 + float<small>bounding sphere</small></span>
+          <span>byte<small>renderable</small></span>
+        </div>
+        <p>Each vertex (a corner point) is 11 floats:</p>
+        <div class="bytes">
+          <span>vec3<small>position</small></span>
+          <span>vec3<small>normal (facing direction)</small></span>
+          <span>vec2<small>UV (texture position)</small></span>
+          <span>vec3<small>tangent</small></span>
+        </div>
+        <p>
+          Triangles are stored as <strong>indices</strong>: three vertex numbers per triangle. Vertices shared
+          by several triangles are stored once. Skinned meshes store a bone list first, use 76-byte vertices
+          (+ 4 bone weights, 4 bone numbers) and end with 8 bytes that aren't needed.
+        </p>
+        <p>
+          three.js wants each kind of data in its own array, so <code>readVertices()</code> splits them into
+          <code>positions</code>, <code>normals</code> and <code>uvs</code> (<code>Float32Array</code>s) while
+          reading. Tangents and bone weights aren't used by the viewer yet, so they're skipped.
+        </p>
+
+        <h2 id="errors">When a file can't be read</h2>
+        <p>
+          Some authors protect or encrypt their models. Such files usually still start with
+          <code>sc6969</code>, but the numbers after it are scrambled. Because every value is checked before
+          it's used, scrambled data is caught quickly:
+        </p>
+        <ul>
+          <li>a count that couldn't possibly fit in the rest of the file ("2 billion vertices"),</li>
+          <li>a text length that's negative or huge,</li>
+          <li>an unknown node type,</li>
+          <li>a triangle pointing to a vertex that doesn't exist, or a mesh pointing to a missing material,</li>
+          <li>the file ending in the middle of something.</li>
+        </ul>
+        <p>
+          Any of these throws <code>KN5_UNREADABLE</code>, and the app says the file may be encrypted/protected,
+          damaged or an unsupported variant, and that EDITRace doesn't open protected files. The technical
+          detail (e.g. <em>"at byte 1234: vertex count … is not plausible"</em>) is available under
+          "Technical details" for bug reports.
+        </p>
+        <h3>A second kind of protection</h3>
+        <p>
+          Scanning 274 real cars found another pattern. About 30 mods are perfectly readable, but after the node
+          tree comes a big block (10-70 MB) of <strong>named entries</strong>: <code>"ver.chrome.i"</code>,
+          <code>"ver.chrome.k"</code>… one pair per mesh, or <code>"acd.checksum.e"</code>. Loaded anyway, these cars
+          look like shattered glass: their visible vertex data is scrambled on purpose, and the real data is
+          encrypted in that block. The parser recognises the block by its first name (a 4-byte length followed by
+          readable text) and throws <code>KN5_PROTECTED</code>: "This model is protected by its author". Nothing in
+          the block is decoded. Leftover bytes that <em>don't</em> look like such a block only produce a warning.
+        </p>
+
+        <h2 id="coords">Coordinates and texture orientation</h2>
+        <p>
+          Y points up in both kn5 and three.js, and the positions can be used exactly as stored. This was
+          <em>tested</em>, not assumed: Assetto Corsa is a DirectX game, and DirectX programs often use
+          "left-handed" axes while three.js uses "right-handed" ones, so the first version of
+          <a href="files.html#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a> mirrored the car
+          to convert. The result: the "ABARTH" stripe on the Abarth 500 read <strong>"HTRABA"</strong> on both
+          sides. Without the mirror it reads correctly, and so do the "Rusteze" and "95" decals on another car.
+        </p>
+        <p>
+          The node matrices are stored DirectX-style (row-major); three.js's <code>Matrix4.fromArray()</code>
+          reads column-major, and the two differences cancel out, so those numbers can be used directly too.
+        </p>
+        <p>
+          DirectX also puts texture coordinate <code>v = 0</code> at the <em>top</em> of an image, and DDS
+          data starts with the top row. So textures are uploaded without flipping (<code>flipY = false</code>)
+          and the UVs are used unchanged.
+        </p>
+
+        <nav class="page-nav">
+          <a href="files.html">← Every file, explained</a>
+          <a href="index.html">Overview</a>
+        </nav>
+      </main>
+    </div>
+  </body>
+</html>
