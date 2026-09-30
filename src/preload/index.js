@@ -1,0 +1,27 @@
+// PRELOAD script: runs inside the window, before the UI, with a tiny bit of
+// extra power. It builds `window.editrace`, the ONLY way the UI can talk to
+// the Node side. Each function just forwards a message over IPC and returns
+// a Promise of { ok, data } or { ok: false, error }.
+//
+// Why not give the UI full Node access? A web page with file-system access is
+// dangerous if it ever shows untrusted content. This keeps the door small.
+
+import { contextBridge, ipcRenderer } from 'electron'
+import { IPC } from '@shared/ipcChannels.js'
+
+contextBridge.exposeInMainWorld('editrace', {
+  getSettings: () => ipcRenderer.invoke(IPC.getSettings),
+  pickAcFolder: () => ipcRenderer.invoke(IPC.pickAcFolder),
+  listCars: () => ipcRenderer.invoke(IPC.listCars),
+  loadCarModel: (carId, kn5File) => ipcRenderer.invoke(IPC.loadCarModel, { carId, kn5File }),
+
+  /**
+   * Call `callback({ carId, kn5File, loadedBytes, totalBytes })` while a
+   * model loads. Returns a function that stops listening (call it on cleanup).
+   */
+  onLoadProgress: (callback) => {
+    const listener = (_event, progress) => callback(progress)
+    ipcRenderer.on(IPC.loadProgress, listener)
+    return () => ipcRenderer.removeListener(IPC.loadProgress, listener)
+  }
+})
