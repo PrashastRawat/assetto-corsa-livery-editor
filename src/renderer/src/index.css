@@ -1,0 +1,23 @@
+/* Tailwind generates all its utility classes (bg-zinc-900, p-4, ...) from this line. */
+@import 'tailwindcss';
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* Tell Chromium the page is dark, so built-in parts (scrollbars, dropdowns,
+   the colour picker) are drawn dark too instead of bright white. */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: #0b0d12;
+  color: #e4e4e7;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  /* The app is a tool, not a document: no page-level scrolling. */
+  overflow: hidden;
+}
