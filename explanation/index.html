@@ -21,6 +21,9 @@
           <a href="#folders">Folder map</a>
           <a href="#click">Journey of a click</a>
           <a href="#colour">Journey of a colour change</a>
+          <a href="#skin">Journey of a skin</a>
+          <a href="#sticker">Journey of a sticker</a>
+          <a href="#save">Journey of a saved skin</a>
           <a href="#decisions">Important decisions</a>
           <a href="#glossary">Glossary</a>
           <a href="#next">What could come next</a>
@@ -48,9 +51,22 @@
         </div>
 
         <p>
-          Version 0.1 does five things: sets up the project, lets you pick your Assetto Corsa folder and lists
-          the installed cars, reads the car's <code>.kn5</code> 3D model file, shows it in a 3D view you can
-          orbit around, and lets you change the body colour live.
+          <strong>Version 0.1</strong> set up the project, lets you pick your Assetto Corsa folder and lists the
+          installed cars, reads the car's <code>.kn5</code> 3D model file, shows it in a 3D view you can orbit
+          around, and lets you change the body colour live.
+        </p>
+        <p>
+          <strong>Version 0.2</strong> adds <strong>skins</strong>: pick any of a car's existing liveries and see
+          it on the 3D car, then <strong>save your colour as a new skin</strong> that Assetto Corsa lists in its
+          skin picker. See <a href="#save">the journey of a saved skin</a>.
+        </p>
+        <p>
+          <strong>Version 0.3</strong> is the first version meant for real use. It adds <strong>stickers</strong>: any
+          picture, placed by clicking on the car, dragged around, resized and rotated, and optionally
+          <strong>mirrored</strong> to the other side. It adds <strong>finishes</strong> (gloss, satin, matte),
+          <strong>undo/redo</strong>, a one-click <strong>Save</strong> that keeps the skin editable, a loading state when
+          switching skins, and a Windows <strong>installer</strong>. Under the hood, paint and stickers are now drawn by the
+          graphics card straight into the livery texture (<a href="#sticker">journey of a sticker</a>).
         </p>
 
         <p>
@@ -66,9 +82,10 @@
           <tr><th>Command</th><th>What it does</th></tr>
           <tr><td><code>npm install</code></td><td>Downloads all libraries into <code>node_modules/</code>. Needed once (and after <code>package.json</code> changes).</td></tr>
           <tr><td><code>npm run dev</code></td><td>Starts the app in development mode. Edit a file in <code>src/renderer</code> and the window updates instantly. Changes in <code>src/main</code> restart the app.</td></tr>
-          <tr><td><code>npm test</code></td><td>Runs the automated tests in <code>tests/</code> (kn5 parser, JSON reader, DDS reader).</td></tr>
+          <tr><td><code>npm test</code></td><td>Runs the automated tests in <code>tests/</code> (kn5 parser, JSON reader, DDS reader and writer, skins and saving, sticker geometry, project files).</td></tr>
           <tr><td><code>npm run build</code></td><td>Produces the optimised app in <code>out/</code>.</td></tr>
           <tr><td><code>npm start</code></td><td>Builds the app, then runs that production version (no live reload). Useful to check what users would get.</td></tr>
+          <tr><td><code>npm run dist</code></td><td>Builds the app and packs it into a Windows installer: <code>dist\EDITRace-Setup-0.3.0.exe</code>. Double-click it to install EDITRace like any other program.</td></tr>
           <tr><td><code>npm run scan-kn5</code></td><td>Developer tool: parses the main model of every installed car and reports which ones fail and why.</td></tr>
           <tr><td><code>npm run check-explanation</code></td><td>Checks that every project file is explained on <a href="files.html">the files page</a>.</td></tr>
         </table>
@@ -106,8 +123,8 @@
           <text x="130" y="68" text-anchor="middle" font-weight="700" style="fill: var(--main)">MAIN process</text>
           <text x="130" y="88" text-anchor="middle" class="muted" font-size="13">Node.js · src/main</text>
           <text x="36" y="120" font-size="13.5">• creates the window</text>
-          <text x="36" y="142" font-size="13.5">• folder dialog, settings</text>
-          <text x="36" y="164" font-size="13.5">• lists cars (reads files)</text>
+          <text x="36" y="142" font-size="13.5">• dialogs, settings</text>
+          <text x="36" y="164" font-size="13.5">• cars, skins (files)</text>
           <text x="36" y="186" font-size="13.5">• reads + parses .kn5</text>
           <text x="36" y="208" font-size="13.5">• full access to your PC</text>
 
@@ -116,7 +133,7 @@
           <text x="425" y="98" text-anchor="middle" font-weight="700" style="fill: var(--preload)">PRELOAD</text>
           <text x="425" y="118" text-anchor="middle" class="muted" font-size="13">the bridge · src/preload</text>
           <text x="425" y="148" text-anchor="middle" font-size="13.5">builds window.editrace</text>
-          <text x="425" y="170" text-anchor="middle" font-size="13.5">(5 small functions,</text>
+          <text x="425" y="170" text-anchor="middle" font-size="13.5">(9 small functions,</text>
           <text x="425" y="188" text-anchor="middle" font-size="13.5">nothing else)</text>
 
           <!-- Renderer -->
@@ -125,7 +142,7 @@
           <text x="725" y="88" text-anchor="middle" class="muted" font-size="13">the window · src/renderer</text>
           <text x="626" y="120" font-size="13.5">• React user interface</text>
           <text x="626" y="142" font-size="13.5">• three.js 3D view</text>
-          <text x="626" y="164" font-size="13.5">• paint colour logic</text>
+          <text x="626" y="164" font-size="13.5">• livery painting (GPU)</text>
           <text x="626" y="186" font-size="13.5">• a normal web page:</text>
           <text x="626" y="208" font-size="13.5">  NO file access</text>
 
@@ -154,7 +171,7 @@
           </div>
           <div class="card">
             <h3><span class="badge preload">preload</span></h3>
-            <p>A tiny script that runs before the page and hands it exactly five functions (<code>window.editrace.*</code>). That's the only door between the two worlds.</p>
+            <p>A tiny script that runs before the page and hands it exactly nine functions (<code>window.editrace.*</code>). That's the only door between the two worlds.</p>
           </div>
           <div class="card">
             <h3><span class="badge shared">shared</span></h3>
@@ -178,35 +195,45 @@
         </p>
 
         <figure class="screen-map">
-          <img src="images/app-screen.jpg" alt="EDITRace showing the Abarth 500 with the car list, 3D view, paint panel and model panel" width="1384" height="861" />
+          <img src="images/app-screen.jpg" alt="EDITRace showing the Abarth 500 with a sticker on its door: car list, 3D view with toolbar, skin list and the Stickers tab" width="1384" height="861" />
           <a class="region" href="files.html#f-src-renderer-src-components-TopBar-jsx" aria-label="1: TopBar.jsx" style="left:0%; top:0%; width:100%; height:5.11%"><span style="left:45%; top:50%; transform:translateY(-50%)">1</span></a>
-          <a class="region" href="files.html#f-src-renderer-src-components-CarList-jsx" aria-label="2: CarList.jsx" style="left:0%; top:5.11%; width:20.81%; height:94.89%"><span>2</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-components-CarList-jsx" aria-label="2: CarList.jsx" style="left:0%; top:5.11%; width:20.81%; height:94.89%"><span style="top:auto; bottom:36px">2</span></a>
           <a class="region" href="files.html#f-src-renderer-src-components-viewer-CarViewer-jsx" aria-label="3: CarViewer.jsx" style="left:20.81%; top:5.11%; width:56.07%; height:94.89%"><span style="top:auto; bottom:36px">3</span></a>
           <a class="region" href="files.html#f-src-renderer-src-App-jsx" aria-label="4: App.jsx" style="left:21.97%; top:6.5%; width:18.71%; height:7.43%"><span style="left:auto; right:-30px">4</span></a>
-          <a class="region" href="files.html#f-src-renderer-src-components-PaintPanel-jsx" aria-label="5: PaintPanel.jsx" style="left:76.95%; top:5.11%; width:23.05%; height:30.08%"><span style="left:auto; right:6px">5</span></a>
-          <a class="region" href="files.html#f-src-renderer-src-components-ModelInfo-jsx" aria-label="6: ModelInfo.jsx" style="left:76.95%; top:35.19%; width:23.05%; height:29.73%"><span style="left:auto; right:6px">6</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-components-EditorToolbar-jsx" aria-label="5: EditorToolbar.jsx" style="left:48.99%; top:6.5%; width:26.73%; height:4.18%"><span style="left:-30px; top:50%; transform:translateY(-50%)">5</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-components-viewer-StickerTool-jsx" aria-label="6: StickerTool.jsx" style="left:52.8%; top:50.8%; width:5.6%; height:8%"><span style="left:-30px; top:50%; transform:translateY(-50%)">6</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-components-SkinPicker-jsx" aria-label="7: SkinPicker.jsx" style="left:76.95%; top:5.11%; width:23.05%; height:31.24%"><span style="left:auto; right:6px; top:auto; bottom:6px">7</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-components-EditorSidebar-jsx" aria-label="8: EditorSidebar.jsx" style="left:76.95%; top:36.35%; width:23.05%; height:4.53%"><span style="left:-30px; top:50%; transform:translateY(-50%)">8</span></a>
+          <a class="region" href="files.html#f-src-renderer-src-components-StickerPanel-jsx" aria-label="9: StickerPanel.jsx" style="left:76.95%; top:40.88%; width:23.05%; height:59.12%"><span style="left:-30px; top:auto; bottom:36px">9</span></a>
         </figure>
 
         <ol class="legend">
-          <li><a href="files.html#f-src-renderer-src-components-TopBar-jsx">TopBar.jsx</a>: app name, current Assetto Corsa folder, "Change…".</li>
+          <li><a href="files.html#f-src-renderer-src-components-TopBar-jsx">TopBar.jsx</a>: app name, version, current Assetto Corsa folder, "Change…".</li>
           <li><a href="files.html#f-src-renderer-src-components-CarList-jsx">CarList.jsx</a>: search box and car list. The data comes from <a href="files.html#f-src-main-cars-js">main/cars.js</a>.</li>
-          <li><a href="files.html#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer.jsx</a> with <a href="files.html#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> and <a href="files.html#f-src-renderer-src-components-viewer-StudioEnvironment-jsx">StudioEnvironment.jsx</a>: the 3D view. The car itself is built by <a href="files.html#f-src-renderer-src-three-buildCarObject-js">three/buildCarObject.js</a>.</li>
+          <li><a href="files.html#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer.jsx</a> with <a href="files.html#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> and <a href="files.html#f-src-renderer-src-components-viewer-StudioEnvironment-jsx">StudioEnvironment.jsx</a>: the 3D view. The car is built by <a href="files.html#f-src-renderer-src-three-buildCarObject-js">three/buildCarObject.js</a>; its paint and stickers are drawn by <a href="files.html#f-src-renderer-src-three-liveryCompositor-js">three/liveryCompositor.js</a>.</li>
           <li><a href="files.html#f-src-renderer-src-App-jsx">App.jsx</a>: the floating car name and the kn5 file picker.</li>
-          <li><a href="files.html#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a>: colour picker and paint materials. The recolouring happens in <a href="files.html#f-src-renderer-src-three-bodyPaint-js">three/bodyPaint.js</a>.</li>
-          <li><a href="files.html#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo.jsx</a>: facts about the kn5 file, plus <a href="files.html#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a> when opened.</li>
+          <li><a href="files.html#f-src-renderer-src-components-EditorToolbar-jsx">EditorToolbar.jsx</a>: Undo, Redo, "● Unsaved" and Save. Saving is <a href="files.html#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a>.</li>
+          <li><a href="files.html#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a>: a sticker on the door. Clicking, dragging and the wheel on stickers are handled here; the sticker's shape is <a href="files.html#f-src-renderer-src-three-decalMath-js">three/decalMath.js</a>.</li>
+          <li><a href="files.html#f-src-renderer-src-components-SkinPicker-jsx">SkinPicker.jsx</a>: the car's skins with their icons. The list and files come from <a href="files.html#f-src-main-skins-js">main/skins.js</a>; putting a skin on the car is <a href="files.html#f-src-renderer-src-three-skinTextures-js">three/skinTextures.js</a>.</li>
+          <li><a href="files.html#f-src-renderer-src-components-EditorSidebar-jsx">EditorSidebar.jsx</a>: the tabs. <strong>Paint</strong> shows <a href="files.html#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> (colour, finish, paint materials), <strong>Model</strong> shows <a href="files.html#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo.jsx</a> and <a href="files.html#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a>.</li>
+          <li><a href="files.html#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a>: the Stickers tab, with the selected sticker's settings.</li>
         </ol>
         <p>
           Not visible in this picture: <a href="files.html#f-src-renderer-src-components-WelcomeScreen-jsx">WelcomeScreen.jsx</a>
           (before a folder is chosen), <a href="files.html#f-src-renderer-src-components-LoadProgress-jsx">LoadProgress.jsx</a>
-          (while a car loads), <a href="files.html#f-src-renderer-src-components-CarLoadError-jsx">CarLoadError.jsx</a> and
-          <a href="files.html#f-src-renderer-src-components-Notice-jsx">Notice.jsx</a> (when something goes wrong).
+          (while a car loads), <a href="files.html#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a>
+          (after "Save as new skin…"), <a href="files.html#f-src-renderer-src-components-CarLoadError-jsx">CarLoadError.jsx</a> and
+          <a href="files.html#f-src-renderer-src-components-Notice-jsx">Notice.jsx</a> (messages and errors).
         </p>
 
         <!-- ============================================================ -->
         <h2 id="folders">Folder map</h2>
 <pre>EDITRace/
-├─ package.json               project name, scripts (npm run ...) and libraries
+├─ package.json               project name, version, scripts (npm run ...) and libraries
 ├─ electron.vite.config.mjs   how the three parts are built
+├─ electron-builder.yml       how the Windows installer is made (npm run dist)
+├─ vitest.config.mjs          settings for the tests
+├─ build/icon.png             the app icon
 ├─ src/
 │  ├─ main/                   <span style="color:var(--main)">MAIN process (Node.js)</span>
 │  │  ├─ index.js             app start, creates the window
@@ -214,8 +241,11 @@
 │  │  ├─ settings.js          remembers the AC folder
 │  │  ├─ acFolder.js          "is this an Assetto Corsa folder?"
 │  │  ├─ cars.js              lists installed cars
+│  │  ├─ skins.js             lists, loads and saves skins (+ their editrace\ project)
+│  │  ├─ stickerImages.js     "Add sticker" file dialog
 │  │  ├─ looseJson.js         reads AC's not-quite-valid JSON
 │  │  ├─ carModel.js          reads a .kn5 from disk (with progress)
+│  │  ├─ safeName.js          rejects names that could escape the AC folder
 │  │  ├─ appError.js          errors with a code + friendly message
 │  │  └─ kn5/                 the kn5 parser
 │  │     ├─ parseKn5.js       reads the whole file format
@@ -229,11 +259,14 @@
 │     ├─ index.html           the page that React fills
 │     └─ src/
 │        ├─ main.jsx          starts React
-│        ├─ App.jsx           the main screen and its state
+│        ├─ App.jsx           the main screen: connects the hooks
+│        ├─ skinProject.js    editable layers ↔ project.json
 │        ├─ index.css         Tailwind + page basics
-│        ├─ components/       buttons, lists, panels (+ viewer/ for 3D)
-│        ├─ hooks/            useCarModel: the loading steps
-│        └─ three/            kn5 → three.js conversion, textures, paint
+│        ├─ components/       toolbar, panels, lists, dialogs
+│        │  └─ viewer/        the 3D view and the sticker mouse tool
+│        ├─ hooks/            loading, skins, the editor + undo, saving, shortcuts
+│        └─ three/            kn5 → three.js, textures, skins, the livery
+│                             compositor, sticker maths, finishes, file writing
 ├─ tests/                     automated tests (npm test)
 ├─ scripts/                   developer tools (scan-kn5, check-explanation)
 └─ explanation/               this website</pre>
@@ -295,8 +328,9 @@
           </li>
           <li>
             <span class="badge renderer where">renderer</span>
-            The car is added to the scene, the camera is aimed at it, and the stage becomes
-            <code>'ready'</code>. The Paint and Model panels appear on the right.
+            The camera is aimed at the car, but it isn't shown yet: the box says "Putting on the skin…" until the
+            first skin's textures are on (see <a href="#skin">the journey of a skin</a>). Then the car appears, along
+            with the toolbar and the Paint / Stickers / Model sidebar.
           </li>
         </ol>
 
@@ -306,20 +340,148 @@
           <li>
             <span class="badge renderer where">renderer</span>
             You drag the colour picker. <strong>PaintPanel</strong> calls
-            <code>onPaintChange({ enabled: true, color: "#1d4ed8", ... })</code> and App stores the new paint
-            object in state.
-            <br /><small><a href="files.html#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a></small>
+            <code>editor.setPaint({ enabled: true, color: "#1d4ed8", ... })</code>. The livery editor makes a
+            <em>new</em> edit object with the new paint; changes arriving within 800 ms of each other are merged into
+            one undo step.
+            <br /><small><a href="files.html#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> → <a href="files.html#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a></small>
           </li>
           <li>
             <span class="badge renderer where">renderer</span>
-            React re-renders; <strong>CarModel</strong>'s paint effect runs
-            <code>applyBodyPaint()</code>, which changes the colour of the materials marked as "paint".
-            <br /><small><a href="files.html#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a></small>
+            React re-renders; <strong>CarModel</strong>'s paint effect calls <code>compositor.render(edit)</code>. The
+            <strong>livery compositor</strong> draws, on the graphics card, the base texture, then the paint triangles
+            "unwrapped" in the new colour, then every sticker, into an off-screen image (a render target).
+            <br /><small><a href="files.html#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> → <a href="files.html#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a></small>
           </li>
           <li>
             <span class="badge renderer where">renderer</span>
-            <code>invalidate()</code> asks React Three Fiber for one new frame. Every mesh using those
-            materials is redrawn in the new colour. No IPC and no main process involved: it's all in the window.
+            The paint materials use that image as their texture, and <code>invalidate()</code> asks React Three
+            Fiber for one new frame. No IPC and no main process involved: it's all in the window, and fast enough to
+            follow your mouse.
+          </li>
+        </ol>
+
+        <!-- ============================================================ -->
+        <h2 id="skin">Journey of a skin: from the list to the car</h2>
+        <p>
+          A skin is a folder of textures named exactly like textures inside the kn5 (e.g. <code>Skin_00.dds</code>).
+          The game uses the skin's file instead of the kn5's own. EDITRace does the same:
+        </p>
+        <ol class="flow">
+          <li>
+            <span class="badge renderer where">renderer</span>
+            When a car is selected, <strong>useSkins</strong> asks for the list
+            (<code>window.editrace.listSkins</code>) and picks the first skin, like the game does.
+            <br /><small><a href="files.html#f-src-renderer-src-hooks-useSkins-js">useSkins.js</a></small>
+          </li>
+          <li>
+            <span class="badge main where">main</span>
+            <strong>skins.js</strong> reads each skin folder: name and number from <code>ui_skin.json</code>, the
+            <code>livery.png</code> icon, and (for the selected skin) every texture file, plus its
+            <code>editrace\</code> project if EDITRace made it.
+            <br /><small><a href="files.html#f-src-main-skins-js">main/skins.js</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            Until the files arrive, <code>pending</code> is true: the skin shows "Loading…", a "Loading skin…" banner
+            appears, and the 3D view keeps the previous skin. Nothing half-loaded is ever shown.
+            <br /><small><a href="files.html#f-src-renderer-src-hooks-useSkins-js">useSkins.js</a>, <a href="files.html#f-src-renderer-src-components-SkinPicker-jsx">SkinPicker.jsx</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            <strong>CarModel</strong> turns the files the car uses into GPU textures and
+            <code>applySkinTextures()</code> makes them each material's "base" texture. The previous skin's textures
+            are freed only after the new ones are in place.
+            <br /><small><a href="files.html#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> → <a href="files.html#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            App starts a fresh edit for this skin. For an EDITRace skin, its colour, finish and stickers come back from
+            <code>project.json</code>, on top of its clean base textures, so you continue exactly where you left off.
+            <br /><small><a href="files.html#f-src-renderer-src-App-jsx">App.jsx</a> → <a href="files.html#f-src-renderer-src-skinProject-js">skinProject.js</a></small>
+          </li>
+        </ol>
+
+        <!-- ============================================================ -->
+        <h2 id="sticker">Journey of a sticker</h2>
+        <ol class="flow">
+          <li>
+            <span class="badge renderer where">renderer</span>
+            "+ Add sticker…" calls <code>editor.addSticker()</code>, which asks main for a picture.
+            <br /><small><a href="files.html#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> → <a href="files.html#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a></small>
+          </li>
+          <li>
+            <span class="badge main where">main</span>
+            <strong>stickerImages.js</strong> opens the file dialog, checks the type and size, and sends back the
+            picture's name, type and bytes.
+            <br /><small><a href="files.html#f-src-main-stickerImages-js">stickerImages.js</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            The picture is decoded once to learn its proportions; the editor is now "placing". You click on the car:
+            <strong>StickerTool</strong> shoots a ray from the camera through the mouse, finds the paint triangle under
+            it, and the sticker is created there, facing out of the surface and upright on screen.
+            <br /><small><a href="files.html#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a>, <a href="files.html#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            The sticker is only numbers: a point, a direction, a rotation, a size. <strong>decalMath</strong> turns them
+            into a box. For a mirrored sticker, a twin with X flipped is added, built so its text still reads the right
+            way round.
+            <br /><small><a href="files.html#f-src-renderer-src-three-decalMath-js">decalMath.js</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            The <strong>compositor</strong> draws the paint meshes unwrapped once more for each sticker. For every
+            texture pixel, the shader knows the 3D point it belongs to; if that point is inside the sticker's box, it
+            takes the matching pixel of the picture. Like a slide projector, the picture lands on the curved body.
+            <br /><small><a href="files.html#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            Dragging repeats the ray test on every mouse move and updates the sticker's numbers (one undo step for the
+            whole drag). The compositor repaints, and the sticker slides over the body.
+          </li>
+        </ol>
+
+        <!-- ============================================================ -->
+        <h2 id="save">Journey of a saved skin</h2>
+        <p>
+          The game only reads texture <em>files</em>, so saving means writing the painted images into a skin folder,
+          plus the editable layers so you can come back later. You press <strong>Save</strong> (or Ctrl+S).
+        </p>
+        <ol class="flow">
+          <li>
+            <span class="badge renderer where">renderer</span>
+            On a skin EDITRace made, Save updates it. On any other skin (Kunos' or a modder's), Save asks for a name and
+            creates a <em>new</em> skin; the original is never touched.
+            <br /><small><a href="files.html#f-src-renderer-src-components-EditorToolbar-jsx">EditorToolbar.jsx</a>, <a href="files.html#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a>, <a href="files.html#f-src-renderer-src-App-jsx">App.jsx</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            <code>exportSkin()</code> reads the painted textures back from the graphics card: the very images the 3D view
+            is showing, so what you see is what you get. It also paints the <strong>finish</strong> into the car's
+            txMaps texture (the shine values the game reads).
+            <br /><small><a href="files.html#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a> → <a href="files.html#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            The pixels are written in the format each file name asks for: <code>.dds</code> through
+            <code>encodeDds()</code> (uncompressed, with mip levels), <code>.png</code>/<code>.jpg</code> through the
+            browser. A <code>livery.png</code> icon in the body colour is made too, and <code>buildProject()</code>
+            describes the layers.
+            <br /><small><a href="files.html#f-src-renderer-src-three-textureImage-js">textureImage.js</a>, <a href="files.html#f-src-renderer-src-three-ddsWriter-js">ddsWriter.js</a>, <a href="files.html#f-src-renderer-src-skinProject-js">skinProject.js</a></small>
+          </li>
+          <li>
+            <span class="badge main where">main</span>
+            <code>saveSkin()</code> checks every name, then either creates a new folder (refusing existing names) or
+            builds the updated skin in a temporary folder and swaps it in. Either way: the textures, the icon, a
+            <code>ui_skin.json</code> and the <code>editrace\</code> project folder. A failed save never leaves a broken skin.
+            <br /><small><a href="files.html#f-src-main-skins-js">main/skins.js</a>, <a href="files.html#f-src-main-safeName-js">safeName.js</a></small>
+          </li>
+          <li>
+            <span class="badge renderer where">renderer</span>
+            The edit is marked as saved (the "● Unsaved" mark disappears), and the skin list is re-read with the saved skin
+            selected. Undo history is kept.
           </li>
         </ol>
 
@@ -363,6 +525,54 @@
             <td>Plain JavaScript, not TypeScript</td>
             <td>Easier to read and learn from. Data shapes are documented in comments instead (<code>@typedef</code>).</td>
           </tr>
+          <tr>
+            <td>Paint on the graphics card, into the texture itself (v0.3)</td>
+            <td>v0.2 recoloured the material for the preview and repainted pixels in JavaScript only when saving: two different code paths that could disagree. Now the GPU paints colour and stickers into a texture image, the preview <em>shows</em> that image, and saving reads it back. One path, so what you see is what the game gets, and it's fast enough to follow a dragged sticker.</td>
+          </tr>
+          <tr>
+            <td>Touch only the paint's pixels</td>
+            <td>Many cars share one texture between paint, plastics, exhaust and logos. A mask of the paint triangles keeps everything else exactly as it was (found in v0.2, when the Abarth's plastics turned blue).</td>
+          </tr>
+          <tr>
+            <td>Follow the game's own shader rules</td>
+            <td>Kunos' paint multiplies a "detail" texture in where the colour texture is transparent, and reads shine from a "maps" texture. The preview copies the detail rule, solid paint is written fully opaque so the game shows exactly your colour, and finishes are saved as maps values. The result looks the same in EDITRace and in the game.</td>
+          </tr>
+          <tr>
+            <td>Stickers are numbers, projected at draw time</td>
+            <td>A sticker is stored as a point, a direction, a rotation and a size, not as pixels. Moving or resizing it costs nothing, it can be mirrored by flipping one sign, it can be undone, and it can be saved in a small JSON file.</td>
+          </tr>
+          <tr>
+            <td>A projection box that reaches in, not out</td>
+            <td>Bodies curve <em>away</em> from a sticker's centre, so the box reaches deep into the body, but only 3 cm outwards. Otherwise a sticker on the door also landed on the side mirror in front of it. Surfaces turned more than ~70° away are skipped, so stickers don't wrap around sharp edges.</td>
+          </tr>
+          <tr>
+            <td>Mirrored stickers still read correctly</td>
+            <td>A true mirror image would show text back-to-front on the other side. The twin is rebuilt with the same "right = up × out" rule, which keeps text readable on both doors.</td>
+          </tr>
+          <tr>
+            <td>Dragging keeps the sticker's on-screen angle</td>
+            <td>A sticker's rotation only means something relative to its surface. Keeping that number while dragging from the door onto the bonnet turned it upside down. Keeping its angle <em>on screen</em> instead, like Forza's editor, feels natural.</td>
+          </tr>
+          <tr>
+            <td>The livery is one plain object that's never changed in place</td>
+            <td>Undo is "go back to the previous object", saving is <code>JSON.stringify</code>, and "unsaved changes" is a simple comparison with the saved object.</td>
+          </tr>
+          <tr>
+            <td>Save keeps the skin editable</td>
+            <td>Next to the game's files, an <code>editrace\</code> folder holds the layers and the clean textures. Re-opening the skin restores the stickers as stickers, instead of painting on top of an already-painted image.</td>
+          </tr>
+          <tr>
+            <td>Never overwrite someone else's skin</td>
+            <td>It's the one place EDITRace writes into the game folder. "Save as new" refuses existing names; "Save" only updates skins EDITRace made, building the new version in a temporary folder and swapping it in, so a failure never leaves a half-written skin.</td>
+          </tr>
+          <tr>
+            <td>Save DDS uncompressed</td>
+            <td>Uncompressed 32-bit DDS with mip levels is the variant every DirectX game loads. The files are bigger (about 21 MB for 2048×2048); compressing them is a possible improvement.</td>
+          </tr>
+          <tr>
+            <td>Every library is a "devDependency"</td>
+            <td>Vite already bundles React, three.js and the rest into <code>out/</code>. Listing them as devDependencies stops electron-builder from packing them a second time, keeping the installer smaller.</td>
+          </tr>
         </table>
 
         <!-- ============================================================ -->
@@ -373,28 +583,48 @@
           <tr><td>Process</td><td>A running program. Electron runs the main process and one renderer process per window, isolated from each other.</td></tr>
           <tr><td>IPC</td><td>Inter-process communication: sending messages between main and renderer. <code>invoke</code>/<code>handle</code> = request and answer; <code>send</code>/<code>on</code> = one-way notification.</td></tr>
           <tr><td>Vite / electron-vite</td><td>Build tools. They bundle the source files, run the dev server with instant reload, and produce the final <code>out/</code> folder.</td></tr>
+          <tr><td>electron-builder / installer</td><td>A tool that packs the built app and Electron into a Windows <code>Setup.exe</code> (<code>npm run dist</code>).</td></tr>
           <tr><td>React</td><td>A UI library. You describe what the screen should look like for the current <em>state</em>; React updates the page when state changes.</td></tr>
           <tr><td>JSX</td><td>HTML-like tags inside JavaScript (<code>&lt;button onClick={…}&gt;</code>). Vite turns it into normal function calls.</td></tr>
-          <tr><td>Hook</td><td>A React function starting with <code>use</code> (useState, useEffect, useMemo…) that gives a component memory or side effects.</td></tr>
+          <tr><td>Hook</td><td>A React function starting with <code>use</code> (useState, useEffect, useMemo…) that gives a component memory or side effects. Custom hooks (<code>useLiveryEditor</code>) bundle several into one reusable piece.</td></tr>
+          <tr><td>Reducer</td><td>A function <code>(state, action) =&gt; newState</code>. <code>useReducer</code> uses one to manage state with rules, like the undo history.</td></tr>
           <tr><td>Tailwind CSS</td><td>Styling with small class names in the markup: <code>p-4</code> = padding, <code>text-zinc-400</code> = grey text, <code>flex</code> = flexbox.</td></tr>
           <tr><td>three.js</td><td>A 3D library for the browser (WebGL). Scenes are trees of objects: Groups, Meshes, lights, a camera.</td></tr>
           <tr><td>React Three Fiber (R3F)</td><td>Lets you write three.js scenes as React components. <code>drei</code> is its toolbox (OrbitControls, ContactShadows…).</td></tr>
           <tr><td>Mesh / geometry / material</td><td>A mesh is a visible 3D object = geometry (the triangles) + material (how the surface looks).</td></tr>
+          <tr><td>Normal</td><td>The direction a surface faces, pointing straight out of it. Stickers face along the surface's normal.</td></tr>
           <tr><td>Texture / UV</td><td>An image wrapped onto a mesh. Each vertex has UV coordinates saying which point of the image it shows.</td></tr>
+          <tr><td>Shader</td><td>A small program that runs on the graphics card for every vertex (vertex shader) or every pixel (fragment shader). Written in GLSL.</td></tr>
+          <tr><td>Render target</td><td>An image the graphics card draws into instead of the screen. The compositor paints liveries into render targets.</td></tr>
+          <tr><td>Unwrapping</td><td>Drawing a mesh at its UV positions instead of its 3D positions, so it lies flat on its texture image.</td></tr>
+          <tr><td>Compositing</td><td>Stacking layers into one image: base texture, then paint, then each sticker on top.</td></tr>
+          <tr><td>Decal / sticker</td><td>A picture projected onto the car's surface. Stored as a position, direction, rotation and size.</td></tr>
+          <tr><td>Raycasting</td><td>Shooting an invisible line from the camera through the mouse position to find what it hits. Used to place and grab stickers.</td></tr>
+          <tr><td>Premultiplied alpha</td><td>Storing colours already multiplied by their transparency. It keeps soft edges clean when pictures are scaled and blended.</td></tr>
+          <tr><td>sRGB</td><td>The standard way colour images are stored, spending more numbers on dark shades. The GPU converts to "linear" light for maths and back for storing.</td></tr>
           <tr><td>kn5</td><td>Assetto Corsa's 3D model format: textures + materials + node tree in one binary file. See <a href="kn5-format.html">the kn5 page</a>.</td></tr>
           <tr><td>DDS</td><td>An image format made for GPUs; most AC textures use it. Often compressed (DXT/BC formats).</td></tr>
+          <tr><td>txDetail / txMaps</td><td>Extra texture slots of AC's paint shaders: a small tiling "detail" texture (metal flakes), and a "maps" texture whose red, green and blue say how strong, sharp and reflective the shine is.</td></tr>
           <tr><td>LOD</td><td>Level of detail. Cars ship several models (<code>_B</code>, <code>_C</code>, <code>_D</code>) with fewer triangles for when they're far away.</td></tr>
           <tr><td>Livery / skin</td><td>A car's paint design. In AC, the files in <code>skins/&lt;name&gt;/</code> replace textures of the same name inside the kn5.</td></tr>
           <tr><td>Typed array</td><td><code>Float32Array</code>, <code>Uint16Array</code>, <code>Uint8Array</code>: compact arrays of numbers used for binary and 3D data.</td></tr>
           <tr><td>Little-endian</td><td>Byte order where the smallest part of a number comes first. kn5 and DDS use it.</td></tr>
+          <tr><td>Texture atlas</td><td>One image holding the textures of many parts side by side. Car skins are usually atlases: paint, plastics, logos in different areas.</td></tr>
+          <tr><td>Mip levels</td><td>Smaller copies of a texture (½, ¼… size) stored in the same file. Used for far-away surfaces so they don't shimmer.</td></tr>
+          <tr><td>Mask</td><td>An image saying which pixels to change. Here: 1 where the paint is, 0.5 for other parts sharing the texture (never touched), 0 for unused pixels.</td></tr>
+          <tr><td>Dilation</td><td>Growing a painted area a few pixels outwards, so seams don't show the old colour when the game blends neighbouring pixels.</td></tr>
+          <tr><td>Blob URL</td><td>A temporary <code>blob:</code> address for bytes held in memory, so an <code>&lt;img&gt;</code> can show them (skin icons, sticker thumbnails).</td></tr>
         </table>
 
         <!-- ============================================================ -->
         <h2 id="next">What could come next</h2>
         <ul>
-          <li>Load a skin folder's textures on top of the kn5 (how AC shows liveries).</li>
-          <li>Normal maps and AC's "multi map" shader details for a closer look to the game.</li>
-          <li>Painting decals and numbers onto the livery texture, then exporting a skin folder.</li>
+          <li>A text tool: type a name or race number instead of preparing a picture.</li>
+          <li>Simple paint tools (brush, shapes, stripes) and a second colour for two-tone liveries.</li>
+          <li>Handles on the selected sticker to resize and rotate with the mouse alone.</li>
+          <li>Compressed (DXT/BC) output so saved skins are smaller.</li>
+          <li>A <code>preview.jpg</code> showroom picture generated from the 3D view when saving.</li>
+          <li>Normal maps for a closer look to the game.</li>
           <li>Car thumbnails in the list (from <code>skins/*/preview.jpg</code>).</li>
           <li>Parsing very large models in a background worker so main never pauses.</li>
         </ul>

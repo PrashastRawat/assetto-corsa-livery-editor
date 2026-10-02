@@ -1,7 +1,7 @@
 // Everything about "where is Assetto Corsa installed?".
 
 import { stat } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { AppError } from './appError.js'
 
 async function isDirectory(path) {
@@ -21,7 +21,8 @@ async function isDirectory(path) {
  * we walk up to the real root instead of failing.
  */
 export async function resolveAcRoot(pickedFolder) {
-  let candidate = pickedFolder
+  // resolve() also turns forward slashes into Windows-style backslashes.
+  let candidate = resolve(pickedFolder)
   if (basename(candidate).toLowerCase() === 'cars') candidate = dirname(candidate)
   if (basename(candidate).toLowerCase() === 'content') candidate = dirname(candidate)
 

@@ -1,0 +1,247 @@
+// The livery being edited: everything you can change, plus undo/redo.
+//
+// The "edit" is one plain object, never changed in place:
+//   {
+//     paint:   { enabled, color: "#rrggbb", keepTexture },
+//     finish:  'original' | 'gloss' | 'satin' | 'matte',
+//     bodyIds: [material ids that count as paint],
+//     decals:  [stickers, see decalMath.js for the fields]
+//   }
+// Because it's plain data it can be saved as JSON (editrace\project.json)
+// and every version can be kept for undo.
+//
+// Undo history = a list of past edits. Changes made in quick succession to
+// the same thing (dragging a sticker, sliding a slider, dragging the colour
+// picker) are merged into ONE undo step, using a "merge key".
+
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { stickerAspect } from '../three/stickerTexture.js'
+
+const MERGE_WINDOW_MS = 800
+const HISTORY_LIMIT = 200
+
+export const DEFAULT_PAINT = { enabled: false, color: '#c8102e', keepTexture: false }
+
+export function emptyEdit(bodyIds = []) {
+  return { paint: DEFAULT_PAINT, finish: 'original', bodyIds, decals: [] }
+}
+
+function historyReducer(state, action) {
+  switch (action.type) {
+    case 'reset':
+      return { past: [], present: action.edit, future: [], mergeKey: null, mergeTime: 0 }
+    case 'change': {
+      const next = action.update(state.present)
+      if (next === state.present) return state
+      const now = Date.now()
+      const merge = action.mergeKey && action.mergeKey === state.mergeKey && now - state.mergeTime < MERGE_WINDOW_MS
+      return {
+        past: merge ? state.past : [...state.past, state.present].slice(-HISTORY_LIMIT),
+        present: next,
+        future: [],
+        mergeKey: action.mergeKey ?? null,
+        mergeTime: now
+      }
+    }
+    case 'undo':
+      if (state.past.length === 0) return state
+      return {
+        past: state.past.slice(0, -1),
+        present: state.past.at(-1),
+        future: [state.present, ...state.future],
+        mergeKey: null,
+        mergeTime: 0
+      }
+    case 'redo':
+      if (state.future.length === 0) return state
+      return {
+        past: [...state.past, state.present],
+        present: state.future[0],
+        future: state.future.slice(1),
+        mergeKey: null,
+        mergeTime: 0
+      }
+    default:
+      return state
+  }
+}
+
+function newId() {
+  return crypto.randomUUID().slice(0, 8)
+}
+
+const EXTENSIONS = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/bmp': 'bmp',
+  'image/svg+xml': 'svg'
+}
+export const extensionFor = (mime) => EXTENSIONS[mime] ?? 'png'
+
+export function useLiveryEditor() {
+  const [history, dispatch] = useReducer(historyReducer, null, () => historyReducer(null, { type: 'reset', edit: emptyEdit() }))
+  const edit = history.present
+
+  // Sticker pictures: id -> { id, name, mime, bytes, aspect, url }.
+  // Not part of undo: a picture stays available even if its sticker is undone.
+  const [images, setImages] = useState(() => new Map())
+  const [selectedDecalId, setSelectedDecalId] = useState(null)
+  const [placingImageId, setPlacingImageId] = useState(null)
+  const [savedEdit, setSavedEdit] = useState(edit)
+  const latest = useRef({ edit, images })
+  latest.current = { edit, images }
+
+  const change = useCallback((update, mergeKey) => dispatch({ type: 'change', update, mergeKey }), [])
+
+  /** Start over with `edit` (opening a car or skin). Clears undo history. */
+  const reset = useCallback((nextEdit, nextImages = []) => {
+    latest.current.images.forEach((image) => URL.revokeObjectURL(image.url))
+    const map = new Map()
+    for (const image of nextImages) {
+      const url = URL.createObjectURL(new Blob([image.bytes], { type: image.mime }))
+      map.set(image.id, { ...image, url })
+    }
+    setImages(map)
+    dispatch({ type: 'reset', edit: nextEdit })
+    setSavedEdit(nextEdit)
+    setSelectedDecalId(null)
+    setPlacingImageId(null)
+  }, [])
+
+  // Free the thumbnail URLs when the editor goes away.
+  useEffect(() => () => latest.current.images.forEach((image) => URL.revokeObjectURL(image.url)), [])
+
+  // --- paint, finish, paint materials ---------------------------------------
+
+  const setPaint = useCallback((paint) => change((e) => ({ ...e, paint }), 'paint'), [change])
+  const setFinish = useCallback((finish) => change((e) => ({ ...e, finish })), [change])
+  const toggleBodyMaterial = useCallback(
+    (id) =>
+      change((e) => ({
+        ...e,
+        bodyIds: e.bodyIds.includes(id) ? e.bodyIds.filter((x) => x !== id) : [...e.bodyIds, id].sort((a, b) => a - b)
+      })),
+    [change]
+  )
+
+  // --- stickers -------------------------------------------------------------
+
+  /** Ask main for a picture, then wait for the user to click on the car. */
+  const addSticker = useCallback(async () => {
+    const res = await window.editrace.pickImage()
+    if (!res.ok) throw new Error(res.error.message)
+    if (!res.data) return // cancelled
+    const picked = res.data
+    const aspect = await stickerAspect(picked) // also checks the picture can be read
+    const id = newId()
+    const url = URL.createObjectURL(new Blob([picked.bytes], { type: picked.mime }))
+    setImages((current) => new Map(current).set(id, { id, ...picked, aspect, url }))
+    setPlacingImageId(id)
+    setSelectedDecalId(null)
+  }, [])
+
+  const cancelPlacing = useCallback(() => setPlacingImageId(null), [])
+
+  /** The user clicked on the car while placing: create the sticker there. */
+  const placeSticker = useCallback(
+    ({ point, normal, rotation = 0 }) => {
+      const imageId = placingImageId
+      const image = latest.current.images.get(imageId)
+      if (!image) return
+      const decal = {
+        id: newId(),
+        imageId,
+        name: image.name,
+        x: point.x, y: point.y, z: point.z,
+        nx: normal.x, ny: normal.y, nz: normal.z,
+        rotation, // upright as seen on screen when placed (see StickerTool)
+        width: 0.4, // metres
+        aspect: image.aspect,
+        opacity: 1,
+        mirror: false,
+        flip: false
+      }
+      change((e) => ({ ...e, decals: [...e.decals, decal] }))
+      setPlacingImageId(null)
+      setSelectedDecalId(decal.id)
+    },
+    [placingImageId, change]
+  )
+
+  /**
+   * Change one sticker. `changes` is an object or a function of the sticker.
+   * mergeKey groups rapid changes (e.g. a drag) into one undo step.
+   */
+  const updateSticker = useCallback(
+    (id, changes, mergeKey) =>
+      change(
+        (e) => ({
+          ...e,
+          decals: e.decals.map((d) => (d.id === id ? { ...d, ...(typeof changes === 'function' ? changes(d) : changes) } : d))
+        }),
+        mergeKey
+      ),
+    [change]
+  )
+
+  const removeSticker = useCallback(
+    (id) => {
+      change((e) => ({ ...e, decals: e.decals.filter((d) => d.id !== id) }))
+      setSelectedDecalId((current) => (current === id ? null : current))
+    },
+    [change]
+  )
+
+  const duplicateSticker = useCallback(
+    (id) => {
+      const source = latest.current.edit.decals.find((d) => d.id === id)
+      if (!source) return
+      // Nudged a little upwards so the copy doesn't hide exactly behind the original.
+      const copy = { ...source, id: newId(), y: source.y + source.width * source.aspect * 0.6 }
+      change((e) => ({ ...e, decals: [...e.decals, copy] }))
+      setSelectedDecalId(copy.id)
+    },
+    [change]
+  )
+
+  /** Layers: later stickers are drawn on top. direction +1 = up, -1 = down. */
+  const moveStickerLayer = useCallback(
+    (id, direction) =>
+      change((e) => {
+        const i = e.decals.findIndex((d) => d.id === id)
+        const j = i + direction
+        if (i < 0 || j < 0 || j >= e.decals.length) return e
+        const decals = [...e.decals]
+        ;[decals[i], decals[j]] = [decals[j], decals[i]]
+        return { ...e, decals }
+      }),
+    [change]
+  )
+
+  return {
+    edit,
+    images,
+    selectedDecalId,
+    placingImageId,
+    dirty: edit !== savedEdit,
+    canUndo: history.past.length > 0,
+    canRedo: history.future.length > 0,
+    undo: useCallback(() => dispatch({ type: 'undo' }), []),
+    redo: useCallback(() => dispatch({ type: 'redo' }), []),
+    reset,
+    markSaved: useCallback(() => setSavedEdit(latest.current.edit), []),
+    setPaint,
+    setFinish,
+    toggleBodyMaterial,
+    addSticker,
+    cancelPlacing,
+    placeSticker,
+    selectSticker: setSelectedDecalId,
+    updateSticker,
+    removeSticker,
+    duplicateSticker,
+    moveStickerLayer
+  }
+}

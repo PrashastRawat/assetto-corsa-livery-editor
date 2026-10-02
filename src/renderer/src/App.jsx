@@ -2,23 +2,33 @@
 // show. Child components receive data and callbacks as "props".
 //
 // Layout once a folder is chosen:
-//   ┌──────────────── TopBar ────────────────┐
-//   │ CarList │   3D view (CarViewer)  │ Paint │
-//   │         │                        │ Model │
-//   └─────────┴────────────────────────┴───────┘
+//   ┌──────────────────── TopBar ─────────────────────┐
+//   │ CarList │  3D view (CarViewer)   [toolbar] │ Skins       │
+//   │         │                                  │ Paint/Stickers/Model │
+//   └─────────┴──────────────────────────────────┴─────────────┘
+//
+// The livery being edited lives in the useLiveryEditor hook; skins in
+// useSkins; the car model in useCarModel; saving in useSkinSaving.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CarList from './components/CarList.jsx'
 import CarLoadError from './components/CarLoadError.jsx'
+import EditorSidebar from './components/EditorSidebar.jsx'
+import EditorToolbar from './components/EditorToolbar.jsx'
 import LoadProgress from './components/LoadProgress.jsx'
-import ModelInfo from './components/ModelInfo.jsx'
 import Notice from './components/Notice.jsx'
-import PaintPanel from './components/PaintPanel.jsx'
+import SaveSkinDialog from './components/SaveSkinDialog.jsx'
 import TopBar from './components/TopBar.jsx'
 import WelcomeScreen from './components/WelcomeScreen.jsx'
 import CarViewer from './components/viewer/CarViewer.jsx'
 import { useCarModel } from './hooks/useCarModel.js'
+import { useEditorShortcuts } from './hooks/useEditorShortcuts.js'
+import { emptyEdit, useLiveryEditor } from './hooks/useLiveryEditor.js'
+import { useSkinSaving } from './hooks/useSkinSaving.js'
+import { useSkins } from './hooks/useSkins.js'
+import { editFromProject } from './skinProject.js'
 import { describeMaterials, guessBodyMaterialIds } from './three/bodyPaint.js'
+import { slotTextureName } from './three/kn5Materials.js'
 
 export default function App() {
   // undefined = still asking main; null = never chosen; string = the folder
@@ -29,12 +39,23 @@ export default function App() {
   const [selectedCarId, setSelectedCarId] = useState(null)
   const [selectedKn5, setSelectedKn5] = useState(null)
   const [error, setError] = useState(null) // { title, message } for folder/list problems
-
-  // Body paint: the chosen colour, and which materials count as "paint".
-  const [paint, setPaint] = useState({ enabled: false, color: '#c8102e', keepTexture: false })
-  const [bodyMaterialIds, setBodyMaterialIds] = useState(() => new Set())
+  const [message, setMessage] = useState(null) // { kind, title, text } over the 3D view
+  const [saveAsOpen, setSaveAsOpen] = useState(false)
+  const [saveAsError, setSaveAsError] = useState(null)
+  const [skinProblems, setSkinProblems] = useState([])
+  const [applied, setApplied] = useState({ loaded: null, skinId: null }) // what the 3D view shows
 
   const car = useCarModel(selectedCarId, selectedKn5)
+  const skin = useSkins(selectedCarId)
+  const editor = useLiveryEditor()
+  const liveryRef = useRef(null) // filled by the 3D view: { exportSkin }
+
+  const loaded = car.loaded ?? null
+  const selectedCar = cars.find((c) => c.id === selectedCarId) || null
+  const materials = useMemo(() => (loaded ? describeMaterials(loaded.model) : []), [loaded])
+  const saving = useSkinSaving({ car: selectedCar, loaded, skin, editor, liveryRef })
+
+  // --- folder and car list --------------------------------------------------
 
   // On startup: ask main which folder was saved last time.
   useEffect(() => {
@@ -65,14 +86,53 @@ export default function App() {
     }
   }, [acFolder])
 
-  // A newly loaded model: list its materials and guess which ones are paint.
-  const loaded = car.loaded ?? null
-  const materials = useMemo(() => (loaded ? describeMaterials(loaded.model) : []), [loaded])
+  // --- the livery being edited ----------------------------------------------
+
+  // Opening a car or a skin starts a fresh edit. For a skin made by EDITRace,
+  // its saved layers come back (colour, finish, stickers). Reloading the SAME
+  // skin (right after saving it) keeps the current edit and its undo history.
+  const editorFor = useRef(null)
   useEffect(() => {
-    setBodyMaterialIds(guessBodyMaterialIds(materials))
-  }, [materials])
+    if (!loaded || skin.pending) return
+    const skinId = skin.skinData?.skinId ?? null
+    const key = `${loaded.carId}|${loaded.kn5File}|${skinId}`
+    if (editorFor.current === key) return
+    editorFor.current = key
+    const guess = [...guessBodyMaterialIds(materials)].sort((a, b) => a - b)
+    const project = skin.skinData?.project
+    if (project) {
+      editor.reset(
+        editFromProject(project.data, loaded.model.materials, guess),
+        project.images.map((image) => ({ ...image, aspect: 1 }))
+      )
+    } else {
+      editor.reset(emptyEdit(guess))
+    }
+    setMessage(null)
+  }, [loaded, skin.pending, skin.skinData, materials, editor.reset])
+
+  // Main asks this before the window closes (see src/main/index.js).
+  const dirty = editor.dirty
+  useEffect(() => {
+    window.editraceHasUnsavedChanges = () => dirty
+  }, [dirty])
+
+  /** Before throwing away edits: ask. Returns true if it's OK to continue. */
+  const confirmDiscard = useCallback(
+    () => !dirty || window.confirm('Your livery has unsaved changes. Discard them?'),
+    [dirty]
+  )
+
+  // Can the finish be saved? Only if a paint material has a finish texture (txMaps).
+  const finishSupported = useMemo(
+    () => Boolean(loaded) && editor.edit.bodyIds.some((id) => slotTextureName(loaded.model.materials[id], 'txMaps')),
+    [loaded, editor.edit.bodyIds]
+  )
+
+  // --- actions --------------------------------------------------------------
 
   const chooseFolder = useCallback(async () => {
+    if (!confirmDiscard()) return
     const res = await window.editrace.pickAcFolder()
     if (!res.ok) {
       setError({ title: 'That folder won’t work', message: res.error.message })
@@ -80,24 +140,73 @@ export default function App() {
       setError(null)
       setAcFolder(res.data.acFolder)
     } // res.data === null means the user cancelled: do nothing
-  }, [])
+  }, [confirmDiscard])
 
   const selectCar = useCallback(
     (id) => {
+      if (id === selectedCarId || !confirmDiscard()) return
       setSelectedCarId(id)
       setSelectedKn5(cars.find((c) => c.id === id)?.defaultKn5 ?? null)
+      setMessage(null)
     },
-    [cars]
+    [cars, selectedCarId, confirmDiscard]
   )
 
-  const toggleBodyMaterial = useCallback((id) => {
-    setBodyMaterialIds((current) => {
-      const next = new Set(current) // never change state in place: make a copy
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }, [])
+  const selectKn5 = (file) => confirmDiscard() && setSelectedKn5(file)
+  const selectSkin = (id) => id !== skin.selectedSkinId && confirmDiscard() && skin.selectSkin(id)
+
+  const currentSkin = skin.skins.find((s) => s.id === skin.selectedSkinId) ?? null
+  // "Save" can rewrite the skin only if EDITRace made it AND its layers are open.
+  const canUpdate = Boolean(currentSkin?.editable && skin.skinData?.project && skin.skinData.skinId === currentSkin.id)
+
+  const afterSave = useCallback(
+    ({ skinId, path, warnings }, mode) => {
+      editor.markSaved()
+      // The reload below must not reset the editor: the edit IS the saved skin.
+      editorFor.current = `${loaded.carId}|${loaded.kn5File}|${skinId}`
+      skin.reload(skinId)
+      setMessage({
+        kind: warnings.length ? 'warning' : 'info',
+        title: mode === 'update' ? 'Skin saved' : 'New skin saved',
+        text: `Saved to ${path}. ${warnings.join(' ')} In Assetto Corsa, pick it in this car’s skin list.`
+      })
+    },
+    [editor, loaded, skin]
+  )
+
+  const saveUpdate = useCallback(async () => {
+    try {
+      afterSave(await saving.save({ mode: 'update', name: currentSkin.name }), 'update')
+    } catch (err) {
+      setMessage({ kind: 'error', title: 'Couldn’t save', text: err.message })
+    }
+  }, [saving, currentSkin, afterSave])
+
+  const saveNew = useCallback(
+    async (name) => {
+      setSaveAsError(null)
+      try {
+        afterSave(await saving.save({ mode: 'new', name }), 'new')
+        setSaveAsOpen(false)
+      } catch (err) {
+        setSaveAsError(err.message)
+      }
+    },
+    [saving, afterSave]
+  )
+
+  const openSaveAs = () => {
+    setSaveAsError(null)
+    setSaveAsOpen(true)
+  }
+
+  const carShown = Boolean(loaded) && applied.loaded === loaded
+  useEditorShortcuts(editor, {
+    enabled: carShown && !saveAsOpen && !saving.saving,
+    onSave: () => (canUpdate ? editor.dirty && saveUpdate() : openSaveAs())
+  })
+
+  // --- rendering ------------------------------------------------------------
 
   const errorNotice = error && (
     <Notice kind="error" title={error.title} onClose={() => setError(null)}>
@@ -111,7 +220,11 @@ export default function App() {
     return <WelcomeScreen onChooseFolder={chooseFolder}>{errorNotice}</WelcomeScreen>
   }
 
-  const selectedCar = cars.find((c) => c.id === selectedCarId) || null
+  // Waiting for the first skin of this car: keep the progress box up.
+  const puttingOnSkin = car.stage === 'ready' && !carShown
+  // Switching to another skin while the car is on screen.
+  const skinLoading = carShown && skin.pending
+  const loadingSkinId = skin.pending ? skin.selectedSkinId : null
 
   return (
     <div className="flex h-full flex-col">
@@ -130,21 +243,27 @@ export default function App() {
             <>
               <CarViewer
                 model={loaded?.model ?? null}
-                paint={paint}
-                bodyMaterialIds={bodyMaterialIds}
+                skinData={skin.skinData}
+                skinPending={skin.pending}
+                editor={editor}
+                liveryRef={liveryRef}
                 onBuilt={car.markBuilt}
                 onBuildError={car.markBuildFailed}
+                onSkinApplied={({ skinId, problems }) => {
+                  setApplied({ loaded: car.loaded, skinId })
+                  setSkinProblems(problems)
+                }}
               />
 
-              {/* Car name + model file picker, floating over the 3D view. */}
-              <div className="pointer-events-none absolute inset-x-4 top-3 flex items-start gap-3">
+              {/* Car name + model file picker (left) and toolbar (right), over the 3D view. */}
+              <div className="pointer-events-none absolute inset-x-4 top-3 flex items-start justify-between gap-3">
                 <div className="pointer-events-auto rounded-md bg-zinc-950/70 px-3 py-2 backdrop-blur">
                   <h2 className="text-base font-semibold leading-tight" data-testid="car-title">
                     {selectedCar.name}
                   </h2>
                   <select
                     value={selectedKn5 ?? ''}
-                    onChange={(e) => setSelectedKn5(e.target.value)}
+                    onChange={(e) => selectKn5(e.target.value)}
                     className="mt-1 max-w-64 rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 text-xs text-zinc-300"
                     title="Which .kn5 file of this car to show"
                     data-testid="kn5-select"
@@ -157,15 +276,24 @@ export default function App() {
                     ))}
                   </select>
                 </div>
+                {carShown && (
+                  <EditorToolbar
+                    editor={editor}
+                    canUpdate={canUpdate}
+                    saving={saving.saving}
+                    onSave={saveUpdate}
+                    onSaveAs={openSaveAs}
+                  />
+                )}
               </div>
 
-              {(car.stage === 'reading' || car.stage === 'building' || car.stage === 'error') && (
+              {(car.stage === 'reading' || car.stage === 'building' || car.stage === 'error' || puttingOnSkin) && (
                 <div className="absolute inset-0 flex items-center justify-center p-6">
                   {car.stage === 'error' ? (
                     <CarLoadError error={car.error} />
                   ) : (
                     <LoadProgress
-                      stage={car.stage}
+                      stage={puttingOnSkin ? 'skin' : car.stage}
                       fileName={selectedKn5}
                       loadedBytes={car.loadedBytes}
                       totalBytes={car.totalBytes}
@@ -174,7 +302,15 @@ export default function App() {
                 </div>
               )}
 
-              {car.stage === 'ready' && (
+              {skinLoading && (
+                <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center">
+                  <span className="animate-pulse rounded-full bg-zinc-950/80 px-4 py-1.5 text-sm text-zinc-200" data-testid="skin-loading-banner">
+                    Loading skin…
+                  </span>
+                </div>
+              )}
+
+              {carShown && (
                 <p className="pointer-events-none absolute bottom-3 left-4 text-xs text-zinc-500">
                   Drag to orbit · right-drag to pan · scroll to zoom
                 </p>
@@ -187,21 +323,42 @@ export default function App() {
           )}
 
           {errorNotice && <div className="absolute inset-x-4 top-4 z-10">{errorNotice}</div>}
+
+          {message && (
+            <div className="absolute inset-x-4 bottom-10 z-10" data-testid="message">
+              <Notice kind={message.kind} title={message.title} onClose={() => setMessage(null)}>
+                {message.text}
+              </Notice>
+            </div>
+          )}
         </main>
 
-        {loaded && (car.stage === 'ready' || car.stage === 'building') && (
-          <aside className="w-80 shrink-0 overflow-y-auto border-l border-zinc-800 bg-zinc-950/60">
-            <PaintPanel
-              materials={materials}
-              bodyMaterialIds={bodyMaterialIds}
-              onToggleBodyMaterial={toggleBodyMaterial}
-              paint={paint}
-              onPaintChange={setPaint}
-            />
-            <ModelInfo loaded={loaded} built={car.built} />
-          </aside>
+        {carShown && (
+          <EditorSidebar
+            skin={skin}
+            loadingSkinId={loadingSkinId}
+            skinProblems={skinProblems}
+            onSelectSkin={selectSkin}
+            editor={editor}
+            materials={materials}
+            finishSupported={finishSupported}
+            loaded={loaded}
+            built={car.built}
+            onError={(text) => setMessage({ kind: 'error', title: 'Couldn’t add the sticker', text })}
+          />
         )}
       </div>
+
+      {saveAsOpen && selectedCar && (
+        <SaveSkinDialog
+          car={selectedCar}
+          baseSkin={currentSkin}
+          saving={saving.saving}
+          error={saveAsError}
+          onClose={() => setSaveAsOpen(false)}
+          onSave={saveNew}
+        />
+      )}
     </div>
   )
 }

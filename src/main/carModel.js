@@ -1,35 +1,24 @@
 // Loads one car's .kn5 file from disk and parses it.
 //
 // Security note: the UI only sends a car id ("abarth500") and a file name
-// ("abarth500.kn5"), never a full path. We rebuild the path ourselves inside
-// the chosen Assetto Corsa folder and reject anything that tries to escape it
-// (like "..\..\Windows\something"). Never trust paths coming from the UI.
+// ("abarth500.kn5"), never a full path. assertPlainName (safeName.js) rejects
+// anything that could escape the Assetto Corsa folder.
 //
 // Big kn5 files (40-300 MB) can take a while to read from a hard drive, so
 // we read in chunks and report progress, and we give up early if the user
 // has already clicked another car.
 
 import { open } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { carsFolder } from './acFolder.js'
 import { AppError } from './appError.js'
 import { parseKn5 } from './kn5/parseKn5.js'
+import { assertPlainName } from './safeName.js'
 
 const CHUNK_BYTES = 4 * 1024 * 1024 // read 4 MB at a time
 
 // Each load gets a number; starting a new load makes older ones stale.
 let latestLoadId = 0
-
-function assertPlainName(name, what) {
-  const ok =
-    typeof name === 'string' &&
-    name.length > 0 &&
-    name !== '.' &&
-    name !== '..' &&
-    name === basename(name) &&
-    !/[\\/]/.test(name)
-  if (!ok) throw new AppError('BAD_REQUEST', `Invalid ${what}: ${JSON.stringify(name)}`)
-}
 
 /**
  * Read a whole file, calling onProgress(loadedBytes, totalBytes) after each

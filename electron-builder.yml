@@ -1,0 +1,30 @@
+# How `npm run dist` packages EDITRace into a Windows installer.
+#
+# electron-builder takes the built app (out/), puts it together with a copy
+# of Electron, and wraps everything in a normal "Setup.exe" installer.
+# Nothing is uploaded anywhere: the result lands in dist/.
+
+appId: com.editrace.app
+productName: EDITRace
+copyright: Copyright © 2026 Prashast Rawat
+
+directories:
+  output: dist          # where the installer is written
+  buildResources: build # icon.png lives here
+
+# Only the built app goes into the package. Libraries like React and three.js
+# are already bundled inside out/renderer by Vite.
+files:
+  - out/**/*
+  - package.json
+
+win:
+  target: nsis          # the classic Windows installer
+  icon: build/icon.png  # converted to .ico automatically
+
+nsis:
+  oneClick: false                         # a normal installer with "Next" buttons
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: EDITRace
+  artifactName: EDITRace-Setup-${version}.${ext}

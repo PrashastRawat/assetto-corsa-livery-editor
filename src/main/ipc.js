@@ -13,6 +13,8 @@ import { loadCarModel } from './carModel.js'
 import { listCars } from './cars.js'
 import { Kn5Error } from './kn5/Kn5Error.js'
 import { loadSettings, saveSettings } from './settings.js'
+import { listSkins, loadSkinTextures, saveSkin } from './skins.js'
+import { pickStickerImage } from './stickerImages.js'
 
 /**
  * Register one handler and wrap it so thrown errors become
@@ -79,4 +81,16 @@ export function registerIpcHandlers() {
       }
     })
   )
+
+  handle(IPC.listSkins, async (_event, { carId }) => listSkins(await requireAcFolder(), carId))
+
+  handle(IPC.loadSkin, async (_event, { carId, skinId }) =>
+    loadSkinTextures(await requireAcFolder(), carId, skinId)
+  )
+
+  handle(IPC.saveSkin, async (_event, { carId, skin }) =>
+    saveSkin(await requireAcFolder(), carId, skin)
+  )
+
+  handle(IPC.pickImage, async (event) => pickStickerImage(event.sender))
 }

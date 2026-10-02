@@ -14,7 +14,7 @@ import * as THREE from 'three'
 import CarModel from './CarModel.jsx'
 import StudioEnvironment from './StudioEnvironment.jsx'
 
-export default function CarViewer({ model, paint, bodyMaterialIds, onBuilt, onBuildError }) {
+export default function CarViewer({ model, skinData, skinPending, editor, liveryRef, onBuilt, onBuildError, onSkinApplied }) {
   const [groundSize, setGroundSize] = useState(10)
 
   const handleBuilt = useCallback(
@@ -42,10 +42,15 @@ export default function CarViewer({ model, paint, bodyMaterialIds, onBuilt, onBu
 
       <CarModel
         model={model}
-        paint={paint}
-        bodyMaterialIds={bodyMaterialIds}
+        skinData={skinData}
+        skinPending={skinPending}
+        edit={editor.edit}
+        images={editor.images}
+        editor={editor}
+        liveryRef={liveryRef}
         onBuilt={handleBuilt}
         onBuildError={onBuildError}
+        onSkinApplied={onSkinApplied}
       />
 
       {/* A soft dark patch under the car so it doesn't float in space. */}

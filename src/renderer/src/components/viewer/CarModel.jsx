@@ -1,28 +1,42 @@
 // Puts the car into the 3D scene. Lives INSIDE the <Canvas>, which is what
 // gives it access to the WebGL renderer, camera and controls via useThree().
 //
-// Three jobs, one useEffect each:
+// Jobs, in order:
 //   1. model changed      -> build three.js objects (and free the old ones)
 //   2. new car built      -> aim the camera at it
-//   3. paint changed      -> recolour the body materials
+//   3. skin ready         -> swap in the skin's textures, THEN show the car
+//                            (never the bare car first, then the skin)
+//   4. sticker pictures   -> turn them into GPU textures
+//   5. edit changed       -> the livery compositor repaints colour, finish
+//                            and stickers into the textures
+// It also hands App a small "livery" object (exportSkin) for saving.
 
 import { useThree } from '@react-three/fiber'
-import { useEffect, useRef, useState } from 'react'
-import { applyBodyPaint } from '../../three/bodyPaint.js'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildCarObject } from '../../three/buildCarObject.js'
 import { detectGpuTextureSupport } from '../../three/kn5Textures.js'
+import { LiveryCompositor } from '../../three/liveryCompositor.js'
+import { applySkinTextures, createSkinTextureSet } from '../../three/skinTextures.js'
+import { createStickerTexture } from '../../three/stickerTexture.js'
+import StickerTool from './StickerTool.jsx'
 
-export default function CarModel({ model, paint, bodyMaterialIds, onBuilt, onBuildError }) {
+export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, onBuilt, onBuildError, onSkinApplied }) {
   const gl = useThree((state) => state.gl)
   const camera = useThree((state) => state.camera)
   const controls = useThree((state) => state.controls)
   const invalidate = useThree((state) => state.invalidate)
   const [built, setBuilt] = useState(null)
+  const [shown, setShown] = useState(false)
+  const [skinVersion, setSkinVersion] = useState(0)
+  const [stickerVersion, setStickerVersion] = useState(0)
 
-  // Keep the latest callbacks in a ref so the build effect doesn't re-run
-  // just because the parent passed a new function on re-render.
-  const callbacks = useRef({ onBuilt, onBuildError })
-  callbacks.current = { onBuilt, onBuildError }
+  // Keep the latest callbacks in a ref so effects can call them without
+  // re-running (and rebuilding the car) every time the parent re-renders.
+  const latest = useRef({})
+  latest.current = { onBuilt, onBuildError, onSkinApplied, skinData }
+
+  const compositor = useMemo(() => new LiveryCompositor(gl), [gl])
+  useEffect(() => () => compositor.dispose(), [compositor])
 
   // 1. Build. The cleanup function runs when `model` changes or the
   //    component disappears: it frees GPU memory held by the previous car.
@@ -36,16 +50,17 @@ export default function CarModel({ model, paint, bodyMaterialIds, onBuilt, onBui
         if (cancelled) return r.dispose() // user already picked another car
         result = r
         setBuilt(r)
-        callbacks.current.onBuilt?.(r)
+        latest.current.onBuilt?.(r)
       })
       .catch((err) => {
-        if (!cancelled) callbacks.current.onBuildError?.(err)
+        if (!cancelled) latest.current.onBuildError?.(err)
       })
 
     return () => {
       cancelled = true
       result?.dispose()
       setBuilt(null)
+      setShown(false)
     }
   }, [model, gl])
 
@@ -67,12 +82,111 @@ export default function CarModel({ model, paint, bodyMaterialIds, onBuilt, onBui
     invalidate()
   }, [built, camera, controls, invalidate])
 
-  // 3. Paint. Runs on every colour change, which is what makes it "live".
+  // 3. Skin. While the selected skin is still loading (skinPending) nothing
+  //    changes: the old skin stays, or the car stays hidden on first load.
+  //    The new skin's textures are created, swapped in, and only then are
+  //    the previous ones freed.
+  const skinSet = useRef(null)
   useEffect(() => {
-    if (!built) return
-    applyBodyPaint(built.materials, bodyMaterialIds, paint)
-    invalidate()
-  }, [built, paint, bodyMaterialIds, invalidate])
+    if (!built || skinPending) return
+    let cancelled = false
+    const show = (set) => {
+      applySkinTextures(built.materials, set?.textures ?? null)
+      skinSet.current?.dispose()
+      skinSet.current = set
+      setSkinVersion((v) => v + 1) // the compositor repaints on the new base
+      setShown(true)
+      latest.current.onSkinApplied?.({ skinId: latest.current.skinData?.skinId ?? null, problems: set?.problems ?? [] })
+    }
+    if (!skinData?.textures?.length) {
+      show(null)
+      return
+    }
+    createSkinTextureSet(skinData.textures, built.textureNames, detectGpuTextureSupport(gl)).then((set) => {
+      if (cancelled) return set.dispose()
+      show(set)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [built, skinData, skinPending, gl])
 
-  return built ? <primitive object={built.object} /> : null
+  // When the car itself goes away, its skin textures go too.
+  useEffect(
+    () => () => {
+      skinSet.current?.dispose()
+      skinSet.current = null
+    },
+    [built]
+  )
+
+  // 4. Sticker pictures -> GPU textures, created once per picture.
+  const stickerTextures = useRef(new Map())
+  useEffect(() => {
+    let cancelled = false
+    const cache = stickerTextures.current
+    for (const [id, texture] of cache) {
+      if (!images.has(id)) {
+        texture.dispose()
+        cache.delete(id)
+      }
+    }
+    for (const image of images.values()) {
+      if (cache.has(image.id)) continue
+      cache.set(image.id, null) // "loading"
+      createStickerTexture(image)
+        .then((texture) => {
+          if (cancelled || !images.has(image.id)) return texture.dispose()
+          cache.set(image.id, texture)
+          setStickerVersion((v) => v + 1)
+        })
+        .catch(() => cache.delete(image.id))
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [images])
+  useEffect(() => () => stickerTextures.current.forEach((t) => t?.dispose()), [])
+
+  // 5. Repaint the livery whenever anything that affects it changes.
+  const setupFor = useRef(null)
+  const bodyKey = edit.bodyIds.join(',')
+  useEffect(() => {
+    if (!built || !shown) return
+    if (setupFor.current?.built !== built || setupFor.current.bodyKey !== bodyKey) {
+      compositor.setup(built, new Set(edit.bodyIds))
+      setupFor.current = { built, bodyKey }
+    }
+    const ready = new Map([...stickerTextures.current].filter(([, t]) => t))
+    compositor.setStickerTextures(ready)
+    compositor.render(edit)
+    invalidate()
+  }, [built, shown, edit, bodyKey, skinVersion, stickerVersion, compositor, invalidate])
+
+  // Hand App what it needs to save, once the car is on screen.
+  useEffect(() => {
+    if (!liveryRef) return
+    liveryRef.current =
+      built && shown
+        ? { exportSkin: (args) => compositor.exportSkin({ ...args, gpu: detectGpuTextureSupport(gl) }) }
+        : null
+  }, [built, shown, compositor, gl, liveryRef])
+
+  if (!built || !shown) return null
+  return (
+    <>
+      <primitive object={built.object} />
+      <StickerTool
+        built={built}
+        decals={edit.decals}
+        bodyIds={edit.bodyIds}
+        selectedId={editor.selectedDecalId}
+        placing={Boolean(editor.placingImageId)}
+        onPlace={editor.placeSticker}
+        onSelect={editor.selectSticker}
+        onMove={(id, position) => editor.updateSticker(id, position, `move:${id}`)}
+        onTransform={(id, change, kind) => editor.updateSticker(id, change, `${kind}:${id}`)}
+      />
+    </>
+  )
 }

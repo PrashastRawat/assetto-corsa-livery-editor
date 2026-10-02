@@ -12,7 +12,13 @@
 
 import * as THREE from 'three'
 import { NODE_TYPE } from '@shared/kn5Model.js'
-import { createMaterial, diffuseTextureName } from './kn5Materials.js'
+import {
+  createMaterial,
+  detailInfo,
+  diffuseTextureName,
+  enableDetailTexture,
+  slotTextureName
+} from './kn5Materials.js'
 import { createTexture } from './kn5Textures.js'
 
 // Nodes Assetto Corsa hides in the normal outside view:
@@ -43,7 +49,8 @@ export function usedMaterialIds(root) {
  * @param {import('@shared/kn5Model.js').Kn5Model} model
  * @param {{s3tc: boolean, rgtc: boolean, bptc: boolean}} gpu
  * @returns {Promise<{ object: THREE.Group, materials: THREE.Material[],
- *   stats: object, textureProblems: {texture: string, reason: string}[],
+ *   textureNames: Set<string>, stats: object,
+ *   textureProblems: {texture: string, reason: string}[],
  *   size: THREE.Vector3, dispose: () => void }>}
  */
 export async function buildCarObject(model, gpu) {
@@ -73,10 +80,30 @@ export async function buildCarObject(model, gpu) {
   // --- Materials: one three.js material per kn5 material, shared by meshes.
   const used = usedMaterialIds(model.root)
   const materials = []
+  const textureNames = new Set() // lower-case names of colour + detail textures in use
   for (const [id, kn5Material] of model.materials.entries()) {
-    const textureName = used.has(id) ? diffuseTextureName(kn5Material) : null
+    const isUsed = used.has(id)
+    const textureName = isUsed ? diffuseTextureName(kn5Material) : null
     const map = textureName ? await textureFor(textureName) : null
-    materials.push(createMaterial(kn5Material, map))
+    const material = createMaterial(kn5Material, map)
+
+    // AC's detail rule (see kn5Materials.js), if this material uses it.
+    const detail = isUsed ? detailInfo(kn5Material) : null
+    const detailMap = detail ? await textureFor(detail.name) : null
+    if (detail && detailMap) {
+      enableDetailTexture(material, detailMap, detail.uvMultiplier)
+      material.userData.detailName = detail.name
+      material.userData.kn5Detail = detailMap
+      textureNames.add(detail.name.toLowerCase())
+    }
+
+    // Remembered for skins, paint and finishes (skinTextures.js, liveryCompositor.js):
+    material.userData.diffuseName = textureName // which texture a skin may replace
+    material.userData.mapsName = isUsed ? slotTextureName(kn5Material, 'txMaps') : null // shine texture
+    material.userData.kn5Map = map // the kn5's own texture
+    material.userData.baseMap = map // what's shown without edits (kn5 or skin)
+    if (textureName) textureNames.add(textureName.toLowerCase())
+    materials.push(material)
   }
 
   // --- Node tree -> scene graph.
@@ -101,7 +128,25 @@ export async function buildCarObject(model, gpu) {
     textures.forEach((t) => t?.dispose())
   }
 
-  return { object: car, materials, stats, textureProblems, size, dispose }
+  return { object: car, materials, textureNames, stats, textureProblems, size, dispose }
+}
+
+/**
+ * Every mesh of the car with the id of its material, as a flat list.
+ * Used to find the meshes of the paint materials (painting, stickers).
+ */
+export function carMeshes(carObject) {
+  const meshes = []
+  carObject.traverse((obj) => {
+    if (obj.isMesh) meshes.push(obj)
+  })
+  return meshes
+}
+
+/** Is this object shown, i.e. it and all its parents are visible? */
+export function isShown(object) {
+  for (let o = object; o; o = o.parent) if (!o.visible) return false
+  return true
 }
 
 function convertNode(node, materials, stats) {

@@ -1,0 +1,128 @@
+// The geometry of stickers ("decals"): where they are, which way they face,
+// and their mirrored twin on the other side of the car.
+//
+// A sticker is stored in CAR space (the kn5's own coordinates):
+//   X = left/right (the car is symmetric around X = 0)
+//   Y = up
+//   Z = forward
+// as plain numbers, so it can be saved to JSON and undone/redone:
+//   { x, y, z }        centre point, on the car's surface
+//   { nx, ny, nz }     surface normal: the direction the sticker faces
+//   rotation           degrees, around the normal
+//   width, aspect      size in metres; height = width * aspect
+//   flip, mirror, opacity
+//
+// From that we build three directions (a "basis"):
+//   n = out of the surface, u = the sticker's "up", r = its "right".
+// The sticker is drawn by projecting the image along n onto the body, within
+// a box of width x height x depth around the centre (liveryCompositor.js).
+
+import * as THREE from 'three'
+
+const WORLD_UP = new THREE.Vector3(0, 1, 0)
+const CAR_FORWARD = new THREE.Vector3(0, 0, 1)
+
+/** Sticker "up" before rotation: the car's up, laid flat onto the surface. */
+function defaultUp(n) {
+  // On a roof or bonnet the surface faces up, so "up" would be meaningless:
+  // use the car's forward direction instead (the top of the image points to the front).
+  const reference = Math.abs(n.dot(WORLD_UP)) > 0.9 ? CAR_FORWARD : WORLD_UP
+  return reference.clone().addScaledVector(n, -reference.dot(n)).normalize()
+}
+
+/**
+ * @returns {{ center: THREE.Vector3, n: THREE.Vector3, u: THREE.Vector3, r: THREE.Vector3,
+ *   width: number, height: number, depth: number }}
+ */
+export function decalBasis(decal) {
+  const center = new THREE.Vector3(decal.x, decal.y, decal.z)
+  const n = new THREE.Vector3(decal.nx, decal.ny, decal.nz).normalize()
+  const angle = THREE.MathUtils.degToRad(decal.rotation)
+  const u0 = defaultUp(n)
+  // Rotate "up" around the normal: u0*cos + (n x u0)*sin
+  const u = u0.clone().multiplyScalar(Math.cos(angle)).addScaledVector(n.clone().cross(u0), Math.sin(angle))
+  // Looking at the sticker from outside (along -n), "right" is u x n.
+  const r = u.clone().cross(n)
+  const width = decal.width
+  const height = decal.width * decal.aspect
+  // The box the picture is projected through. Car bodies curve INWARDS away
+  // from the sticker's centre, so the box reaches deep into the body (to
+  // wrap around curves) but only 3 cm outwards: parts that stick out in
+  // front of the surface, like side mirrors, are not painted. (The shader
+  // also ignores surfaces facing away, so it never shows on the inside.)
+  const inward = 0.6 * Math.max(width, height) + 0.05
+  const outward = 0.03
+  const depth = inward + outward
+  const boxCenter = center.clone().addScaledVector(n, (outward - inward) / 2)
+  return { center, boxCenter, n, u, r, width, height, depth }
+}
+
+/**
+ * The rotation (degrees) that makes a sticker on a surface with normal `n`
+ * have its "up" as close as possible to `desiredUp`. Used to place stickers
+ * upright as seen on screen, and to keep their orientation steady while they
+ * are dragged over curves and edges (otherwise "up" would jump when the
+ * surface changes from a door to the bonnet).
+ */
+export function rotationFor(normal, desiredUp) {
+  const n = new THREE.Vector3(normal.x, normal.y, normal.z).normalize()
+  const d = new THREE.Vector3(desiredUp.x, desiredUp.y, desiredUp.z).addScaledVector(n, -desiredUp.x * n.x - desiredUp.y * n.y - desiredUp.z * n.z)
+  if (d.lengthSq() < 1e-8) return 0 // looking straight along the normal: keep the default
+  const u0 = defaultUp(n)
+  const side = n.clone().cross(u0)
+  return THREE.MathUtils.radToDeg(Math.atan2(side.dot(d), u0.dot(d)))
+}
+
+/**
+ * The twin on the other side: X mirrored. Its basis is built with the same
+ * u x n rule, so the image still reads correctly (not back-to-front).
+ */
+export function mirrorDecal(decal) {
+  return { ...decal, x: -decal.x, nx: -decal.nx, rotation: -decal.rotation }
+}
+
+/** Every sticker that should be drawn: each one, plus its twin when mirrored. */
+export function expandMirrors(decals) {
+  return decals.flatMap((d) => (d.mirror ? [d, { ...mirrorDecal(d), twinOf: d.id }] : [d]))
+}
+
+/**
+ * Matrix that maps CAR-space points into the sticker's box: inside the box
+ * means all three coordinates are between -0.5 and 0.5.
+ */
+export function decalInverseMatrix(decal) {
+  const { boxCenter, r, u, n, width, height, depth } = decalBasis(decal)
+  const flip = decal.flip ? -1 : 1
+  const m = new THREE.Matrix4().makeBasis(
+    r.clone().multiplyScalar(width * flip),
+    u.clone().multiplyScalar(height),
+    n.clone().multiplyScalar(depth)
+  )
+  m.setPosition(boxCenter)
+  return m.invert()
+}
+
+/** Where a car-space point lies in the sticker's box (see decalInverseMatrix). */
+export function pointInDecal(decal, point) {
+  return new THREE.Vector3(point.x, point.y, point.z).applyMatrix4(decalInverseMatrix(decal))
+}
+
+/** Is this car-space point on the sticker (used to "grab" it with the mouse)? */
+export function isOnDecal(decal, point) {
+  const p = pointInDecal(decal, point)
+  return Math.abs(p.x) <= 0.5 && Math.abs(p.y) <= 0.5 && Math.abs(p.z) <= 0.5
+}
+
+/** The 4 corners of the sticker, a few millimetres above the surface (selection outline). */
+export function decalCorners(decal) {
+  const { center, r, u, n, width, height } = decalBasis(decal)
+  const lift = n.clone().multiplyScalar(0.004)
+  return [
+    [-0.5, -0.5],
+    [0.5, -0.5],
+    [0.5, 0.5],
+    [-0.5, 0.5]
+  ].map(([a, b]) =>
+    center.clone().add(lift).addScaledVector(r, a * width).addScaledVector(u, b * height)
+  )
+}

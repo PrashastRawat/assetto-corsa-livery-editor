@@ -16,9 +16,60 @@ export function prop(kn5Material, name) {
   return kn5Material.properties.find((p) => p.name === name)
 }
 
+/** Name of the texture in a slot ("txDiffuse", "txDetail", "txMaps"...), if any. */
+export function slotTextureName(kn5Material, slot) {
+  return kn5Material.samplers.find((s) => s.name === slot)?.texture ?? null
+}
+
 /** Name of the texture in the material's txDiffuse (colour) slot, if any. */
 export function diffuseTextureName(kn5Material) {
-  return kn5Material.samplers.find((s) => s.name === 'txDiffuse')?.texture ?? null
+  return slotTextureName(kn5Material, 'txDiffuse')
+}
+
+/**
+ * Does this material use AC's "detail" rule? Kunos' multi-map paint shaders
+ * (ksPerPixelMultiMap...) with useDetail = 1 multiply a small tiling texture
+ * (txDetail, usually "metal_detail.dds": metal flakes, often also the base
+ * paint colour) into the colour wherever the colour texture's alpha is 0.
+ * Returns { name, uvMultiplier } or null.
+ */
+export function detailInfo(kn5Material) {
+  const name = slotTextureName(kn5Material, 'txDetail')
+  const useDetail = prop(kn5Material, 'useDetail')?.value ?? 0
+  if (!name || useDetail < 0.5 || !/multimap/i.test(kn5Material.shader)) return null
+  return { name, uvMultiplier: prop(kn5Material, 'detailUVMultiplier')?.value || 1 }
+}
+
+/**
+ * Teach a three.js material the detail rule. three.js builds its shaders from
+ * small pieces ("chunks"); onBeforeCompile lets us add a few lines right
+ * after the piece that samples the colour texture:
+ *   colour = colour * mix(detail, 1, colourTexture.alpha)
+ * alpha 0 -> fully multiplied by the detail texture, alpha 1 -> untouched.
+ */
+export function enableDetailTexture(material, detailTexture, uvMultiplier) {
+  const uniforms = {
+    detailMap: { value: detailTexture },
+    detailUvMultiplier: { value: uvMultiplier }
+  }
+  material.userData.detailUniforms = uniforms // skins swap detailMap.value
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <map_pars_fragment>',
+        '#include <map_pars_fragment>\nuniform sampler2D detailMap;\nuniform float detailUvMultiplier;'
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+#ifdef USE_MAP
+  diffuseColor.rgb *= mix( texture2D( detailMap, vMapUv * detailUvMultiplier ).rgb, vec3( 1.0 ), sampledDiffuseColor.a );
+#endif`
+      )
+  }
+  // Tell three.js this material's shader differs from a plain one.
+  material.customProgramCacheKey = () => 'editrace-detail'
 }
 
 /**

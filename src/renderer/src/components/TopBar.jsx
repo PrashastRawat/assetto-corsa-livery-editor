@@ -1,4 +1,7 @@
-// The strip across the top: app name, current AC folder, "Change…" button.
+// The strip across the top: app name, version, current AC folder, "Change…" button.
+
+// The version comes straight from package.json (Vite can import JSON files).
+import { version } from '../../../../package.json'
 
 export default function TopBar({ acFolder, onChooseFolder }) {
   return (
@@ -6,7 +9,7 @@ export default function TopBar({ acFolder, onChooseFolder }) {
       <span className="font-semibold tracking-tight">
         EDIT<span className="text-rose-500">Race</span>
       </span>
-      <span className="text-xs text-zinc-600">v0.1</span>
+      <span className="text-xs text-zinc-600">v{version}</span>
       <div className="ml-auto flex min-w-0 items-center gap-2 text-xs text-zinc-400">
         <span className="truncate" title={acFolder}>
           {acFolder}

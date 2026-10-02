@@ -5,7 +5,7 @@
 //   2. register the IPC handlers the UI will call (see ipc.js).
 // The UI itself lives in src/renderer and is loaded INTO the window.
 
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, dialog, shell } from 'electron'
 import { join } from 'node:path'
 import { registerIpcHandlers } from './ipc.js'
 
@@ -41,6 +41,33 @@ function createWindow() {
   // loaded here would get window.editrace too, so the answer is always no.
   win.webContents.on('will-navigate', (event, url) => {
     if (url !== win.webContents.getURL()) event.preventDefault()
+  })
+
+  // Closing with unsaved livery changes: ask first. The page reports its
+  // state through window.editraceHasUnsavedChanges (set in App.jsx).
+  let closeConfirmed = false
+  win.on('close', (event) => {
+    if (closeConfirmed) return
+    event.preventDefault() // stop now; decide after asking the page
+    win.webContents
+      .executeJavaScript('Boolean(window.editraceHasUnsavedChanges && window.editraceHasUnsavedChanges())')
+      .catch(() => false)
+      .then((unsaved) => {
+        if (unsaved) {
+          const choice = dialog.showMessageBoxSync(win, {
+            type: 'warning',
+            title: 'Unsaved changes',
+            message: 'Your livery has unsaved changes.',
+            detail: 'If you quit now, everything since your last save is lost.',
+            buttons: ['Keep editing', 'Quit without saving'],
+            defaultId: 0,
+            cancelId: 0
+          })
+          if (choice === 0) return
+        }
+        closeConfirmed = true
+        win.close()
+      })
   })
 
   // In development (`npm run dev`) electron-vite runs a dev server with live

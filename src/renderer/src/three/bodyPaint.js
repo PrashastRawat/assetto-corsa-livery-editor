@@ -1,12 +1,12 @@
-// "Which materials are the car's paint?" and "change their colour".
+// "Which materials are the car's paint?"
 //
 // kn5 files don't label the body paint, so we guess. Real names seen in
 // Assetto Corsa cars: "EXT_Carpaint", "Carpaint", "BODY", "SKIN_00",
 // "carpaint_2", "Material_CAR_Skin_00" and, on Italian-made models,
 // "CAR_Livrea" (livrea = livery). The user can fix the guess with
-// checkboxes in the Paint panel.
+// checkboxes in the Paint panel. The painting itself happens in
+// liveryCompositor.js.
 
-import * as THREE from 'three'
 import { usedMaterialIds } from './buildCarObject.js'
 import { diffuseTextureName } from './kn5Materials.js'
 
@@ -65,31 +65,4 @@ export function guessBodyMaterialIds(materialInfos) {
     if (found.length > 0) return new Set(found.map((m) => m.id))
   }
   return new Set()
-}
-
-/**
- * Apply (or undo) a body colour.
- * @param {THREE.Material[]} materials  from buildCarObject
- * @param {Set<number>} bodyIds          which materials count as paint
- * @param {{ enabled: boolean, color: string, keepTexture: boolean }} paint
- *   enabled=false restores the original look. keepTexture=true multiplies the
- *   colour with the existing livery texture (tint); false shows solid colour.
- */
-export function applyBodyPaint(materials, bodyIds, paint) {
-  const color = new THREE.Color(paint.color)
-  materials.forEach((material, id) => {
-    // First time we touch a material, remember how it looked originally.
-    const original = (material.userData.original ??= {
-      color: material.color.clone(),
-      map: material.map
-    })
-    const painted = paint.enabled && bodyIds.has(id)
-
-    const wantedMap = painted && !paint.keepTexture ? null : original.map
-    if (material.map !== wantedMap) {
-      material.map = wantedMap
-      material.needsUpdate = true // adding/removing a texture changes the shader
-    }
-    material.color.copy(painted ? color : original.color)
-  })
 }

@@ -14,6 +14,14 @@ export const IPC = {
   listCars: 'cars:list',
   /** Read and parse one car's .kn5 model file. */
   loadCarModel: 'car:loadModel',
+  /** List one car's skins (name, number, icon, texture file names). */
+  listSkins: 'skins:list',
+  /** Read the texture files of one skin. */
+  loadSkin: 'skins:load',
+  /** Create a new skin folder, or update one made by EDITRace. */
+  saveSkin: 'skins:save',
+  /** Open a file dialog to choose a sticker picture; returns its bytes. */
+  pickImage: 'images:pick',
 
   // --- main tells the UI, no answer expected (webContents.send -> ipcRenderer.on) ---
 

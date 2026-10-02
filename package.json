@@ -1,7 +1,8 @@
 {
   "name": "editrace",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Free, open-source livery (skin) editor for Assetto Corsa",
+  "author": "Prashast Rawat",
   "private": true,
   "main": "./out/main/index.js",
   "scripts": {
@@ -10,21 +11,21 @@
     "start": "electron-vite preview",
     "test": "vitest run",
     "scan-kn5": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/scan-kn5.mjs",
-    "check-explanation": "node scripts/check-explanation.mjs"
-  },
-  "dependencies": {
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "^9.8.1",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "three": "^0.186.1"
+    "check-explanation": "node scripts/check-explanation.mjs",
+    "dist": "electron-vite build && electron-builder --win"
   },
   "devDependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.1",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^5.2.0",
     "electron": "^44.4.5",
+    "electron-builder": "^26.15.3",
     "electron-vite": "^5.0.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "tailwindcss": "^4.3.3",
+    "three": "^0.186.1",
     "vite": "^7.3.6",
     "vitest": "^5.0.2"
   }

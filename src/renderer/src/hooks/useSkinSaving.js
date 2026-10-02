@@ -1,0 +1,66 @@
+// Saving a skin, step by step:
+//   1. the 3D view's compositor hands over the painted textures (and the
+//      clean originals, for re-editing later)            -> exportSkin
+//   2. a livery.png icon in the body colour              -> makeLiveryIcon
+//   3. the editable layers                               -> buildProject
+//   4. main writes the skin folder                       -> window.editrace.saveSkin
+//
+// mode 'new'    creates a new skin folder (based on the selected skin)
+// mode 'update' rewrites the selected skin; only for skins EDITRace made
+
+import { useCallback, useState } from 'react'
+import { version as appVersion } from '../../../../package.json'
+import { buildProject } from '../skinProject.js'
+import { makeLiveryIcon } from '../three/textureImage.js'
+
+export function useSkinSaving({ car, loaded, skin, editor, liveryRef }) {
+  const [saving, setSaving] = useState(false)
+
+  /** @returns {Promise<{skinId: string, path: string, warnings: string[]}>} throws on failure */
+  const save = useCallback(
+    async ({ mode, name }) => {
+      const livery = liveryRef.current
+      if (!livery || !loaded) throw new Error('The car isn’t ready yet.')
+      const current = skin.skins.find((s) => s.id === skin.selectedSkinId) ?? null
+      const { edit, images } = editor
+
+      setSaving(true)
+      try {
+        const { files, bases, warnings } = await livery.exportSkin({
+          model: loaded.model,
+          skinFiles: skin.skinData?.textures ?? null,
+          edit
+        })
+        const icon = edit.paint.enabled ? await makeLiveryIcon(edit.paint.color) : null
+        // The skin this livery started from (kept across updates).
+        const baseSkinId = mode === 'update' ? (skin.skinData?.project?.data?.baseSkinId ?? null) : (current?.id ?? null)
+        const project = buildProject({
+          carId: car.id,
+          edit,
+          materials: loaded.model.materials,
+          images,
+          bases,
+          baseSkinId,
+          appVersion
+        })
+
+        const res = await window.editrace.saveSkin(car.id, {
+          mode,
+          name,
+          skinId: current?.id, // 'update': the skin to rewrite
+          baseSkinId: current?.id ?? null, // 'new': copy its other files (driver suit, plates...)
+          textures: files,
+          icon,
+          project
+        })
+        if (!res.ok) throw new Error(res.error.message)
+        return { ...res.data, warnings }
+      } finally {
+        setSaving(false)
+      }
+    },
+    [car, loaded, skin, editor, liveryRef]
+  )
+
+  return { saving, save }
+}

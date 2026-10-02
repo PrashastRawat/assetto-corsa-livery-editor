@@ -1,5 +1,5 @@
 // "Reading abarth500.kn5 - 12.4 / 44.6 MB" with a progress bar, shown over
-// the 3D view while a car loads.
+// the 3D view while a car loads. Stages: 'reading' -> 'building' -> 'skin'.
 
 export default function LoadProgress({ stage, fileName, loadedBytes, totalBytes }) {
   const percent = totalBytes ? Math.round((loadedBytes / totalBytes) * 100) : 0
@@ -8,7 +8,9 @@ export default function LoadProgress({ stage, fileName, loadedBytes, totalBytes 
   const text =
     stage === 'reading'
       ? `Reading ${fileName}… ${mb(loadedBytes)} / ${mb(totalBytes)} MB`
-      : `Preparing 3D view of ${fileName}…`
+      : stage === 'skin'
+        ? 'Putting on the skin…'
+        : `Preparing 3D view of ${fileName}…`
 
   return (
     <div className="w-80 rounded-lg border border-zinc-700 bg-zinc-900/90 p-4 shadow-xl" role="status" data-testid="load-progress">

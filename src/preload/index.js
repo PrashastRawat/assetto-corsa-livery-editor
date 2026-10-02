@@ -14,6 +14,12 @@ contextBridge.exposeInMainWorld('editrace', {
   pickAcFolder: () => ipcRenderer.invoke(IPC.pickAcFolder),
   listCars: () => ipcRenderer.invoke(IPC.listCars),
   loadCarModel: (carId, kn5File) => ipcRenderer.invoke(IPC.loadCarModel, { carId, kn5File }),
+  listSkins: (carId) => ipcRenderer.invoke(IPC.listSkins, { carId }),
+  loadSkin: (carId, skinId) => ipcRenderer.invoke(IPC.loadSkin, { carId, skinId }),
+  /** skin = { mode, name, baseSkinId | skinId, textures: [{ name, bytes }], icon, project } */
+  saveSkin: (carId, skin) => ipcRenderer.invoke(IPC.saveSkin, { carId, skin }),
+  /** Opens a file dialog; resolves to { name, mime, bytes } or null if cancelled. */
+  pickImage: () => ipcRenderer.invoke(IPC.pickImage),
 
   /**
    * Call `callback({ carId, kn5File, loadedBytes, totalBytes })` while a

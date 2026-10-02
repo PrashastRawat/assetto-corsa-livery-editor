@@ -15,8 +15,12 @@ function Row({ label, value }) {
 const mb = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
 const n = (x) => x.toLocaleString()
 
-export default function ModelInfo({ loaded, built }) {
+export default function ModelInfo({ loaded, built, skinFiles }) {
   const { model } = loaded
+  // A texture missing from the kn5 is fine if the selected skin provides it
+  // (many cars keep their livery textures only in the skin folders).
+  const fromSkin = new Set((skinFiles ?? []).map((f) => f.name.toLowerCase()))
+  const problems = (built?.textureProblems ?? []).filter((p) => !fromSkin.has(p.texture.toLowerCase()))
   return (
     <section className="p-4 text-xs" data-testid="model-info">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">Model</h2>
@@ -35,13 +39,13 @@ export default function ModelInfo({ loaded, built }) {
         )}
       </dl>
 
-      {built?.textureProblems.length > 0 && (
+      {problems.length > 0 && (
         <details className="mt-4 rounded bg-amber-500/10 px-2 py-1.5 text-amber-100">
           <summary className="cursor-pointer">
-            {built.textureProblems.length} texture{built.textureProblems.length === 1 ? '' : 's'} can’t be shown
+            {problems.length} texture{problems.length === 1 ? '' : 's'} can’t be shown
           </summary>
           <ul className="mt-1 space-y-0.5 text-amber-200/80">
-            {built.textureProblems.map((p) => (
+            {problems.map((p) => (
               <li key={p.texture}>
                 {p.texture}: {p.reason}
               </li>
