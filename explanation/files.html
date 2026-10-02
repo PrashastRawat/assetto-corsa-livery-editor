@@ -97,6 +97,7 @@
           <a class="file-link" href="#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a>
+          <a class="file-link" href="#f-src-renderer-src-three-carParts-js">carParts.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-finishes-js">finishes.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-textureImage-js">textureImage.js</a>
@@ -108,6 +109,7 @@
           <a class="file-link" href="#f-tests-ddsWriter-test-js">ddsWriter.test.js</a>
           <a class="file-link" href="#f-tests-skins-test-js">skins.test.js</a>
           <a class="file-link" href="#f-tests-decalMath-test-js">decalMath.test.js</a>
+          <a class="file-link" href="#f-tests-carParts-test-js">carParts.test.js</a>
           <a class="file-link" href="#f-tests-skinProject-test-js">skinProject.test.js</a>
           <a class="file-link" href="#f-tests-looseJson-test-js">looseJson.test.js</a>
           <a class="file-link" href="#f-tests-helpers-kn5Builder-js">helpers/kn5Builder.js</a>
@@ -744,7 +746,7 @@
             <ul>
               <li><code>buildProject({ carId, edit, materials, images, bases, baseSkinId, appVersion })</code> returns the JSON text plus the files to store next to it: <code>base/…</code> (the clean textures) and <code>images/…</code> (sticker pictures). Only pictures a sticker still uses are saved, so deleted stickers don't leave their pictures behind.</li>
               <li>Paint materials are saved by <strong>name</strong> (<code>"CAR_Livrea"</code>), not by number. If a car mod is updated and its materials end up in a different order, the names still match.</li>
-              <li><code>editFromProject(data, materials, fallbackBodyIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, and missing material names fall back to the guess. A hand-edited or damaged file can't crash the editor.</li>
+              <li><code>editFromProject(data, materials, fallbackBodyIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, settings added in later versions (<code>mirrorFlip</code>, <code>panelOnly</code>) start switched off, and missing material names fall back to the guess. A hand-edited or damaged file can't crash the editor.</li>
             </ul>
             <p>
               The file starts with <code>"format": "editrace-skin", "version": 1</code>. If a later EDITRace stores more, the version
@@ -884,12 +886,13 @@
               <li><strong>+ Add sticker…</strong> calls <code>editor.addSticker()</code> (file dialog), then a hint asks you to click on the paint. Esc or "Cancel" stops placing.</li>
               <li>The layer list shows the top layer first, like most image editors, each with a thumbnail. ⇋ marks mirrored stickers.</li>
               <li>Sliders for the selected sticker: <strong>Size</strong> (2 to 400 cm wide), <strong>Stretch</strong> (height ÷ width), <strong>Rotation</strong> and <strong>Opacity</strong>. Each slider uses its own merge key (<code>'size:&lt;id&gt;'</code>…), so one slide is one undo step.</li>
-              <li><strong>Mirror to other side</strong>: a twin appears at the same spot on the other side of the car. Unticked, the sticker stays on one side only.</li>
+              <li><strong>Mirror to other side</strong>: a twin appears at the same spot on the other side of the car. Unticked, the sticker stays on one side only. When ticked, <strong>Flip picture on the other side</strong> appears: off, the twin reads the right way round (for text); on, it's a mirror image (for arrows and stripes).</li>
+              <li><strong>Only on this panel</strong>: the sticker is cut off at the edges of the panel under its centre, e.g. it stays on the door instead of running onto the wing (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>).</li>
               <li><strong>Flip picture</strong>, then ↑ Up / ↓ Down (layer order), Copy and Delete.</li>
             </ul>
             <p>
-              <code>Slider</code> is a tiny component defined in the same file, because the four sliders only differ in their
-              numbers. Moving, resizing and rotating directly on the car is handled by
+              <code>Slider</code> and <code>Option</code> (a checkbox with a hint underneath) are tiny components defined in the
+              same file, because the sliders and checkboxes only differ in their text and numbers. Moving, resizing and rotating directly on the car is handled by
               <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a>.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a></p>
@@ -1276,7 +1279,7 @@
             <ol>
               <li><strong>copy</strong>: the base texture (the skin's or the kn5's) into the colour target, pixel for pixel (<code>texelFetch</code>).</li>
               <li><strong>paint</strong>: the paint meshes, unwrapped, in the solid colour (alpha 1) or the base × colour (tint).</li>
-              <li><strong>decals</strong>: each sticker and mirrored twin. <code>DECAL_FRAGMENT</code> turns the pixel's 3D point into the sticker's box (<a href="#f-src-renderer-src-three-decalMath-js">decalInverseMatrix</a>); outside the box, or on a surface turned away more than ~70°, it draws nothing. The picture is blended "over" what's there, with premultiplied colours.</li>
+              <li><strong>decals</strong>: each sticker and mirrored twin. <code>DECAL_FRAGMENT</code> turns the pixel's 3D point into the sticker's box (<a href="#f-src-renderer-src-three-decalMath-js">decalInverseMatrix</a>); outside the box, or on a surface turned away more than ~70°, it draws nothing. For an "Only on this panel" sticker it also skips every panel except the one under the sticker's centre: <code>panelOf()</code> finds that panel with a short ray into the surface (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>), and <code>DECAL_VERTEX</code> hands each pixel its panel number. The picture is blended "over" what's there, with premultiplied colours.</li>
               <li><strong>dilate</strong>: grows the painted area 4 pixels outwards. Far away, the game uses smaller copies of the texture (mip levels) that blend neighbouring pixels, and without this margin a thin line of the old colour would show along the seams.</li>
             </ol>
             <p>
@@ -1302,7 +1305,7 @@
               <li>WebGL2 shaders (GLSL 3) have no <code>gl_FragColor</code>; each must declare <code>out highp vec4 outColor</code>. Without it, a shader produced only black, with no error. Every shader here declares it.</li>
               <li>Tiling UVs (e.g. 1.2) would land outside the image. <code>unwrapGeometry()</code> copies such meshes with each triangle shifted back by whole image widths, the same rule as the game's texture repeat.</li>
             </ul>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-src-renderer-src-three-finishes-js">finishes.js</a> <a href="#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a> <a href="#f-src-renderer-src-three-textureImage-js">textureImage.js</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-src-renderer-src-three-carParts-js">carParts.js</a> <a href="#f-src-renderer-src-three-finishes-js">finishes.js</a> <a href="#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a> <a href="#f-src-renderer-src-three-textureImage-js">textureImage.js</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a></p>
             <p class="try"><strong>Try it:</strong> set <code>DILATE_STEPS</code> to <code>0</code>, paint a car a bright colour, save it, and look closely at the panel seams in the game from far away: thin lines of the old colour can show.</p>
           </article>
 
@@ -1315,7 +1318,8 @@
               plain numbers so it can go into JSON and the undo history:
               <code>{ x, y, z }</code> centre, <code>{ nx, ny, nz }</code> surface normal, <code>rotation</code> (degrees),
               <code>width</code> (metres) and <code>aspect</code> (height = width × aspect), plus <code>opacity</code>,
-              <code>mirror</code>, <code>flip</code>.
+              <code>flip</code>, <code>mirror</code>, <code>mirrorFlip</code> (the twin shows the picture flipped) and
+              <code>panelOnly</code> (cut off at its panel's edges).
             </p>
             <h4>Key parts</h4>
             <ul>
@@ -1323,7 +1327,7 @@
               <li><strong>The box</strong>: the picture is projected along <code>n</code> through a box. It reaches deep <em>into</em> the body (bodies curve away from the sticker's centre) but only 3 cm <em>outwards</em>, so parts sticking out in front, like a side mirror, aren't painted.</li>
               <li><code>decalInverseMatrix()</code>: maps a car-space point into that box, where "inside" means every coordinate is between −0.5 and 0.5. The shader and <code>isOnDecal()</code> (mouse hits) both use it.</li>
               <li><code>rotationFor(normal, desiredUp)</code>: the rotation that points the sticker's up as close as possible to a wanted direction. Used to place stickers upright on screen and to keep them steady while dragging.</li>
-              <li><code>mirrorDecal()</code>: the twin on the other side. X, the normal's X and the rotation are negated. Because <code>r</code> is always computed as <code>u × n</code>, the twin's picture still reads left-to-right; a plain mirror image would show text back-to-front.</li>
+              <li><code>mirrorDecal()</code>: the twin on the other side. X, the normal's X and the rotation are negated. Because <code>r</code> is always computed as <code>u × n</code>, the twin's picture still reads left-to-right; a plain mirror image would show text back-to-front. That's right for text, but an arrow pointing to the front would then point to the back on the other side. <code>mirrorFlip</code> flips the twin's picture, making it a true mirror image, so arrows, flames and stripes point the same way on both sides.</li>
               <li><code>expandMirrors()</code>: every sticker, plus a twin for mirrored ones. <code>decalCorners()</code>: the four corners for the selection outline.</li>
             </ul>
             <h4>Lessons learned</h4>
@@ -1333,6 +1337,30 @@
               more than ~70° away.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-tests-decalMath-test-js">decalMath.test.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-three-carParts-js" data-path="src/renderer/src/three/carParts.js">
+            <header><h3>three/carParts.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Finds the car's panels (door, bonnet, bumper…), for "Only on this panel" stickers.</p>
+            <h4>What's a panel?</h4>
+            <p>
+              A kn5 file never says "this is the door". But modellers build the body from separate pieces, and two pieces never
+              share a corner: there's a gap between them. So a panel is every triangle you can reach from one triangle by walking
+              over shared corners. A survey of real cars backs this up: the BMW M235i, Mazda MX-5 Cup and Ferrari 488 GT3 all have
+              their doors, bonnet and bumpers as separate pieces.
+            </p>
+            <h4>Key parts</h4>
+            <ul>
+              <li><code>findParts(geometry)</code>: groups the vertices with <strong>union-find</strong>, a classic way to build groups by joining pairs. Every vertex starts in its own group; <code>union(a, b)</code> merges two groups, <code>find(a)</code> returns a group's representative. First, corners at exactly the same position are joined ("welded"): at a crease or a texture seam the model stores the same corner twice, and without welding a single door fell apart into 40+ pieces. Then the three corners of each triangle are joined.</li>
+              <li><code>labelParts(built, meshes)</code>: stores the panel number of every vertex in a <code>partId</code> attribute (1, 2, 3…, unique across the car; 0 means "unknown"). A mesh is labelled only once, so the numbers stay the same while the car is open.</li>
+              <li><code>partAtHit(hit)</code>: the panel number where a ray hit the car.</li>
+            </ul>
+            <p>
+              The <a href="#f-src-renderer-src-three-liveryCompositor-js">compositor</a> shoots a short ray into the surface at a
+              sticker's centre to find its panel, and the sticker's shader skips pixels of every other panel. How fine the panels
+              are depends on how the car was modelled: on some cars the sides and roof are one piece.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-tests-carParts-test-js">carParts.test.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-three-stickerTexture-js" data-path="src/renderer/src/three/stickerTexture.js">
@@ -1455,12 +1483,23 @@
               <li>A sticker faces out of the surface with the picture upright; on a roof its top points to the front of the car.</li>
               <li><code>rotationFor</code> points "up" where asked, and carries it over an edge from the side onto the bonnet without turning upside down.</li>
               <li>The mirrored twin lands on the other side, its text still reads correctly (not back-to-front), and a tilted sticker leans the same way seen from the front.</li>
+              <li>With <code>mirrorFlip</code>, only the twin's picture is flipped, and an arrow pointing to the front points to the front on both sides.</li>
               <li>The box: the centre maps to the middle of the picture, it reaches into the body but not out to a side mirror, and flip mirrors the picture.</li>
             </ul>
             <p>
               "Reads correctly" is tested by comparing the sticker's right direction with what a person standing outside, facing the
               surface, calls right.
             </p>
+          </article>
+
+          <article class="file" id="f-tests-carParts-test-js" data-path="tests/carParts.test.js">
+            <header><h3>tests/carParts.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks how panels are found, on tiny hand-made shapes.</p>
+            <ul>
+              <li>Two squares with a gap between them are two panels; two squares touching along an edge (with the shared corners stored twice, like a seam) are one.</li>
+              <li>Panel numbers start at 1, are unique across meshes, and aren't changed by labelling again.</li>
+              <li>A ray hit reports the panel it landed on.</li>
+            </ul>
           </article>
 
           <article class="file" id="f-tests-skinProject-test-js" data-path="tests/skinProject.test.js">
@@ -1471,6 +1510,7 @@
               <li>Only pictures a sticker still uses are stored, plus the clean base textures.</li>
               <li>A <strong>round trip</strong> (build, then read back) gives exactly the same edit.</li>
               <li>Damaged values fall back sensibly: unknown finish → original, unknown material → the guess, broken sticker → dropped.</li>
+              <li>Stickers from an older project file get the newer settings (<code>mirrorFlip</code>, <code>panelOnly</code>) switched off.</li>
             </ul>
           </article>
 

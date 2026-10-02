@@ -10,7 +10,10 @@
 //   { nx, ny, nz }     surface normal: the direction the sticker faces
 //   rotation           degrees, around the normal
 //   width, aspect      size in metres; height = width * aspect
-//   flip, mirror, opacity
+//   flip, opacity
+//   mirror             also draw a twin on the other side of the car
+//   mirrorFlip         the twin shows the picture flipped (a true mirror image)
+//   panelOnly          cut off at the edges of its panel (see carParts.js)
 //
 // From that we build three directions (a "basis"):
 //   n = out of the surface, u = the sticker's "up", r = its "right".
@@ -76,9 +79,17 @@ export function rotationFor(normal, desiredUp) {
 /**
  * The twin on the other side: X mirrored. Its basis is built with the same
  * u x n rule, so the image still reads correctly (not back-to-front).
+ * With mirrorFlip the twin's picture is flipped: a true mirror image, so an
+ * arrow pointing to the front of the car points to the front on both sides.
  */
 export function mirrorDecal(decal) {
-  return { ...decal, x: -decal.x, nx: -decal.nx, rotation: -decal.rotation }
+  return {
+    ...decal,
+    x: -decal.x,
+    nx: -decal.nx,
+    rotation: -decal.rotation,
+    flip: decal.mirrorFlip ? !decal.flip : decal.flip
+  }
 }
 
 /** Every sticker that should be drawn: each one, plus its twin when mirrored. */

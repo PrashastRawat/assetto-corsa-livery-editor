@@ -80,6 +80,25 @@ describe('mirrorDecal', () => {
     expect(twin.z).toBeCloseTo(original.z)
   })
 
+  it('mirrorFlip makes the twin a true mirror image: its picture is flipped, the original is not', () => {
+    expect(mirrorDecal(rightDoor).flip).toBe(false)
+    expect(mirrorDecal({ ...rightDoor, mirrorFlip: true }).flip).toBe(true)
+    // An already flipped picture flips back on the twin.
+    expect(mirrorDecal({ ...rightDoor, flip: true, mirrorFlip: true }).flip).toBe(false)
+    expect(expandMirrors([{ ...rightDoor, mirrorFlip: true }]).map((d) => d.flip)).toEqual([false, true])
+  })
+
+  it('with mirrorFlip, an arrow pointing to the front points to the front on both sides', () => {
+    const front = { x: 0, y: 0, z: 1 } // +Z is the front of the car
+    // The picture's "right" (where an arrow drawn pointing right points), with flip applied.
+    const arrow = (d) => decalBasis(d).r.multiplyScalar(d.flip ? -1 : 1)
+    const original = { ...rightDoor, mirrorFlip: true }
+    expect(arrow(original).dot(front)).toBeCloseTo(1)
+    expect(arrow(mirrorDecal(original)).dot(front)).toBeCloseTo(1)
+    // Without it (readable text), the twin's arrow points backwards.
+    expect(arrow(mirrorDecal(rightDoor)).dot(front)).toBeCloseTo(-1)
+  })
+
   it('expandMirrors adds a twin only for mirrored stickers', () => {
     expect(expandMirrors([rightDoor, { ...rightDoor, id: 'b', mirror: false }]).map((d) => d.twinOf ?? d.id)).toEqual(['a', 'a', 'b'])
   })

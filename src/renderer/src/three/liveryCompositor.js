@@ -14,6 +14,7 @@
 //   1. copy    base texture (skin's or kn5's)           -> colour target
 //   2. paint   paint triangles: solid colour or tint     -> colour target
 //   3. decals  each sticker (and mirrored twin), blended -> colour target
+//              ("only on this panel" stickers skip other panels, carParts.js)
 //   4. dilate  grow painted areas a few pixels, so the game's smaller
 //              mip levels don't show thin lines of the old colour
 // A "mask" target remembers which pixels belong to the paint (1), to other
@@ -24,7 +25,8 @@
 // untouched pixels come out exactly as they went in.
 
 import * as THREE from 'three'
-import { carMeshes } from './buildCarObject.js'
+import { carMeshes, isShown } from './buildCarObject.js'
+import { labelParts, partAtHit } from './carParts.js'
 import { decalBasis, decalInverseMatrix, expandMirrors } from './decalMath.js'
 import { applyFinishPreview, FINISHES } from './finishes.js'
 import { createTexture } from './kn5Textures.js'
@@ -43,6 +45,21 @@ void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
   vWorldPos = world.xyz;
   vWorldNormal = mat3(modelMatrix) * normal;
+  gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+}`
+
+// Same, for stickers: also passes on the panel number (see carParts.js).
+// "flat" = no blending between corners; a triangle's corners share one panel.
+const DECAL_VERTEX = /* glsl */ `
+in float partId;
+out vec3 vWorldPos;
+out vec3 vWorldNormal;
+flat out float vPartId;
+void main() {
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorldPos = world.xyz;
+  vWorldNormal = mat3(modelMatrix) * normal;
+  vPartId = partId;
   gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 }`
 
@@ -71,18 +88,22 @@ void main() {
 
 // A sticker: find where this pixel's 3D point falls in the sticker's box.
 // Outside the box, or on a surface facing away from the sticker: nothing.
+// decalPart > 0: "only on this panel", so other panels get nothing either.
 const DECAL_FRAGMENT = /* glsl */ `
 uniform sampler2D decalMap;
 uniform mat4 decalInverse;
 uniform vec3 decalNormal;
 uniform float opacity;
+uniform float decalPart;
 in vec3 vWorldPos;
 in vec3 vWorldNormal;
+flat in float vPartId;
 out highp vec4 outColor;
 void main() {
   vec3 p = (decalInverse * vec4(vWorldPos, 1.0)).xyz;
   if (any(greaterThan(abs(p), vec3(0.5)))) discard;
   if (dot(normalize(vWorldNormal), decalNormal) < 0.3) discard; // stop at sharp corners (> ~70°)
+  if (decalPart > 0.0 && abs(vPartId - decalPart) > 0.5) discard; // another panel
   outColor = texture(decalMap, vec2(p.x + 0.5, 0.5 - p.y)) * opacity;
 }`
 
@@ -255,6 +276,8 @@ export class LiveryCompositor {
     this.groups = []
     this.bodyMaterials = []
     this.stickerTextures = new Map() // image id -> THREE.Texture
+    this.panelMeshes = [] // shown paint meshes with their boxes, for panelOf()
+    this.panelCache = new Map() // sticker position -> panel number
 
     this.quadScene = new THREE.Scene()
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2))
@@ -269,13 +292,14 @@ export class LiveryCompositor {
       keepAlpha: { value: false }
     })
     this.decalMaterial = shaderMaterial(
-      UNWRAP_VERTEX,
+      DECAL_VERTEX,
       DECAL_FRAGMENT,
       {
         decalMap: { value: null },
         decalInverse: { value: new THREE.Matrix4() },
         decalNormal: { value: new THREE.Vector3() },
-        opacity: { value: 1 }
+        opacity: { value: 1 },
+        decalPart: { value: 0 }
       },
       {
         // Stickers are see-through where the picture is: "over" blending with
@@ -310,6 +334,15 @@ export class LiveryCompositor {
     const meshes = carMeshes(built.object)
     const diffuseKey = (m) => m.userData.diffuseName?.toLowerCase()
 
+    // Panels, for "only on this panel" stickers. Numbered before the proxies
+    // are made, so copies of the geometry carry the numbers too.
+    const paintMeshes = meshes.filter((m) => bodyIds.has(m.userData.materialId))
+    labelParts(built, paintMeshes)
+    this.panelMeshes = paintMeshes
+      .filter(isShown)
+      .map((mesh) => ({ mesh, box: new THREE.Box3().setFromObject(mesh) }))
+    this.panelCache = new Map()
+
     const byKey = new Map()
     built.materials.forEach((material, id) => {
       const key = diffuseKey(material)
@@ -331,6 +364,28 @@ export class LiveryCompositor {
     this.bodyIds = bodyIds
     this.bodyMaterials = built.materials.filter((_m, id) => bodyIds.has(id))
     this.meshes = meshes
+  }
+
+  /**
+   * The panel under a sticker's centre (0 if none was found). A short ray
+   * is shot from just above the centre straight into the surface.
+   */
+  panelOf(decal) {
+    const key = [decal.x, decal.y, decal.z, decal.nx, decal.ny, decal.nz].join()
+    if (this.panelCache.has(key)) return this.panelCache.get(key)
+
+    const carMatrix = this.built.object.matrixWorld
+    const { center, n } = decalBasis(decal)
+    const start = center.clone().addScaledVector(n, 0.05).applyMatrix4(carMatrix)
+    const direction = n.clone().negate().transformDirection(carMatrix)
+    // Only test meshes near the sticker: much faster on big cars.
+    const near = this.panelMeshes.filter(({ box }) => box.distanceToPoint(start) < 0.1).map(({ mesh }) => mesh)
+    const raycaster = new THREE.Raycaster(start, direction, 0, 0.15)
+    const panel = partAtHit(raycaster.intersectObjects(near, false)[0])
+
+    if (this.panelCache.size > 500) this.panelCache.clear()
+    this.panelCache.set(key, panel)
+    return panel
   }
 
   /** Make the sticker pictures available (called when the image list changes). */
@@ -445,6 +500,7 @@ export class LiveryCompositor {
       u.decalInverse.value.multiplyMatrices(decalInverseMatrix(decal), carInverse)
       u.decalNormal.value.copy(decalBasis(decal).n).transformDirection(carMatrix)
       u.opacity.value = decal.opacity
+      u.decalPart.value = decal.panelOnly ? this.panelOf(decal) : 0
       this.draw(group.bodyScene, this.decalMaterial, group.colorA)
     }
 

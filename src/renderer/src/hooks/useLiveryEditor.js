@@ -161,7 +161,9 @@ export function useLiveryEditor() {
         aspect: image.aspect,
         opacity: 1,
         mirror: false,
-        flip: false
+        mirrorFlip: false, // twin shows the picture flipped
+        flip: false,
+        panelOnly: false // cut off at the edges of its panel (door, bonnet...)
       }
       change((e) => ({ ...e, decals: [...e.decals, decal] }))
       setPlacingImageId(null)

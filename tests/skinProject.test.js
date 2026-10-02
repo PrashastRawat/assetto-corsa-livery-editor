@@ -7,7 +7,7 @@ const materials = [{ name: 'EXT_Carpaint' }, { name: 'EXT_Plastic' }, { name: 'G
 const decal = {
   id: 'd1', imageId: 'img1', name: 'logo.png',
   x: 0.8, y: 0.6, z: 0, nx: 1, ny: 0, nz: 0,
-  rotation: 10, width: 0.3, aspect: 0.5, opacity: 1, mirror: true, flip: false
+  rotation: 10, width: 0.3, aspect: 0.5, opacity: 1, mirror: true, mirrorFlip: true, flip: false, panelOnly: true
 }
 const edit = {
   paint: { enabled: true, color: '#1d4ed8', keepTexture: false },
@@ -59,5 +59,12 @@ describe('editFromProject', () => {
     expect(restored.bodyIds).toEqual([1])
     expect(restored.paint.enabled).toBe(false)
     expect(restored.decals.map((d) => d.id)).toEqual(['d1'])
+  })
+
+  it('gives stickers from older project files the newer settings, switched off', () => {
+    const { mirrorFlip, panelOnly, ...olderDecal } = decal
+    const [restored] = editFromProject({ decals: [olderDecal] }, materials, [0]).decals
+    expect([restored.mirrorFlip, restored.panelOnly]).toEqual([false, false])
+    expect([mirrorFlip, panelOnly]).toEqual([true, true]) // (the fixture had them on)
   })
 })

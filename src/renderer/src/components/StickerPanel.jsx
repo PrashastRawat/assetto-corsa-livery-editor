@@ -1,5 +1,6 @@
 // The "Stickers" tab: add pictures, list them as layers, and adjust the
-// selected one (size, rotation, opacity, mirror to the other side, flip).
+// selected one (size, rotation, opacity, mirror to the other side, keep it
+// on one panel, flip).
 
 function Slider({ label, value, min, max, step, unit, onChange, testId }) {
   return (
@@ -22,6 +23,19 @@ function Slider({ label, value, min, max, step, unit, onChange, testId }) {
         data-testid={testId}
       />
     </label>
+  )
+}
+
+/** A checkbox with a short explanation underneath. */
+function Option({ label, checked, onChange, hint, testId, indent = false }) {
+  return (
+    <div className={indent ? 'pl-6' : ''}>
+      <label className="flex items-center gap-2 text-sm text-zinc-200">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testId} />
+        {label}
+      </label>
+      {hint && <p className="pl-6 text-xs text-zinc-500">{hint}</p>}
+    </div>
   )
 }
 
@@ -136,24 +150,39 @@ export default function StickerPanel({ editor, onError }) {
             onChange={(percent) => update({ opacity: percent / 100 }, 'opacity')}
           />
 
-          <label className="flex items-center gap-2 text-sm text-zinc-200">
-            <input
-              type="checkbox"
-              checked={selected.mirror}
-              onChange={(e) => update({ mirror: e.target.checked })}
-              data-testid="sticker-mirror"
+          <Option
+            label="Mirror to other side"
+            checked={selected.mirror}
+            onChange={(mirror) => update({ mirror })}
+            hint={selected.mirror ? 'A twin follows on the other side of the car.' : 'Only on this side of the car.'}
+            testId="sticker-mirror"
+          />
+          {selected.mirror && (
+            <Option
+              label="Flip picture on the other side"
+              checked={Boolean(selected.mirrorFlip)}
+              onChange={(mirrorFlip) => update({ mirrorFlip })}
+              hint={
+                selected.mirrorFlip
+                  ? 'The twin is a mirror image: arrows and stripes point the same way on both sides.'
+                  : 'The twin reads the right way round, like text. Tick this for arrows and stripes.'
+              }
+              testId="sticker-mirror-flip"
+              indent
             />
-            Mirror to other side
-          </label>
-          <p className="-mt-2 pl-6 text-xs text-zinc-500">
-            {selected.mirror
-              ? 'A twin follows on the other side; text still reads correctly.'
-              : 'Only on this side of the car.'}
-          </p>
-          <label className="flex items-center gap-2 text-sm text-zinc-200">
-            <input type="checkbox" checked={selected.flip} onChange={(e) => update({ flip: e.target.checked })} />
-            Flip picture
-          </label>
+          )}
+          <Option
+            label="Only on this panel"
+            checked={Boolean(selected.panelOnly)}
+            onChange={(panelOnly) => update({ panelOnly })}
+            hint={
+              selected.panelOnly
+                ? 'Cut off at the edges of the panel under its centre (door, bonnet, bumper…).'
+                : 'Can run over onto neighbouring panels.'
+            }
+            testId="sticker-panel-only"
+          />
+          <Option label="Flip picture" checked={selected.flip} onChange={(flip) => update({ flip })} />
 
           <div className="grid grid-cols-4 gap-1 pt-1 text-xs">
             <button onClick={() => editor.moveStickerLayer(selected.id, 1)} className="rounded border border-zinc-700 py-1 hover:bg-zinc-800" title="Bring forward">

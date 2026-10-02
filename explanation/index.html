@@ -62,8 +62,9 @@
         </p>
         <p>
           <strong>Version 0.3</strong> is the first version meant for real use. It adds <strong>stickers</strong>: any
-          picture, placed by clicking on the car, dragged around, resized and rotated, and optionally
-          <strong>mirrored</strong> to the other side. It adds <strong>finishes</strong> (gloss, satin, matte),
+          picture, placed by clicking on the car, dragged around, resized and rotated, optionally
+          <strong>mirrored</strong> to the other side (readable, or flipped for arrows), and optionally kept
+          <strong>inside one panel</strong> such as the door. It adds <strong>finishes</strong> (gloss, satin, matte),
           <strong>undo/redo</strong>, a one-click <strong>Save</strong> that keeps the skin editable, a loading state when
           switching skins, and a Windows <strong>installer</strong>. Under the hood, paint and stickers are now drawn by the
           graphics card straight into the livery texture (<a href="#sticker">journey of a sticker</a>).
@@ -547,7 +548,11 @@
           </tr>
           <tr>
             <td>Mirrored stickers still read correctly</td>
-            <td>A true mirror image would show text back-to-front on the other side. The twin is rebuilt with the same "right = up × out" rule, which keeps text readable on both doors.</td>
+            <td>A true mirror image would show text back-to-front on the other side. The twin is rebuilt with the same "right = up × out" rule, which keeps text readable on both doors. For arrows and stripes, which should point forward on both sides, "Flip picture on the other side" turns the twin into a true mirror image.</td>
+          </tr>
+          <tr>
+            <td>A "panel" is a separate piece of the 3D model</td>
+            <td>kn5 files don't name the door. But two body panels never share a corner, so the pieces you can walk across over shared corners are the panels; corners at the same spot are joined first, so creases don't split a door. A survey of Kunos cars found doors, bonnets and bumpers as separate pieces. "Only on this panel" stickers are cut off at those edges.</td>
           </tr>
           <tr>
             <td>Dragging keeps the sticker's on-screen angle</td>
@@ -599,6 +604,8 @@
           <tr><td>Unwrapping</td><td>Drawing a mesh at its UV positions instead of its 3D positions, so it lies flat on its texture image.</td></tr>
           <tr><td>Compositing</td><td>Stacking layers into one image: base texture, then paint, then each sticker on top.</td></tr>
           <tr><td>Decal / sticker</td><td>A picture projected onto the car's surface. Stored as a position, direction, rotation and size.</td></tr>
+          <tr><td>Panel</td><td>One separate piece of the car's body in the 3D model: a door, the bonnet, a bumper. Found by <a href="files.html#f-src-renderer-src-three-carParts-js">carParts.js</a>.</td></tr>
+          <tr><td>Union-find</td><td>A simple way to build groups by joining pairs ("these two belong together"), then asking which group something is in. Used to find panels.</td></tr>
           <tr><td>Raycasting</td><td>Shooting an invisible line from the camera through the mouse position to find what it hits. Used to place and grab stickers.</td></tr>
           <tr><td>Premultiplied alpha</td><td>Storing colours already multiplied by their transparency. It keeps soft edges clean when pictures are scaled and blended.</td></tr>
           <tr><td>sRGB</td><td>The standard way colour images are stored, spending more numbers on dark shades. The GPU converts to "linear" light for maths and back for storing.</td></tr>

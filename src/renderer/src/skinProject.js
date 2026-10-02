@@ -87,7 +87,10 @@ export function editFromProject(data, materials, fallbackBodyIds) {
     finish: FINISHES[data.finish] ? data.finish : 'original',
     bodyIds: bodyIds.length > 0 ? bodyIds : fallbackBodyIds,
     decals: Array.isArray(data.decals)
-      ? data.decals.filter(isValidDecal).map((d) => ({ name: 'sticker', mirror: false, flip: false, ...d }))
+      ? data.decals
+          .filter(isValidDecal)
+          // Defaults for settings an older project file doesn't have yet.
+          .map((d) => ({ name: 'sticker', mirror: false, mirrorFlip: false, flip: false, panelOnly: false, ...d }))
       : []
   }
 }
