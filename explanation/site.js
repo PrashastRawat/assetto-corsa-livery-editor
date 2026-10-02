@@ -2,11 +2,87 @@
 //
 // 1. Search box: typing filters the file list (files.html) and the sidebar.
 // 2. Highlights the sidebar link of the section you're reading.
+// 3. Learning path (learn.html): "Copy prompt" buttons and "Done" ticks.
 
 document.addEventListener('DOMContentLoaded', () => {
   setupSearch()
   highlightCurrentSection()
+  setupLearning()
 })
+
+function setupLearning() {
+  const steps = [...document.querySelectorAll('.step[data-step]')]
+  if (!steps.length) return
+
+  // --- Copy prompt -----------------------------------------------------------
+  for (const button of document.querySelectorAll('button.copy[data-copy]')) {
+    button.addEventListener('click', async () => {
+      const text = document.getElementById(button.dataset.copy).textContent
+      try {
+        await navigator.clipboard.writeText(text)
+      } catch {
+        // Older way, for browsers that don't allow the clipboard API here.
+        const area = document.createElement('textarea')
+        area.value = text
+        document.body.append(area)
+        area.select()
+        document.execCommand('copy')
+        area.remove()
+      }
+      button.textContent = 'Copied ✓'
+      button.classList.add('copied')
+      setTimeout(() => {
+        button.textContent = 'Copy prompt'
+        button.classList.remove('copied')
+      }, 2000)
+    })
+  }
+
+  // --- Done ticks, remembered in this browser ---------------------------------
+  // localStorage can be missing or blocked (private windows, some file:// setups),
+  // so every read and write is wrapped: the page still works, it just forgets.
+  const KEY = 'editrace-learn-done'
+  let done
+  try {
+    done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'))
+  } catch {
+    done = new Set()
+  }
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify([...done]))
+    } catch {
+      // not saved; fine
+    }
+  }
+
+  function showProgress() {
+    const count = steps.filter((s) => done.has(s.dataset.step)).length
+    const text = document.querySelector('[data-progress-text]')
+    const bar = document.querySelector('[data-progress-bar]')
+    if (text) text.textContent = `${count} of ${steps.length} steps done`
+    if (bar) bar.style.width = `${(count / steps.length) * 100}%`
+    for (const stage of document.querySelectorAll('.stage')) {
+      const inStage = [...stage.querySelectorAll('.step[data-step]')]
+      const label = stage.querySelector('[data-stage-count]')
+      if (label) label.textContent = `${inStage.filter((s) => done.has(s.dataset.step)).length} / ${inStage.length}`
+    }
+  }
+
+  for (const step of steps) {
+    const box = step.querySelector('[data-done]')
+    box.checked = done.has(step.dataset.step)
+    step.classList.toggle('is-done', box.checked)
+    box.addEventListener('change', () => {
+      if (box.checked) done.add(step.dataset.step)
+      else done.delete(step.dataset.step)
+      step.classList.toggle('is-done', box.checked)
+      save()
+      showProgress()
+    })
+  }
+  showProgress()
+}
 
 function setupSearch() {
   const input = document.querySelector('[data-search]')

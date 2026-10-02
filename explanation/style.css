@@ -468,6 +468,133 @@ th {
   font-size: 11px;
 }
 
+/* ---------- learning path (learn.html) ---------- */
+
+.badge.concept { background: var(--accent); }
+
+.progress {
+  margin: 20px 0 8px;
+}
+.progress p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.progress-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+.progress-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--renderer);
+  transition: width 0.3s;
+}
+
+.stage-count {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.step {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin: 14px 0;
+  scroll-margin-top: 16px;
+}
+.step.is-done {
+  border-color: color-mix(in srgb, var(--renderer) 55%, var(--border));
+}
+.step > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.step > header h3 {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.step-no {
+  min-width: 34px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 13px;
+  text-align: center;
+}
+.step .lines {
+  color: var(--muted);
+  font-size: 13px;
+}
+.step .done {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+}
+.step .done input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--renderer);
+}
+.step p {
+  margin: 8px 0;
+}
+.step .focus {
+  font-size: 14.5px;
+}
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 10px 0 4px;
+  font-size: 14.5px;
+}
+.copy {
+  font: inherit;
+  font-weight: 600;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+.copy:hover {
+  filter: brightness(1.1);
+}
+.copy.copied {
+  background: var(--renderer);
+}
+@media (prefers-color-scheme: dark) {
+  .copy { color: #111; }
+}
+.step details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 14px;
+}
+.prompt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
 .page-nav {
   display: flex;
   justify-content: space-between;

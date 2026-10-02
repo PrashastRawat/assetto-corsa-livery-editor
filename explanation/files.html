@@ -15,6 +15,7 @@
         <input class="search" type="search" placeholder="Search files…  ( / )" data-search aria-label="Search files" />
         <nav>
           <a href="index.html">← Overview</a>
+          <a href="learn.html">Learn it step by step</a>
           <a href="kn5-format.html">The kn5 format</a>
 
           <h4>Project root</h4>
@@ -122,6 +123,7 @@
           <a class="file-link" href="#f-explanation-index-html">index.html</a>
           <a class="file-link" href="#f-explanation-images-app-screen-jpg">images/app-screen.jpg</a>
           <a class="file-link" href="#f-explanation-files-html">files.html</a>
+          <a class="file-link" href="#f-explanation-learn-html">learn.html</a>
           <a class="file-link" href="#f-explanation-kn5-format-html">kn5-format.html</a>
           <a class="file-link" href="#f-explanation-style-css">style.css</a>
           <a class="file-link" href="#f-explanation-site-js">site.js</a>
@@ -1590,6 +1592,20 @@
             </p>
           </article>
 
+          <article class="file" id="f-explanation-learn-html" data-path="explanation/learn.html">
+            <header><h3>explanation/learn.html</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">A learning path: every file in the order to learn it, with a prompt for Claude per step.</p>
+            <ul>
+              <li>13 stages, from "How the app starts" to "Painting on the graphics card", plus "Build it yourself" exercises at the end. "Concept" steps teach an idea (React, bytes, 3D maths, shaders) before the code that needs it.</li>
+              <li>Each step has a <em>Copy prompt</em> button. The prompt asks Claude to explain the file section by section, give an exercise, and quiz you. You paste the file's code where it says <code>[PASTE THE WHOLE FILE HERE]</code>.</li>
+              <li>The <em>Done</em> ticks are remembered in your browser (<code>localStorage</code>), so the progress bar shows how far you are.</li>
+            </ul>
+            <p>
+              The page was generated from a list of steps, which checked that every file it names exists and has a card on
+              this page. The copy and progress code lives in <a href="#f-explanation-site-js">site.js</a>.
+            </p>
+          </article>
+
           <article class="file" id="f-explanation-kn5-format-html" data-path="explanation/kn5-format.html">
             <header><h3>explanation/kn5-format.html</h3><span class="badge tooling">tooling</span></header>
             <p class="summary">The kn5 file format, section by section, with the byte layouts and how protected files are detected.</p>
@@ -1602,16 +1618,18 @@
               Colours are CSS variables on <code>:root</code> (<code>--text</code>, <code>--main</code>…), redefined inside
               <code>@media (prefers-color-scheme: dark)</code>, so the site follows your system's light/dark setting. The layout is a
               CSS grid (sidebar + content) that becomes one column on narrow screens. <code>.screen-map</code> styles the
-              clickable screenshot: numbered, dashed areas positioned in percent over the image.
+              clickable screenshot: numbered, dashed areas positioned in percent over the image. The learning page's step cards,
+              <em>Copy prompt</em> buttons and progress bar are styled at the end.
             </p>
           </article>
 
           <article class="file" id="f-explanation-site-js" data-path="explanation/site.js">
             <header><h3>explanation/site.js</h3><span class="badge tooling">tooling</span></header>
-            <p class="summary">The search box and "current section" highlight.</p>
+            <p class="summary">The search box, the "current section" highlight, and the learning page's buttons.</p>
             <ul>
               <li><code>setupSearch()</code>: on every keystroke, hides cards whose text doesn't contain the search, plus their sidebar links and empty folder headings. <code>/</code> focuses the box.</li>
               <li><code>highlightCurrentSection()</code>: an <code>IntersectionObserver</code> tells us which section is at the top of the screen, and its sidebar link is highlighted.</li>
+              <li><code>setupLearning()</code> (only does something on <a href="#f-explanation-learn-html">learn.html</a>): the <em>Copy prompt</em> buttons use <code>navigator.clipboard.writeText</code>, with an older fallback for browsers that block it. The <em>Done</em> ticks are kept in <code>localStorage</code>; every read and write is wrapped in <code>try</code>/<code>catch</code>, so the page still works where storage is blocked.</li>
             </ul>
           </article>
         </section>

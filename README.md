@@ -46,5 +46,7 @@ npm run check-explanation                                             # every fi
 
 Open [`explanation/index.html`](explanation/index.html) in a browser (double-click it). It explains
 the architecture, follows a click, a sticker and a save through the code, and describes **every file** in the project.
+To learn the code from scratch, open [`explanation/learn.html`](explanation/learn.html): every file in the order to learn it,
+with a prompt for Claude per step.
 
 Built with Electron, electron-vite, React, Tailwind CSS, three.js and React Three Fiber, in plain JavaScript.
