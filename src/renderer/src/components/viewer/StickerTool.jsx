@@ -19,8 +19,9 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { carMeshes, isShown } from '../../three/buildCarObject.js'
+import { isShown } from '../../three/buildCarObject.js'
 import { decalBasis, decalCorners, isOnDecal, mirrorDecal, rotationFor } from '../../three/decalMath.js'
+import { liveryMeshes } from '../../three/liveryCompositor.js'
 
 const mirrorPoint = (p) => ({ x: -p.x, y: p.y, z: p.z })
 
@@ -29,13 +30,14 @@ export default function StickerTool({ built, decals, bodyIds, selectedId, placin
   const camera = useThree((state) => state.camera)
   const invalidate = useThree((state) => state.invalidate)
 
-  // Only the visible paint meshes can be hit.
+  // Only visible parts that can carry stickers can be hit: the paint, and
+  // other parts sharing its texture (like carbon panels).
   const bodyKey = bodyIds.join(',')
-  const bodyMeshes = useMemo(() => {
-    const ids = new Set(bodyIds)
-    return carMeshes(built.object).filter((m) => ids.has(m.userData.materialId) && isShown(m))
+  const bodyMeshes = useMemo(
+    () => liveryMeshes(built, bodyIds).filter(isShown),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [built, bodyKey])
+    [built, bodyKey]
+  )
 
   // Event listeners are added once; they read the newest props from here.
   const latest = useRef({})
@@ -79,7 +81,9 @@ export default function StickerTool({ built, decals, bodyIds, selectedId, placin
       raycaster.setFromCamera(pointer, camera)
       const hit = raycaster.intersectObjects(bodyMeshes, false)[0]
       if (!hit) return null
-      const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
+      // The smooth surface direction at this exact point (blended from the
+      // triangle's corners), not the flat triangle's: steadier on curves.
+      const normal = (hit.normal ?? hit.face.normal).clone().transformDirection(hit.object.matrixWorld)
       if (normal.dot(raycaster.ray.direction) > 0) normal.negate() // always face the viewer
       const toCar = built.object.matrixWorld.clone().invert()
       return {

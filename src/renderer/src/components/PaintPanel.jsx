@@ -92,7 +92,10 @@ export default function PaintPanel({ editor, materials, finishSupported }) {
           <summary className="cursor-pointer text-sm text-zinc-300">
             Paint materials ({bodyIds.length} of {materials.length} selected)
           </summary>
-          <p className="mt-1 text-xs text-zinc-500">Colour, finish and stickers go on these materials.</p>
+          <p className="mt-1 text-xs text-zinc-500">
+            Colour and finish go on these materials. Stickers can also go on other parts that use the same livery
+            image, like carbon panels.
+          </p>
           <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1">
             {materials.map((m) => (
               <li key={m.id}>

@@ -163,7 +163,8 @@ export function useLiveryEditor() {
         mirror: false,
         mirrorFlip: false, // twin shows the picture flipped
         flip: false,
-        panelOnly: false // cut off at the edges of its panel (door, bonnet...)
+        panelOnly: false, // cut off at the edges of its panel (door, bonnet...)
+        fit: 'wrap' // bends with the surface like vinyl; or 'project' (slide projector)
       }
       change((e) => ({ ...e, decals: [...e.decals, decal] }))
       setPlacingImageId(null)

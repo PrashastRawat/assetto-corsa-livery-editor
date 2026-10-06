@@ -435,10 +435,12 @@
           </li>
           <li>
             <span class="badge renderer where">renderer</span>
-            The <strong>compositor</strong> draws the paint meshes unwrapped once more for each sticker. For every
-            texture pixel, the shader knows the 3D point it belongs to; if that point is inside the sticker's box, it
-            takes the matching pixel of the picture. Like a slide projector, the picture lands on the curved body.
-            <br /><small><a href="files.html#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a></small>
+            The <strong>compositor</strong> puts the picture on every part using the livery image. By default it's
+            <strong>wrapped like vinyl</strong>: the surface around the sticker is unrolled flat, measuring distances
+            along the surface, so the picture bends around curves without stretching. Whatever the wrap can't reach
+            (separate pieces, beyond a gap) gets the projected version, like a slide projector: for each texture pixel,
+            if its 3D point is inside the sticker's box, it takes the matching pixel of the picture.
+            <br /><small><a href="files.html#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a>, <a href="files.html#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a></small>
           </li>
           <li>
             <span class="badge renderer where">renderer</span>
@@ -546,6 +548,14 @@
             <td>A sticker is stored as a point, a direction, a rotation and a size, not as pixels. Moving or resizing it costs nothing, it can be mirrored by flipping one sign, it can be undone, and it can be saved in a small JSON file.</td>
           </tr>
           <tr>
+            <td>Stickers wrap like vinyl by default</td>
+            <td>A projected sticker stretches on strong curves, like an F1 engine cover, and stops where the surface turns away. Wrapping measures distances <em>along</em> the surface instead (a "discrete exponential map"), so the picture bends without stretching. Placing it on the flat texture like Photoshop was tried first, but some cars' textures are cut into hundreds of pieces (664 on the 2012 Red Bull), and the sticker stopped at every cut. Where the wrap can't go, the projection fills in, so a sticker always looks whole.</td>
+          </tr>
+          <tr>
+            <td>Stickers go on every part using the livery image</td>
+            <td>Colour only goes on the paint, but stickers also go on parts that share the livery texture, like carbon panels. On F1 cars these are often right behind the seat, and a sticker used to be cut off in a straight line where they began.</td>
+          </tr>
+          <tr>
             <td>A projection box that reaches in, not out</td>
             <td>Bodies curve <em>away</em> from a sticker's centre, so the box reaches deep into the body, but only 3 cm outwards. Otherwise a sticker on the door also landed on the side mirror in front of it. Surfaces turned more than ~70° away are skipped, so stickers don't wrap around sharp edges.</td>
           </tr>
@@ -609,6 +619,8 @@
           <tr><td>Decal / sticker</td><td>A picture projected onto the car's surface. Stored as a position, direction, rotation and size.</td></tr>
           <tr><td>Panel</td><td>One separate piece of the car's body in the 3D model: a door, the bonnet, a bumper. Found by <a href="files.html#f-src-renderer-src-three-carParts-js">carParts.js</a>.</td></tr>
           <tr><td>Union-find</td><td>A simple way to build groups by joining pairs ("these two belong together"), then asking which group something is in. Used to find panels.</td></tr>
+          <tr><td>Vinyl wrap / exponential map</td><td>Laying the surface around a sticker flat by walking outwards from its centre, keeping every distance along the surface. The picture then bends with curves instead of stretching (<a href="files.html#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a>).</td></tr>
+          <tr><td>Dijkstra's order</td><td>Visiting points of a network nearest-first, always continuing at the closest one not visited yet. A "heap" is the small structure that hands out the nearest one quickly.</td></tr>
           <tr><td>Raycasting</td><td>Shooting an invisible line from the camera through the mouse position to find what it hits. Used to place and grab stickers.</td></tr>
           <tr><td>Premultiplied alpha</td><td>Storing colours already multiplied by their transparency. It keeps soft edges clean when pictures are scaled and blended.</td></tr>
           <tr><td>sRGB</td><td>The standard way colour images are stored, spending more numbers on dark shades. The GPU converts to "linear" light for maths and back for storing.</td></tr>

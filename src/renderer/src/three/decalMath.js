@@ -14,6 +14,8 @@
 //   mirror             also draw a twin on the other side of the car
 //   mirrorFlip         the twin shows the picture flipped (a true mirror image)
 //   panelOnly          cut off at the edges of its panel (see carParts.js)
+//   fit                'project': projected onto the body like a slide projector
+//                      'wrap': bends with the surface like vinyl (vinylWrap.js)
 //
 // From that we build three directions (a "basis"):
 //   n = out of the surface, u = the sticker's "up", r = its "right".
@@ -122,6 +124,27 @@ export function pointInDecal(decal, point) {
 export function isOnDecal(decal, point) {
   const p = pointInDecal(decal, point)
   return Math.abs(p.x) <= 0.5 && Math.abs(p.y) <= 0.5 && Math.abs(p.z) <= 0.5
+}
+
+/**
+ * For "wrap like vinyl" stickers: the 2x2 matrix that turns a flat position
+ * on the unrolled surface (metres along the sticker's right and up, measured
+ * WITHOUT its rotation; see vinylWrap.js) into a point of the picture (x and
+ * y from -0.5 to 0.5). Rotation, size and flip live only here, so they can
+ * change without unrolling the surface again.
+ * @returns {number[]} the 4 numbers of a GLSL mat2, column by column
+ */
+export function wrapToPicture(decal) {
+  const angle = THREE.MathUtils.degToRad(decal.rotation)
+  const width = decal.width
+  const height = decal.width * decal.aspect
+  const flip = decal.flip ? -1 : 1
+  // Turned by the rotation, the sticker's right is (cos, sin) and its up is
+  // (-sin, cos) on the flat surface (the same turn decalBasis makes in 3D).
+  const [rx, ry] = [Math.cos(angle), Math.sin(angle)]
+  const [ux, uy] = [-Math.sin(angle), Math.cos(angle)]
+  // Rows: picture x = (point . right) / width, picture y = (point . up) / height.
+  return [(rx * flip) / width, ux / height, (ry * flip) / width, uy / height]
 }
 
 /** The 4 corners of the sticker, a few millimetres above the surface (selection outline). */

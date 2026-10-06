@@ -99,6 +99,7 @@
           <a class="file-link" href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-carParts-js">carParts.js</a>
+          <a class="file-link" href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-finishes-js">finishes.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-textureImage-js">textureImage.js</a>
@@ -111,6 +112,7 @@
           <a class="file-link" href="#f-tests-skins-test-js">skins.test.js</a>
           <a class="file-link" href="#f-tests-decalMath-test-js">decalMath.test.js</a>
           <a class="file-link" href="#f-tests-carParts-test-js">carParts.test.js</a>
+          <a class="file-link" href="#f-tests-vinylWrap-test-js">vinylWrap.test.js</a>
           <a class="file-link" href="#f-tests-skinProject-test-js">skinProject.test.js</a>
           <a class="file-link" href="#f-tests-looseJson-test-js">looseJson.test.js</a>
           <a class="file-link" href="#f-tests-helpers-kn5Builder-js">helpers/kn5Builder.js</a>
@@ -748,7 +750,7 @@
             <ul>
               <li><code>buildProject({ carId, edit, materials, images, bases, baseSkinId, appVersion })</code> returns the JSON text plus the files to store next to it: <code>base/…</code> (the clean textures) and <code>images/…</code> (sticker pictures). Only pictures a sticker still uses are saved, so deleted stickers don't leave their pictures behind.</li>
               <li>Paint materials are saved by <strong>name</strong> (<code>"CAR_Livrea"</code>), not by number. If a car mod is updated and its materials end up in a different order, the names still match.</li>
-              <li><code>editFromProject(data, materials, fallbackBodyIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, settings added in later versions (<code>mirrorFlip</code>, <code>panelOnly</code>) start switched off, and missing material names fall back to the guess. A hand-edited or damaged file can't crash the editor.</li>
+              <li><code>editFromProject(data, materials, fallbackBodyIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, settings added in later versions start the way those older stickers looked (<code>mirrorFlip</code> and <code>panelOnly</code> off, <code>fit</code> "project"), and missing material names fall back to the guess. A hand-edited or damaged file can't crash the editor.</li>
             </ul>
             <p>
               The file starts with <code>"format": "editrace-skin", "version": 1</code>. If a later EDITRace stores more, the version
@@ -871,7 +873,7 @@
               <li>"Keep livery texture (tint it)" switches between solid colour and colour multiplied over the original texture.</li>
               <li>"Show original paint" sets <code>enabled: false</code>: stickers and finish stay, the colour goes.</li>
               <li><strong>Finish</strong> (v0.3): four buttons from <a href="#f-src-renderer-src-three-finishes-js">FINISHES</a>, styled as a radio group (<code>role="radio"</code>). If the car's paint has no finish texture, a note says the finish shows in the preview but can't be saved.</li>
-              <li>The checkbox list lets you fix the automatic guess of which materials are paint. It opens by itself if nothing was recognised. Colour, finish and stickers all go only on these materials.</li>
+              <li>The checkbox list lets you fix the automatic guess of which materials are paint. It opens by itself if nothing was recognised. Colour and finish go only on these materials; stickers also go on other parts that use the same livery image.</li>
             </ul>
             <p>
               The panel holds no state of its own: everything comes from <code>editor.edit</code> and goes back through
@@ -888,6 +890,7 @@
               <li><strong>+ Add sticker…</strong> calls <code>editor.addSticker()</code> (file dialog), then a hint asks you to click on the paint. Esc or "Cancel" stops placing.</li>
               <li>The layer list shows the top layer first, like most image editors, each with a thumbnail. ⇋ marks mirrored stickers.</li>
               <li>Sliders for the selected sticker: <strong>Size</strong> (2 to 400 cm wide), <strong>Stretch</strong> (height ÷ width), <strong>Rotation</strong> and <strong>Opacity</strong>. Each slider uses its own merge key (<code>'size:&lt;id&gt;'</code>…), so one slide is one undo step.</li>
+              <li><strong>Fit on the car</strong>: <em>Wrap like vinyl</em> (the default; bends with curves like an engine cover, see <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a>) or <em>Project onto body</em> (like a slide projector). The hint under the buttons explains the selected one.</li>
               <li><strong>Mirror to other side</strong>: a twin appears at the same spot on the other side of the car. Unticked, the sticker stays on one side only. When ticked, <strong>Flip picture on the other side</strong> appears: off, the twin reads the right way round (for text); on, it's a mirror image (for arrows and stripes).</li>
               <li><strong>Only on this panel</strong>: the sticker is cut off at the edges of the panel under its centre, e.g. it stays on the door instead of running onto the wing (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>).</li>
               <li><strong>Flip picture</strong>, then ↑ Up / ↓ Down (layer order), Copy and Delete.</li>
@@ -989,7 +992,9 @@
             <h4>What's under the mouse?</h4>
             <p>
               A <strong>raycaster</strong> shoots an invisible ray from the camera through the mouse position and reports the first
-              paint triangle it hits: the 3D point and the surface's direction (its <em>normal</em>). Both are converted into
+              triangle it hits on any part that can carry stickers (<code>liveryMeshes</code>: the paint, plus parts sharing its
+              texture), with the point and the surface's direction (its <em>normal</em>). That's the <em>smooth</em> normal, blended
+              from the triangle's corners, not the flat triangle's, so placing on a curve is steady. Both are converted into
               <a href="#f-src-renderer-src-three-decalMath-js">car space</a>, where stickers are stored.
             </p>
             <h4>The mouse actions</h4>
@@ -1093,7 +1098,7 @@
             <h4>What it offers</h4>
             <p>
               <code>setPaint</code>, <code>setFinish</code>, <code>toggleBodyMaterial</code>; for stickers <code>addSticker</code>
-              (asks main for a picture, then waits for a click: <code>placingImageId</code>), <code>placeSticker</code> (40 cm wide to
+              (asks main for a picture, then waits for a click: <code>placingImageId</code>), <code>placeSticker</code> (40 cm wide and wrapped like vinyl to
               start with), <code>selectSticker</code>, <code>updateSticker</code>, <code>removeSticker</code>, <code>duplicateSticker</code>,
               <code>moveStickerLayer</code>; plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
               <code>markSaved</code>.
@@ -1281,13 +1286,19 @@
             <ol>
               <li><strong>copy</strong>: the base texture (the skin's or the kn5's) into the colour target, pixel for pixel (<code>texelFetch</code>).</li>
               <li><strong>paint</strong>: the paint meshes, unwrapped, in the solid colour (alpha 1) or the base × colour (tint).</li>
-              <li><strong>decals</strong>: each sticker and mirrored twin. <code>DECAL_FRAGMENT</code> turns the pixel's 3D point into the sticker's box (<a href="#f-src-renderer-src-three-decalMath-js">decalInverseMatrix</a>); outside the box, or on a surface turned away more than ~70°, it draws nothing. For an "Only on this panel" sticker it also skips every panel except the one under the sticker's centre: <code>panelOf()</code> finds that panel with a short ray into the surface (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>), and <code>DECAL_VERTEX</code> hands each pixel its panel number. The picture is blended "over" what's there, with premultiplied colours.</li>
+              <li><strong>decals</strong>: each sticker and mirrored twin, on <em>every</em> part that uses this texture: the paint, but also e.g. carbon parts that share the livery image (on F1 cars, the area behind the seat often does). The picture is blended "over" what's there, with premultiplied colours. Two ways, chosen per sticker:
+                <ul>
+                  <li><strong>Projected</strong> (<code>drawProjectedDecal</code>): <code>DECAL_FRAGMENT</code> turns the pixel's 3D point into the sticker's box (<a href="#f-src-renderer-src-three-decalMath-js">decalInverseMatrix</a>); outside the box, or on a surface turned away more than ~70°, it draws nothing.</li>
+                  <li><strong>Wrapped like vinyl</strong> (<code>drawWrappedDecal</code>): <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> unrolls the surface around the sticker, <code>wrapPiece()</code> collects the reached triangles with their flat coordinates (cached, so turning the sticker is instant), and <code>WRAP_FRAGMENT</code> looks up the picture there. Pixels the wrap covers are marked in a <code>cover</code> target; the projected version then fills in only what the wrap couldn't reach.</li>
+                </ul>
+                For an "Only on this panel" sticker, <code>surfaceAt()</code> finds the panel under its centre with a short ray, and every other panel is skipped (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>).</li>
               <li><strong>dilate</strong>: grows the painted area 4 pixels outwards. Far away, the game uses smaller copies of the texture (mip levels) that blend neighbouring pixels, and without this margin a thin line of the old colour would show along the seams.</li>
             </ol>
             <p>
-              A <strong>mask</strong> target, drawn once per setup, remembers which pixels belong to the paint (1), to other parts
-              that share the texture (0.5: never touched, so plastics keep their pixels) or to nothing (0). Two colour targets
-              take turns ("ping-pong") during dilation, because a GPU pass can't read and write the same image.
+              A <strong>mask</strong> target, drawn once per setup, remembers which pixels some part uses (1) and which are unused
+              (0); dilation only ever writes into unused pixels, so no part's pixels are overwritten. Colour still only goes on the
+              paint. Two colour targets take turns ("ping-pong") during dilation, because a GPU pass can't read and write the same
+              image.
             </p>
             <h4>What you see is what you save</h4>
             <ul>
@@ -1306,8 +1317,10 @@
             <ul>
               <li>WebGL2 shaders (GLSL 3) have no <code>gl_FragColor</code>; each must declare <code>out highp vec4 outColor</code>. Without it, a shader produced only black, with no error. Every shader here declares it.</li>
               <li>Tiling UVs (e.g. 1.2) would land outside the image. <code>unwrapGeometry()</code> copies such meshes with each triangle shifted back by whole image widths, the same rule as the game's texture repeat.</li>
+              <li>On the 2012 Red Bull, a sticker on the sidepod was cut off in a straight line: that's where the sidepod switches to a part called <code>body_carbon</code>, which shares the livery image but wasn't ticked as paint. Stickers now go on every part using the livery image.</li>
+              <li>A "follow the texture" mode (placing the sticker on the flat image, like Photoshop) was tried first. That car's livery image turned out to be cut into 664 separate pieces, so the sticker stopped at every cut. Wrapping over the 3D surface doesn't care how the image is cut, so it replaced it.</li>
             </ul>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-src-renderer-src-three-carParts-js">carParts.js</a> <a href="#f-src-renderer-src-three-finishes-js">finishes.js</a> <a href="#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a> <a href="#f-src-renderer-src-three-textureImage-js">textureImage.js</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-src-renderer-src-three-carParts-js">carParts.js</a> <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> <a href="#f-src-renderer-src-three-finishes-js">finishes.js</a> <a href="#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a> <a href="#f-src-renderer-src-three-textureImage-js">textureImage.js</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a></p>
             <p class="try"><strong>Try it:</strong> set <code>DILATE_STEPS</code> to <code>0</code>, paint a car a bright colour, save it, and look closely at the panel seams in the game from far away: thin lines of the old colour can show.</p>
           </article>
 
@@ -1320,8 +1333,9 @@
               plain numbers so it can go into JSON and the undo history:
               <code>{ x, y, z }</code> centre, <code>{ nx, ny, nz }</code> surface normal, <code>rotation</code> (degrees),
               <code>width</code> (metres) and <code>aspect</code> (height = width × aspect), plus <code>opacity</code>,
-              <code>flip</code>, <code>mirror</code>, <code>mirrorFlip</code> (the twin shows the picture flipped) and
-              <code>panelOnly</code> (cut off at its panel's edges).
+              <code>flip</code>, <code>mirror</code>, <code>mirrorFlip</code> (the twin shows the picture flipped),
+              <code>panelOnly</code> (cut off at its panel's edges) and <code>fit</code>: <code>'wrap'</code> (bends with the
+              surface like vinyl, the default) or <code>'project'</code> (like a slide projector).
             </p>
             <h4>Key parts</h4>
             <ul>
@@ -1331,6 +1345,7 @@
               <li><code>rotationFor(normal, desiredUp)</code>: the rotation that points the sticker's up as close as possible to a wanted direction. Used to place stickers upright on screen and to keep them steady while dragging.</li>
               <li><code>mirrorDecal()</code>: the twin on the other side. X, the normal's X and the rotation are negated. Because <code>r</code> is always computed as <code>u × n</code>, the twin's picture still reads left-to-right; a plain mirror image would show text back-to-front. That's right for text, but an arrow pointing to the front would then point to the back on the other side. <code>mirrorFlip</code> flips the twin's picture, making it a true mirror image, so arrows, flames and stripes point the same way on both sides.</li>
               <li><code>expandMirrors()</code>: every sticker, plus a twin for mirrored ones. <code>decalCorners()</code>: the four corners for the selection outline.</li>
+              <li><code>wrapToPicture(decal)</code>: for wrapped stickers, the 2×2 matrix that turns a flat position on the unrolled surface into a point of the picture. Rotation, size and flip live only here, so changing them doesn't need a new unroll.</li>
             </ul>
             <h4>Lessons learned</h4>
             <p>
@@ -1338,7 +1353,7 @@
               as inwards. And a big sticker near an edge wrapped around onto the bonnet; the compositor now stops at surfaces turned
               more than ~70° away.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-tests-decalMath-test-js">decalMath.test.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-tests-decalMath-test-js">decalMath.test.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-three-carParts-js" data-path="src/renderer/src/three/carParts.js">
@@ -1363,6 +1378,33 @@
               are depends on how the car was modelled: on some cars the sides and roof are one piece.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-tests-carParts-test-js">carParts.test.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-three-vinylWrap-js" data-path="src/renderer/src/three/vinylWrap.js">
+            <header><h3>three/vinylWrap.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">"Wrap like vinyl": stickers that bend with the car's surface instead of being projected onto it.</p>
+            <h4>Why</h4>
+            <p>
+              A projected sticker is like a slide projector: on a strong curve, such as the engine cover behind an F1 driver's
+              seat, the picture stretches, and where the surface turns away it stops. Real vinyl doesn't stretch; it bends. To copy
+              that, every corner of the surface near the sticker needs flat coordinates: "how far from the sticker's centre is
+              this, measured <em>along the surface</em>, and in which direction?" Those say which point of the picture belongs there.
+            </p>
+            <h4>How (a "discrete exponential map")</h4>
+            <ul>
+              <li><code>buildSurface(meshes, toCar)</code>, once per car: corners at the same spot are merged into <strong>nodes</strong>, each linked to the nodes it shares a triangle edge with. The neighbour lists are packed into two flat arrays (<code>offsets</code> and <code>neighbours</code>), which is fast and small. It also numbers the separate <strong>pieces</strong> (nodes you can't walk between).</li>
+              <li><code>unfoldAround(surface, start, radius)</code>: starts at the triangle under the sticker's centre and walks outwards in <strong>Dijkstra's</strong> order: always continue at the nearest node not visited yet, kept in a small <code>MinHeap</code>. Each new node is laid flat next to its already-flat neighbours: the edge between them keeps its length and its direction on the surface. A pair of directions (right, up) is carried along from node to node so "right" doesn't twist. The method comes from a 2006 research paper on stickers ("decals") for 3D models (Schmidt et al.).</li>
+              <li><code>pieceSeeds()</code>: many cars are built from separate pieces that don't share corners (on the 2012 Red Bull, the sidepod top and bottom). The walk can't cross between them, so each other piece under the sticker gets its own starting point, placed where the projected sticker would be there. Neighbouring pieces then line up across the gap.</li>
+              <li><code>wrapRadius()</code>: how far to walk. A bit further than the picture reaches, so the projected fallback (for anything still not reached) never draws the sticker a second time on the same surface.</li>
+            </ul>
+            <h4>Lessons learned</h4>
+            <p>
+              The first version reached almost nothing: distances were stored in a <code>Float32Array</code> but compared with the
+              exact 64-bit numbers on the heap, so after rounding a node looked "already reached by a shorter path" and was skipped.
+              A <code>Float64Array</code> fixed it. A test caught it before it ever reached the app.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-tests-vinylWrap-test-js">vinylWrap.test.js</a></p>
+            <p class="try"><strong>Try it:</strong> put a big sticker on a curved part with "Wrap like vinyl", then switch to "Project onto body" and compare: the projected one stretches where the surface curves away.</p>
           </article>
 
           <article class="file" id="f-src-renderer-src-three-stickerTexture-js" data-path="src/renderer/src/three/stickerTexture.js">
@@ -1486,6 +1528,7 @@
               <li><code>rotationFor</code> points "up" where asked, and carries it over an edge from the side onto the bonnet without turning upside down.</li>
               <li>The mirrored twin lands on the other side, its text still reads correctly (not back-to-front), and a tilted sticker leans the same way seen from the front.</li>
               <li>With <code>mirrorFlip</code>, only the twin's picture is flipped, and an arrow pointing to the front points to the front on both sides.</li>
+              <li><code>wrapToPicture</code>: sizes come out right, turning matches the 3D rotation, and flip mirrors.</li>
               <li>The box: the centre maps to the middle of the picture, it reaches into the body but not out to a side mirror, and flip mirrors the picture.</li>
             </ul>
             <p>
@@ -1504,6 +1547,18 @@
             </ul>
           </article>
 
+          <article class="file" id="f-tests-vinylWrap-test-js" data-path="tests/vinylWrap.test.js">
+            <header><h3>tests/vinylWrap.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks the vinyl wrap on shapes where the right answer is known.</p>
+            <ul>
+              <li>A flat sheet comes out exactly flat.</li>
+              <li>A half-cylinder (like the side of an engine cover): a point 60° around the curve lands at its true distance along the surface, within 2%. A projection would put it 17% too short, which is the stretching you'd see.</li>
+              <li>The walk stops at a gap between separate pieces and at its radius; pieces meeting at the same corners count as one.</li>
+              <li><code>pieceSeeds</code>: a separate piece under the sticker continues it across the gap; pieces facing away, or outside the sticker, are left out.</li>
+            </ul>
+            <p><code>gridMesh()</code> builds the test shapes from a formula: a grid of corners with two triangles per square.</p>
+          </article>
+
           <article class="file" id="f-tests-skinProject-test-js" data-path="tests/skinProject.test.js">
             <header><h3>tests/skinProject.test.js</h3><span class="badge tests">tests</span></header>
             <p class="summary">Checks that a livery survives the trip to <code>project.json</code> and back (v0.3).</p>
@@ -1512,7 +1567,7 @@
               <li>Only pictures a sticker still uses are stored, plus the clean base textures.</li>
               <li>A <strong>round trip</strong> (build, then read back) gives exactly the same edit.</li>
               <li>Damaged values fall back sensibly: unknown finish → original, unknown material → the guess, broken sticker → dropped.</li>
-              <li>Stickers from an older project file get the newer settings (<code>mirrorFlip</code>, <code>panelOnly</code>) switched off.</li>
+              <li>Stickers from an older project file get the newer settings the way they looked before (<code>mirrorFlip</code>, <code>panelOnly</code> off; <code>fit</code> "project").</li>
             </ul>
           </article>
 

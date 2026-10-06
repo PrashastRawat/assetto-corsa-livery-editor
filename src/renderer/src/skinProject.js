@@ -90,7 +90,15 @@ export function editFromProject(data, materials, fallbackBodyIds) {
       ? data.decals
           .filter(isValidDecal)
           // Defaults for settings an older project file doesn't have yet.
-          .map((d) => ({ name: 'sticker', mirror: false, mirrorFlip: false, flip: false, panelOnly: false, ...d }))
+          .map((d) => ({
+            name: 'sticker',
+            mirror: false,
+            mirrorFlip: false,
+            flip: false,
+            panelOnly: false,
+            ...d,
+            fit: d.fit === 'wrap' ? 'wrap' : 'project'
+          }))
       : []
   }
 }

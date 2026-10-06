@@ -12,13 +12,17 @@
 //
 // One "group" per paint texture (most cars have one, e.g. "Skin_00.dds"):
 //   1. copy    base texture (skin's or kn5's)           -> colour target
-//   2. paint   paint triangles: solid colour or tint     -> colour target
-//   3. decals  each sticker (and mirrored twin), blended -> colour target
-//              ("only on this panel" stickers skip other panels, carParts.js)
-//   4. dilate  grow painted areas a few pixels, so the game's smaller
+//   2. paint   the PAINT materials' triangles: solid colour or tint
+//   3. decals  each sticker (and mirrored twin), blended, on EVERY part that
+//              uses this texture: paint, but also e.g. carbon parts, which
+//              keep their own look but can carry stickers like the real car
+//              ("only on this panel" stickers skip other panels, carParts.js;
+//              "wrap like vinyl" stickers bend with the surface, vinylWrap.js,
+//              and are projected only onto what the wrap couldn't reach)
+//   4. dilate  grow the used areas a few pixels, so the game's smaller
 //              mip levels don't show thin lines of the old colour
-// A "mask" target remembers which pixels belong to the paint (1), to other
-// parts sharing the texture (0.5, never touched) or to nothing (0).
+// A "mask" target remembers which pixels some part uses (1) and which are
+// unused (0); dilation only ever writes into unused pixels.
 //
 // Colour targets are sRGB, like the textures: the GPU converts to linear
 // light when reading and back when writing, so maths is done correctly and
@@ -27,11 +31,12 @@
 import * as THREE from 'three'
 import { carMeshes, isShown } from './buildCarObject.js'
 import { labelParts, partAtHit } from './carParts.js'
-import { decalBasis, decalInverseMatrix, expandMirrors } from './decalMath.js'
+import { decalBasis, decalInverseMatrix, expandMirrors, wrapToPicture } from './decalMath.js'
 import { applyFinishPreview, FINISHES } from './finishes.js'
 import { createTexture } from './kn5Textures.js'
 import { setMaterialMap } from './skinTextures.js'
 import { encodeTexture } from './textureImage.js'
+import { buildSurface, pieceSeeds, unfoldAround, wrapRadius } from './vinylWrap.js'
 
 const DILATE_STEPS = 4 // pixels of seam protection (must be even, see dilate())
 
@@ -62,6 +67,10 @@ void main() {
   vPartId = partId;
   gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 }`
+
+// Just the unwrapping, for meshes that only carry UVs (the wrap pieces).
+const UV_ONLY_VERTEX = /* glsl */ `
+void main() { gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0); }`
 
 // A square covering the whole target, for whole-image passes.
 const QUAD_VERTEX = /* glsl */ `
@@ -95,6 +104,8 @@ uniform mat4 decalInverse;
 uniform vec3 decalNormal;
 uniform float opacity;
 uniform float decalPart;
+uniform sampler2D coverMap; // pixels the wrapped version of this sticker covers
+uniform bool useCover;
 in vec3 vWorldPos;
 in vec3 vWorldNormal;
 flat in float vPartId;
@@ -104,6 +115,32 @@ void main() {
   if (any(greaterThan(abs(p), vec3(0.5)))) discard;
   if (dot(normalize(vWorldNormal), decalNormal) < 0.3) discard; // stop at sharp corners (> ~70°)
   if (decalPart > 0.0 && abs(vPartId - decalPart) > 0.5) discard; // another panel
+  if (useCover && texelFetch(coverMap, ivec2(gl_FragCoord.xy), 0).r > 0.5) discard; // already wrapped there
+  outColor = texture(decalMap, vec2(p.x + 0.5, 0.5 - p.y)) * opacity;
+}`
+
+// A "wrap like vinyl" sticker: vinylWrap.js has laid the surface around the
+// sticker flat, so every corner near it carries its flat position (metres
+// from the sticker's centre, measured along the surface). toPicture turns
+// that into a point of the picture (rotation, size and flip). Only the
+// triangles near the sticker are drawn (see wrapPiece).
+const WRAP_VERTEX = /* glsl */ `
+in vec2 stickerCoord;
+out vec2 vCoord;
+void main() {
+  vCoord = stickerCoord;
+  gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+}`
+
+const WRAP_FRAGMENT = /* glsl */ `
+uniform sampler2D decalMap;
+uniform mat2 toPicture;
+uniform float opacity;
+in vec2 vCoord;
+out highp vec4 outColor;
+void main() {
+  vec2 p = toPicture * vCoord;
+  if (any(greaterThan(abs(p), vec2(0.5)))) discard;
   outColor = texture(decalMap, vec2(p.x + 0.5, 0.5 - p.y)) * opacity;
 }`
 
@@ -192,22 +229,28 @@ function shaderColor(value, srgbTarget) {
   return new THREE.Color().setRGB(r / 255, g / 255, b / 255, space)
 }
 
-/**
- * Tiling UVs (e.g. 1.2 or -0.3) would land outside the image when unwrapped.
- * For such meshes, make a copy where each triangle is shifted by whole image
- * widths back onto the image (same rule as the game's texture repeat).
- */
-function unwrapGeometry(geometry) {
+/** Does this geometry use tiling UVs (e.g. 1.2 or -0.3), outside the image? */
+function uvOutsideImage(geometry) {
   const uv = geometry.attributes.uv
-  let outside = false
   for (let i = 0; i < uv.count * 2; i++) {
     const v = uv.array[i]
-    if (v < -0.001 || v > 1.001) {
-      outside = true
-      break
-    }
+    if (v < -0.001 || v > 1.001) return true
   }
-  if (!outside) return { geometry, owned: false }
+  return false
+}
+
+/** The whole-image shift unwrapGeometry gives one triangle (corner UVs t0..t2). */
+function tileShift(t0, t1, t2) {
+  return new THREE.Vector2(Math.floor(Math.min(t0.x, t1.x, t2.x)), Math.floor(Math.min(t0.y, t1.y, t2.y)))
+}
+
+/**
+ * Tiling UVs would land outside the image when unwrapped. For such meshes,
+ * make a copy where each triangle is shifted by whole image widths back onto
+ * the image (same rule as the game's texture repeat).
+ */
+function unwrapGeometry(geometry) {
+  if (!uvOutsideImage(geometry)) return { geometry, owned: false }
 
   const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone()
   const uvs = flat.attributes.uv.array
@@ -266,6 +309,22 @@ function maskTarget(width, height) {
   return target
 }
 
+/**
+ * Every mesh that can carry stickers: all meshes whose colour texture is the
+ * colour texture of a paint material (so carbon parts sharing the livery
+ * image too). Used here and by StickerTool for mouse hits.
+ * @param {object} built        from buildCarObject
+ * @param {Iterable<number>} bodyIds paint material ids
+ */
+export function liveryMeshes(built, bodyIds) {
+  const ids = new Set(bodyIds)
+  const keyOf = (material) => material?.userData.diffuseName?.toLowerCase()
+  const keys = new Set(built.materials.filter((_m, id) => ids.has(id)).map(keyOf).filter(Boolean))
+  return carMeshes(built.object).filter(
+    (m) => ids.has(m.userData.materialId) || keys.has(keyOf(built.materials[m.userData.materialId]))
+  )
+}
+
 // ------------------------------------------------------------- compositor --
 
 export class LiveryCompositor {
@@ -276,8 +335,10 @@ export class LiveryCompositor {
     this.groups = []
     this.bodyMaterials = []
     this.stickerTextures = new Map() // image id -> THREE.Texture
-    this.panelMeshes = [] // shown paint meshes with their boxes, for panelOf()
-    this.panelCache = new Map() // sticker position -> panel number
+    this.targets = [] // shown sticker-able meshes with their boxes, for surfaceAt()
+    this.surfaceCache = new Map() // sticker position -> what's under it
+    this.wrapSurface = null // vinylWrap.js surface, built the first time it's needed
+    this.wrapCache = new Map() // sticker position + size -> flat coordinates and pieces to draw
 
     this.quadScene = new THREE.Scene()
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2))
@@ -299,7 +360,9 @@ export class LiveryCompositor {
         decalInverse: { value: new THREE.Matrix4() },
         decalNormal: { value: new THREE.Vector3() },
         opacity: { value: 1 },
-        decalPart: { value: 0 }
+        decalPart: { value: 0 },
+        coverMap: { value: null },
+        useCover: { value: false }
       },
       {
         // Stickers are see-through where the picture is: "over" blending with
@@ -312,7 +375,25 @@ export class LiveryCompositor {
         blendDstAlpha: THREE.OneMinusSrcAlphaFactor
       }
     )
+    this.wrapMaterial = shaderMaterial(
+      WRAP_VERTEX,
+      WRAP_FRAGMENT,
+      {
+        decalMap: { value: null },
+        toPicture: { value: new Float32Array(4) },
+        opacity: { value: 1 }
+      },
+      {
+        transparent: true,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: THREE.OneFactor,
+        blendDstAlpha: THREE.OneMinusSrcAlphaFactor
+      }
+    )
     this.maskMaterial = shaderMaterial(UNWRAP_VERTEX, MASK_FRAGMENT, { value: { value: 1 } })
+    this.coverMaterial = shaderMaterial(UV_ONLY_VERTEX, MASK_FRAGMENT, { value: { value: 1 } })
     this.dilateColorMaterial = shaderMaterial(QUAD_VERTEX, DILATE_COLOR_FRAGMENT, {
       colorTex: { value: null },
       maskTex: { value: null }
@@ -334,14 +415,18 @@ export class LiveryCompositor {
     const meshes = carMeshes(built.object)
     const diffuseKey = (m) => m.userData.diffuseName?.toLowerCase()
 
-    // Panels, for "only on this panel" stickers. Numbered before the proxies
+    // Everything a sticker can go on. Panels are numbered before the proxies
     // are made, so copies of the geometry carry the numbers too.
-    const paintMeshes = meshes.filter((m) => bodyIds.has(m.userData.materialId))
-    labelParts(built, paintMeshes)
-    this.panelMeshes = paintMeshes
+    const stickerMeshes = liveryMeshes(built, bodyIds)
+    labelParts(built, stickerMeshes)
+    for (const mesh of stickerMeshes) mesh.userData.uvWraps = uvOutsideImage(mesh.geometry)
+    this.targets = stickerMeshes
       .filter(isShown)
       .map((mesh) => ({ mesh, box: new THREE.Box3().setFromObject(mesh) }))
-    this.panelCache = new Map()
+    this.surfaceCache = new Map()
+    this.stickerMeshes = stickerMeshes
+    this.clearWrapCache()
+    this.wrapSurface = null
 
     const byKey = new Map()
     built.materials.forEach((material, id) => {
@@ -357,6 +442,7 @@ export class LiveryCompositor {
       const otherMeshes = meshes.filter(
         (m) => !group.bodyIds.has(m.userData.materialId) && diffuseKey(built.materials[m.userData.materialId]) === group.key
       )
+      group.meshes = [...bodyMeshes, ...otherMeshes]
       group.bodyScene = makeScene(bodyMeshes)
       group.otherScene = makeScene(otherMeshes)
     }
@@ -367,25 +453,118 @@ export class LiveryCompositor {
   }
 
   /**
-   * The panel under a sticker's centre (0 if none was found). A short ray
-   * is shot from just above the centre straight into the surface.
+   * What's under a sticker's centre: a short ray is shot from just above it
+   * straight into the surface. Returns null if nothing was hit, otherwise
+   *   part     the panel number ("only on this panel")
+   *   mesh     the mesh hit, and corners: the 3 vertex numbers of the triangle
    */
-  panelOf(decal) {
+  surfaceAt(decal) {
     const key = [decal.x, decal.y, decal.z, decal.nx, decal.ny, decal.nz].join()
-    if (this.panelCache.has(key)) return this.panelCache.get(key)
+    if (this.surfaceCache.has(key)) return this.surfaceCache.get(key)
 
     const carMatrix = this.built.object.matrixWorld
     const { center, n } = decalBasis(decal)
     const start = center.clone().addScaledVector(n, 0.05).applyMatrix4(carMatrix)
     const direction = n.clone().negate().transformDirection(carMatrix)
     // Only test meshes near the sticker: much faster on big cars.
-    const near = this.panelMeshes.filter(({ box }) => box.distanceToPoint(start) < 0.1).map(({ mesh }) => mesh)
-    const raycaster = new THREE.Raycaster(start, direction, 0, 0.15)
-    const panel = partAtHit(raycaster.intersectObjects(near, false)[0])
+    const near = this.targets.filter(({ box }) => box.distanceToPoint(start) < 0.1).map(({ mesh }) => mesh)
+    const hit = new THREE.Raycaster(start, direction, 0, 0.15).intersectObjects(near, false)[0]
+    const surface = hit ? { part: partAtHit(hit), mesh: hit.object, corners: [hit.face.a, hit.face.b, hit.face.c] } : null
 
-    if (this.panelCache.size > 500) this.panelCache.clear()
-    this.panelCache.set(key, panel)
-    return panel
+    if (this.surfaceCache.size > 500) this.surfaceCache.clear()
+    this.surfaceCache.set(key, surface)
+    return surface
+  }
+
+  // -- wrap like vinyl -------------------------------------------------------
+
+  /**
+   * A wrapped sticker's flat coordinates, and per texture group the small
+   * piece of the car to draw: the triangles the walk reached. Cached, so
+   * changing rotation, flip or opacity reuses it; moving or resizing the
+   * sticker computes it again.
+   */
+  wrapPiece(decal, group) {
+    const radius = wrapRadius(decal.width, decal.width * decal.aspect)
+    const key = [decal.x, decal.y, decal.z, decal.nx, decal.ny, decal.nz, decal.width, decal.aspect, Boolean(decal.panelOnly)].join()
+    let entry = this.wrapCache.get(key)
+    if (!entry) {
+      entry = { coords: this.unfold(decal, radius), pieces: new Map() }
+      if (this.wrapCache.size > 40) this.clearWrapCache()
+      this.wrapCache.set(key, entry)
+    }
+    if (!entry.coords) return null
+    if (!entry.pieces.has(group.key)) entry.pieces.set(group.key, this.wrapScene(group, decal, entry.coords, radius))
+    return entry.pieces.get(group.key)
+  }
+
+  /** Lay the surface around the sticker flat (vinylWrap.js). Null if not on the car. */
+  unfold(decal, radius) {
+    const hit = this.surfaceAt(decal)
+    if (!hit) return null
+    this.wrapSurface ??= buildSurface(this.stickerMeshes, this.built.object.matrixWorld.clone().invert())
+    const surface = this.wrapSurface
+    const meshIndex = surface.meshIndex.get(hit.mesh)
+    // The flat axes: the sticker's right and up WITHOUT its rotation, so
+    // rotating it later only changes toPicture, not the cached coordinates.
+    const { center, n, r, u } = decalBasis({ ...decal, rotation: 0 })
+    const start = { nodes: hit.corners.map((v) => surface.vertexNode[meshIndex][v]), point: center, normal: n, right: r, up: u }
+    // Other separate pieces under the sticker get their own starting point,
+    // unless it should stay on its own panel. The box is a square as wide as
+    // the sticker's diagonal, so turning the sticker needs no new walk.
+    if (!decal.panelOnly) {
+      const square = { ...decal, rotation: 0, flip: false, width: Math.hypot(decal.width, decal.width * decal.aspect), aspect: 1 }
+      start.seeds = pieceSeeds(surface, start, decalInverseMatrix(square), radius)
+    }
+    return unfoldAround(surface, start, radius)
+  }
+
+  /** The triangles of this texture group that the walk reached, ready to draw. */
+  wrapScene(group, decal, coords, radius) {
+    const surface = this.wrapSurface
+    const center = new THREE.Vector3(decal.x, decal.y, decal.z)
+    const uvs = []
+    const flat = []
+    const corner = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()]
+    for (const mesh of group.meshes) {
+      const m = surface.meshIndex.get(mesh)
+      if (m === undefined || surface.boxes[m].distanceToPoint(center) > radius) continue
+      const nodeOf = surface.vertexNode[m]
+      const { uv } = mesh.geometry.attributes
+      const index = mesh.geometry.index
+      const triangles = index ? index.count : mesh.geometry.attributes.position.count
+      for (let t = 0; t < triangles; t += 3) {
+        const vs = [0, 1, 2].map((k) => (index ? index.getX(t + k) : t + k))
+        const nodes = vs.map((v) => nodeOf[v])
+        if (nodes.some((node) => Number.isNaN(coords[node * 2]))) continue // not reached
+        vs.forEach((v, k) => corner[k].fromBufferAttribute(uv, v))
+        const shift = mesh.userData.uvWraps ? tileShift(...corner) : null
+        for (let k = 0; k < 3; k++) {
+          uvs.push(corner[k].x - (shift?.x ?? 0), corner[k].y - (shift?.y ?? 0))
+          flat.push(coords[nodes[k] * 2], coords[nodes[k] * 2 + 1])
+        }
+      }
+    }
+    if (uvs.length === 0) return null
+    const geometry = new THREE.BufferGeometry()
+    const uvArray = new Float32Array(uvs)
+    const positions = new Float32Array((uvArray.length / 2) * 3) // unused by the shader, but three.js needs it
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geometry.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2))
+    geometry.setAttribute('stickerCoord', new THREE.BufferAttribute(new Float32Array(flat), 2))
+    const mesh = new THREE.Mesh(geometry)
+    mesh.frustumCulled = false
+    const scene = new THREE.Scene()
+    scene.matrixWorldAutoUpdate = false
+    scene.add(mesh)
+    return scene
+  }
+
+  clearWrapCache() {
+    for (const entry of this.wrapCache.values()) {
+      for (const scene of entry.pieces.values()) scene?.children[0].geometry.dispose()
+    }
+    this.wrapCache.clear()
   }
 
   /** Make the sticker pictures available (called when the image list changes). */
@@ -433,6 +612,7 @@ export class LiveryCompositor {
       maskStatic: maskTarget(width, height),
       maskA: maskTarget(width, height),
       maskB: maskTarget(width, height),
+      cover: maskTarget(width, height), // what a wrapped sticker covers (drawWrappedDecal)
       maskReady: false
     })
   }
@@ -442,9 +622,8 @@ export class LiveryCompositor {
     r.setRenderTarget(group.maskStatic)
     r.setClearColor(0x000000, 0)
     r.clear(true, false, false)
-    this.maskMaterial.uniforms.value.value = 0.5 // other parts: never touch
+    this.maskMaterial.uniforms.value.value = 1 // used by some part
     this.draw(group.otherScene, this.maskMaterial, group.maskStatic)
-    this.maskMaterial.uniforms.value.value = 1 // paint
     this.draw(group.bodyScene, this.maskMaterial, group.maskStatic)
     group.maskReady = true
   }
@@ -489,22 +668,61 @@ export class LiveryCompositor {
       this.draw(group.bodyScene, this.paintMaterial, group.colorA)
     }
 
-    // Stickers are stored in car space; the shader works in world space.
-    const carMatrix = this.built.object.matrixWorld
-    const carInverse = carMatrix.clone().invert()
     for (const decal of decals) {
       const texture = this.stickerTextures.get(decal.imageId)
       if (!texture) continue // picture still loading
-      const u = this.decalMaterial.uniforms
-      u.decalMap.value = texture
-      u.decalInverse.value.multiplyMatrices(decalInverseMatrix(decal), carInverse)
-      u.decalNormal.value.copy(decalBasis(decal).n).transformDirection(carMatrix)
-      u.opacity.value = decal.opacity
-      u.decalPart.value = decal.panelOnly ? this.panelOf(decal) : 0
-      this.draw(group.bodyScene, this.decalMaterial, group.colorA)
+      if (decal.fit === 'wrap') this.drawWrappedDecal(group, decal, texture)
+      else this.drawProjectedDecal(group, decal, texture)
     }
 
     this.dilate(group)
+  }
+
+  /**
+   * A sticker projected onto the body, on every part using this texture.
+   * `cover` (optional): skip the pixels a wrapped version already painted.
+   */
+  drawProjectedDecal(group, decal, texture, cover = null) {
+    // Stickers are stored in car space; the shader works in world space.
+    const carMatrix = this.built.object.matrixWorld
+    const u = this.decalMaterial.uniforms
+    u.decalMap.value = texture
+    u.decalInverse.value.multiplyMatrices(decalInverseMatrix(decal), carMatrix.clone().invert())
+    u.decalNormal.value.copy(decalBasis(decal).n).transformDirection(carMatrix)
+    u.opacity.value = decal.opacity
+    u.decalPart.value = decal.panelOnly ? (this.surfaceAt(decal)?.part ?? 0) : 0
+    u.coverMap.value = cover
+    u.useCover.value = Boolean(cover)
+    this.draw(group.bodyScene, this.decalMaterial, group.colorA)
+    this.draw(group.otherScene, this.decalMaterial, group.colorA)
+  }
+
+  /**
+   * A sticker wrapped onto the surface like vinyl (vinylWrap.js). The wrap
+   * stops where the surface is cut (a gap between panels, or a car built
+   * from many small loose pieces); there, the same sticker is projected
+   * instead, so it still looks whole. Near the sticker both ways measure
+   * the same distances, so they meet up across a gap.
+   */
+  drawWrappedDecal(group, decal, texture) {
+    const piece = this.wrapPiece(decal, group)
+    if (piece) {
+      // 1. Remember which pixels the wrapped surface covers...
+      const r = this.renderer
+      r.setRenderTarget(group.cover)
+      r.setClearColor(0x000000, 0)
+      r.clear(true, false, false)
+      this.draw(piece, this.coverMaterial, group.cover)
+      // 2. ...draw the wrapped sticker there...
+      const u = this.wrapMaterial.uniforms
+      u.decalMap.value = texture
+      u.toPicture.value.set(wrapToPicture(decal))
+      u.opacity.value = decal.opacity
+      this.draw(piece, this.wrapMaterial, group.colorA)
+    }
+    // 3. ...and project it everywhere else. "Only on this panel": stay on the wrapped surface.
+    if (piece && decal.panelOnly) return
+    this.drawProjectedDecal(group, decal, texture, piece ? group.cover.texture : null)
   }
 
   /**
@@ -641,7 +859,7 @@ export class LiveryCompositor {
   // -- cleanup ---------------------------------------------------------------
 
   disposeTargets(group) {
-    for (const key of ['colorA', 'colorB', 'maskStatic', 'maskA', 'maskB']) {
+    for (const key of ['colorA', 'colorB', 'maskStatic', 'maskA', 'maskB', 'cover']) {
       group[key]?.dispose()
       group[key] = null
     }
@@ -658,8 +876,9 @@ export class LiveryCompositor {
 
   dispose() {
     this.restoreMaterials()
+    this.clearWrapCache()
     this.disposeGroups()
-    for (const m of [this.copyMaterial, this.paintMaterial, this.decalMaterial, this.maskMaterial, this.dilateColorMaterial, this.dilateMaskMaterial]) {
+    for (const m of [this.copyMaterial, this.paintMaterial, this.decalMaterial, this.wrapMaterial, this.maskMaterial, this.coverMaterial, this.dilateColorMaterial, this.dilateMaskMaterial]) {
       m.dispose()
     }
     this.quadScene.children[0].geometry.dispose()

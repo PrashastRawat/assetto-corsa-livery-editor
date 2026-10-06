@@ -7,7 +7,8 @@ import {
   expandMirrors,
   isOnDecal,
   mirrorDecal,
-  rotationFor
+  rotationFor,
+  wrapToPicture
 } from '../src/renderer/src/three/decalMath.js'
 
 // A sticker on the car's RIGHT door. In kn5 space the right side is -X
@@ -130,5 +131,30 @@ describe('the sticker box', () => {
   it('isOnDecal: inside near the centre, outside far away', () => {
     expect(isOnDecal(rightDoor, { x: -0.8, y: 0.62, z: 0.25 })).toBe(true)
     expect(isOnDecal(rightDoor, { x: -0.8, y: 0.6, z: 1.5 })).toBe(false)
+  })
+})
+
+describe('wrapToPicture ("wrap like vinyl" stickers)', () => {
+  const sticker = { ...rightDoor, width: 0.4, aspect: 0.5, rotation: 0 } // 40 x 20 cm
+  const apply = (m, x, y) => [m[0] * x + m[2] * y, m[1] * x + m[3] * y].map((v) => +v.toFixed(6))
+
+  it('20 cm right of the centre is the right edge, 10 cm up the top edge', () => {
+    expect(apply(wrapToPicture(sticker), 0.2, 0)).toEqual([0.5, 0])
+    expect(apply(wrapToPicture(sticker), 0, 0.1)).toEqual([0, 0.5])
+  })
+
+  it('turns with the rotation, the same way decalBasis turns the sticker in 3D', () => {
+    const turned = { ...sticker, rotation: 90 }
+    const { r, u } = decalBasis(turned)
+    const { r: r0, u: u0 } = decalBasis(sticker)
+    // The turned sticker's right edge, written in the unturned flat axes:
+    const edge = r.clone().multiplyScalar(0.2)
+    expect(apply(wrapToPicture(turned), edge.dot(r0), edge.dot(u0))).toEqual([0.5, 0])
+    const top = u.clone().multiplyScalar(0.1)
+    expect(apply(wrapToPicture(turned), top.dot(r0), top.dot(u0))).toEqual([0, 0.5])
+  })
+
+  it('flip mirrors the picture', () => {
+    expect(apply(wrapToPicture({ ...sticker, flip: true }), 0.2, 0)).toEqual([-0.5, 0])
   })
 })

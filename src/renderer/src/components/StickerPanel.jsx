@@ -26,6 +26,12 @@ function Slider({ label, value, min, max, step, unit, onChange, testId }) {
   )
 }
 
+// How a sticker is put on the car (decalMath.js, `fit`).
+const FITS = [
+  ['wrap', 'Wrap like vinyl'],
+  ['project', 'Project onto body']
+]
+
 /** A checkbox with a short explanation underneath. */
 function Option({ label, checked, onChange, hint, testId, indent = false }) {
   return (
@@ -150,6 +156,30 @@ export default function StickerPanel({ editor, onError }) {
             onChange={(percent) => update({ opacity: percent / 100 }, 'opacity')}
           />
 
+          <div>
+            <p className="text-xs text-zinc-400">Fit on the car</p>
+            <div className="mt-1 grid grid-cols-2 gap-1 rounded-md bg-zinc-900 p-1" role="radiogroup" aria-label="Fit on the car">
+              {FITS.map(([key, label]) => (
+                <button
+                  key={key}
+                  role="radio"
+                  aria-checked={(selected.fit ?? 'project') === key}
+                  onClick={() => update({ fit: key })}
+                  data-fit={key}
+                  className={`rounded px-1 py-1 text-xs ${
+                    (selected.fit ?? 'project') === key ? 'bg-rose-600 text-white' : 'text-zinc-300 hover:bg-zinc-800'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-zinc-500">
+              {selected.fit === 'wrap'
+                ? 'Bends with the surface like real vinyl, so it doesn’t stretch on curves like an engine cover. Across gaps between parts it continues as a projection.'
+                : 'Projected straight onto the body, like a slide projector: crosses gaps between parts, but stretches on strong curves.'}
+            </p>
+          </div>
           <Option
             label="Mirror to other side"
             checked={selected.mirror}
