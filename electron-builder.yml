@@ -18,6 +18,12 @@ files:
   - out/**/*
   - package.json
 
+# The licences of the flags and fonts in the sticker library, installed next
+# to EDITRace.exe (their licences ask for this; see THIRD-PARTY-NOTICES.md).
+extraFiles:
+  - from: THIRD-PARTY-NOTICES.md
+    to: THIRD-PARTY-NOTICES.md
+
 win:
   target: nsis          # the classic Windows installer
   icon: build/icon.png  # converted to .ico automatically

@@ -126,6 +126,14 @@ describe('EDITRace projects (v0.3)', () => {
     expect(loaded.images[0]).toMatchObject({ id: 'i1', name: 'logo.png', mime: 'image/png' })
   })
 
+  it("keeps a text sticker's settings when reading the project back", async () => {
+    const data = JSON.parse(project.json)
+    data.images[0].text = { text: '42', font: 'Anton' }
+    await saveSkin(acRoot, 'test_car', { name: 'Texty', textures: [texture('x')], icon: null, project: { ...project, json: JSON.stringify(data) } })
+    const { project: loaded } = await loadSkinTextures(acRoot, 'test_car', 'texty')
+    expect(loaded.images[0].text).toEqual({ text: '42', font: 'Anton' })
+  })
+
   it("updates an EDITRace skin in place, leaving no temporary folders", async () => {
     await saveSkin(acRoot, 'test_car', { name: 'Edited', baseSkinId: '00_red', textures: [texture('v1')], icon: null, project })
     await saveSkin(acRoot, 'test_car', { mode: 'update', skinId: 'edited', name: 'Edited v2', textures: [texture('v2')], icon: null, project })

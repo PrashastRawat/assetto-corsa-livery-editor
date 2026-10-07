@@ -25,6 +25,7 @@
           <a class="file-link" href="#f-vitest-config-mjs">vitest.config.mjs</a>
           <a class="file-link" href="#f-electron-builder-yml">electron-builder.yml</a>
           <a class="file-link" href="#f-build-icon-png">build/icon.png</a>
+          <a class="file-link" href="#f-THIRD-PARTY-NOTICES-md">THIRD-PARTY-NOTICES.md</a>
           <a class="file-link" href="#f--gitignore">.gitignore</a>
           <a class="file-link" href="#f-README-md">README.md</a>
 
@@ -40,6 +41,7 @@
           <a class="file-link" href="#f-src-main-carModel-js">carModel.js</a>
           <a class="file-link" href="#f-src-main-safeName-js">safeName.js</a>
           <a class="file-link" href="#f-src-main-stickerImages-js">stickerImages.js</a>
+          <a class="file-link" href="#f-src-main-stickerLibrary-js">stickerLibrary.js</a>
 
           <h4>src/main/kn5</h4>
           <a class="file-link" href="#f-src-main-kn5-parseKn5-js">parseKn5.js</a>
@@ -72,6 +74,7 @@
           <a class="file-link" href="#f-src-renderer-src-components-SkinPicker-jsx">SkinPicker.jsx</a>
           <a class="file-link" href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a>
           <a class="file-link" href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a>
           <a class="file-link" href="#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a>
           <a class="file-link" href="#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo.jsx</a>
           <a class="file-link" href="#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a>
@@ -88,6 +91,11 @@
           <a class="file-link" href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a>
           <a class="file-link" href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a>
           <a class="file-link" href="#f-src-renderer-src-hooks-useEditorShortcuts-js">useEditorShortcuts.js</a>
+
+          <h4>…/stickers</h4>
+          <a class="file-link" href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a>
+          <a class="file-link" href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a>
+          <a class="file-link" href="#f-src-renderer-src-stickers-flags-js">flags.js</a>
 
           <h4>…/three</h4>
           <a class="file-link" href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a>
@@ -114,6 +122,7 @@
           <a class="file-link" href="#f-tests-carParts-test-js">carParts.test.js</a>
           <a class="file-link" href="#f-tests-vinylWrap-test-js">vinylWrap.test.js</a>
           <a class="file-link" href="#f-tests-skinProject-test-js">skinProject.test.js</a>
+          <a class="file-link" href="#f-tests-stickerLibrary-test-js">stickerLibrary.test.js</a>
           <a class="file-link" href="#f-tests-looseJson-test-js">looseJson.test.js</a>
           <a class="file-link" href="#f-tests-helpers-kn5Builder-js">helpers/kn5Builder.js</a>
 
@@ -163,6 +172,7 @@
               <li><code>"author"</code>: shown in the installer and the Windows "Apps" list.</li>
               <li><code>"main": "./out/main/index.js"</code> tells Electron which file to start: the <em>built</em> version of <a href="#f-src-main-index-js">src/main/index.js</a>.</li>
               <li><code>"scripts"</code>: the shortcuts behind <code>npm run dev</code>, <code>npm test</code>, <code>npm run scan-kn5</code>… Each one just runs a command-line tool (electron-vite, vitest, node). <code>npm run dist</code> (v0.3) builds the app and then makes the Windows installer with <a href="#f-electron-builder-yml">electron-builder</a>.</li>
+              <li>The sticker library's assets are packages too: <code>flag-icons</code> (country flags) and six <code>@fontsource/…</code> fonts.</li>
               <li><code>"devDependencies"</code>: <em>every</em> library is listed here, including React and three.js. That's on purpose: Vite copies the parts the app uses into <code>out/</code> when it builds, so the installed app doesn't need a <code>node_modules</code> folder. electron-builder would otherwise pack all "dependencies" a second time and make the installer much bigger.</li>
             </ul>
             <h4>Worth knowing</h4>
@@ -231,6 +241,7 @@
             <ul>
               <li><code>appId</code>: a unique id Windows uses to recognise the app (for updates and the Start menu).</li>
               <li><code>files</code>: only <code>out/**</code> and <code>package.json</code> go in. The libraries are already bundled inside <code>out/</code> (see <a href="#f-package-json">package.json</a>).</li>
+              <li><code>extraFiles</code>: <a href="#f-THIRD-PARTY-NOTICES-md">THIRD-PARTY-NOTICES.md</a> is installed next to <code>EDITRace.exe</code>, as the flag and font licences ask.</li>
               <li><code>win.target: nsis</code>: NSIS is the classic Windows installer program. <code>oneClick: false</code> gives it "Next" buttons and lets you choose the folder; it also creates a desktop shortcut.</li>
               <li><code>artifactName</code>: <code>${version}</code> is filled in from package.json.</li>
             </ul>
@@ -249,6 +260,22 @@
               electron-builder converts it to the Windows <code>.ico</code> format and uses it for the installer, the
               <code>EDITRace.exe</code> file, the desktop shortcut and the taskbar. <code>build/</code> is electron-builder's
               standard folder for such "build resources".
+            </p>
+          </article>
+
+          <article class="file" id="f-THIRD-PARTY-NOTICES-md" data-path="THIRD-PARTY-NOTICES.md">
+            <header><h3>THIRD-PARTY-NOTICES.md</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">The licences of the free flags and fonts in the sticker library.</p>
+            <p>
+              The country flags come from <em>flag-icons</em> (MIT licence) and the six racing-style fonts from the
+              <em>@fontsource</em> packages (SIL Open Font License). Both licences let anyone use them in a free app, on one
+              condition: their licence text travels with the app. This file holds those texts, and
+              <a href="#f-electron-builder-yml">electron-builder.yml</a> installs it next to <code>EDITRace.exe</code>.
+            </p>
+            <p>
+              Why no anime characters or real team logos in the library: those belong to their creators and companies, and
+              giving them away inside an app would break copyright and trademark law. Everyone can still use their own pictures
+              (<a href="#f-src-main-stickerLibrary-js">My stickers</a>).
             </p>
           </article>
 
@@ -311,14 +338,15 @@
             <ul>
               <li><code>handle(channel, fn)</code>: a small wrapper around <code>ipcMain.handle</code>. It runs <code>fn</code> and always answers with <code>{ ok: true, data }</code> or <code>{ ok: false, error: { code, message, details } }</code>, so a thrown error never crashes anything and the UI always gets the same shape. Unexpected errors (bugs) are also logged; expected ones (<code>AppError</code>, <code>Kn5Error</code>) aren't.</li>
               <li><code>requireAcFolder()</code>: reads the saved folder or throws <code>NO_AC_FOLDER</code>.</li>
-              <li><code>registerIpcHandlers()</code> sets up the eight requests:
+              <li><code>registerIpcHandlers()</code> sets up the twelve requests:
                 <ul>
                   <li><code>settings:get</code> → <code>{ acFolder }</code></li>
                   <li><code>acFolder:pick</code> → opens the folder dialog, checks it with <a href="#f-src-main-acFolder-js">resolveAcRoot</a>, saves it. Returns <code>null</code> if you cancel.</li>
                   <li><code>cars:list</code> → <a href="#f-src-main-cars-js">listCars()</a></li>
                   <li><code>car:loadModel</code> → <a href="#f-src-main-carModel-js">loadCarModel()</a>, sending <code>car:loadProgress</code> messages while the file is read (<code>event.sender.send</code>).</li>
                   <li><code>skins:list</code>, <code>skins:load</code>, <code>skins:save</code> (v0.2) → <a href="#f-src-main-skins-js">listSkins()</a>, <a href="#f-src-main-skins-js">loadSkinTextures()</a>, <a href="#f-src-main-skins-js">saveSkin()</a>.</li>
-                  <li><code>images:pick</code> (v0.3) → <a href="#f-src-main-stickerImages-js">pickStickerImage()</a>: the "Add sticker" file dialog.</li>
+                  <li><code>images:pick</code> (v0.3) → <a href="#f-src-main-stickerImages-js">pickStickerImage()</a>: the sticker file dialog.</li>
+                  <li><code>library:list</code>, <code>library:read</code>, <code>library:open</code>, <code>library:add</code> → the "My stickers" folder (<a href="#f-src-main-stickerLibrary-js">stickerLibrary.js</a>).</li>
                 </ul>
               </li>
             </ul>
@@ -428,7 +456,7 @@
             <h4>Key parts</h4>
             <ul>
               <li><code>listSkins(acRoot, carId)</code>: one entry per folder, with the name from <code>ui_skin.json</code> (or the folder name), number, driver, texture file names, the icon bytes, and <code>editable</code> (it has <code>editrace\project.json</code>). Sorted with <code>numeric: true</code>, so "skin_2" comes before "skin_10". Leftover <code>.editrace-saving</code>/<code>.editrace-old</code> folders (see below) are never listed.</li>
-              <li><code>loadSkinTextures(acRoot, carId, skinId)</code>: the bytes of every car texture in one skin (menu pictures left out), plus <code>project</code>: the parsed <code>project.json</code> with its base textures and pictures, or <code>null</code>.</li>
+              <li><code>loadSkinTextures(acRoot, carId, skinId)</code>: the bytes of every car texture in one skin (menu pictures left out), plus <code>project</code>: the parsed <code>project.json</code> with its base textures and pictures (a text sticker's picture keeps its settings, for <em>Edit text…</em>), or <code>null</code>.</li>
               <li><code>assertProjectPath()</code>: project files may only be called <code>base/&lt;name&gt;</code> or <code>images/&lt;name&gt;</code>. A regular expression checks the shape and <a href="#f-src-main-safeName-js">assertPlainName</a> the name, so neither a project file nor a request from the UI can point outside the project folder.</li>
               <li><code>skinFolderName("My Blue Skin!")</code> → <code>"my_blue_skin"</code>: accents removed, only letters, digits and <code>_</code>.</li>
               <li><code>writeSkinFolder(target, sourceDir, content)</code>: fills an empty folder. It copies the source skin's files except the ones being replaced, its <code>ui_skin.json</code>, its <code>preview.jpg</code> (which shows the old paint) and sub-folders, then writes the new textures, icon, a new <code>ui_skin.json</code> (keeping driver/number/team) and the project.</li>
@@ -465,25 +493,25 @@
             <header><h3>src/main/safeName.js</h3><span class="badge main">main</span></header>
             <p class="summary">One function, <code>assertPlainName(name, what)</code>: the guard for every name that ends up in a file path.</p>
             <p>
-              Car ids, skin ids, kn5 and texture file names all come from the UI. This throws <code>BAD_REQUEST</code>
+              Car ids, skin ids, kn5, texture and "My stickers" file names all come from the UI. This throws <code>BAD_REQUEST</code>
               unless the name is a single plain name: not empty, not <code>.</code> or <code>..</code>, no <code>\</code> or
               <code>/</code>, no characters Windows forbids (<code>: * ? " &lt; &gt; |</code>). It was moved out of
               <a href="#f-src-main-carModel-js">carModel.js</a> in v0.2 because <a href="#f-src-main-skins-js">skins.js</a>
               needs it too, and saving <em>writes</em> files, so the check matters even more.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-carModel-js">carModel.js</a> <a href="#f-src-main-skins-js">skins.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-carModel-js">carModel.js</a> <a href="#f-src-main-skins-js">skins.js</a> <a href="#f-src-main-stickerLibrary-js">stickerLibrary.js</a></p>
           </article>
 
           <article class="file" id="f-src-main-stickerImages-js" data-path="src/main/stickerImages.js">
             <header><h3>src/main/stickerImages.js</h3><span class="badge main">main</span></header>
-            <p class="summary">"Add sticker": opens a file dialog and sends the chosen picture's bytes to the UI (v0.3).</p>
+            <p class="summary">"From a file on your PC…": opens a file dialog and sends the chosen picture's bytes to the UI (v0.3).</p>
             <p>
               The page can't read files (that's the point of the <a href="#f-src-preload-index-js">preload</a> design), so
               <code>pickStickerImage(webContents)</code> does it here:
             </p>
             <ul>
               <li><code>dialog.showOpenDialog</code> filtered to PNG, JPEG, WebP, GIF, BMP and SVG, opening in the folder you used last time (<code>lastImageFolder</code> in <a href="#f-src-main-settings-js">settings</a>).</li>
-              <li>The file's extension decides its type (<code>MIME_TYPES</code>, e.g. <code>image/png</code>). Anything else is refused with <code>UNSUPPORTED_IMAGE</code>; files over 50 MB with <code>IMAGE_TOO_BIG</code>.</li>
+              <li>The file's extension decides its type (<code>MIME_TYPES</code>, e.g. <code>image/png</code>). Anything else is refused with <code>UNSUPPORTED_IMAGE</code>; files over 50 MB (<code>MAX_BYTES</code>) with <code>IMAGE_TOO_BIG</code>. Both lists are exported, because <a href="#f-src-main-stickerLibrary-js">stickerLibrary.js</a> uses the same rules.</li>
               <li>Returns <code>{ name, mime, bytes }</code>, or <code>null</code> if you cancelled. The UI turns the bytes into a picture (<a href="#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a>).</li>
             </ul>
             <p>
@@ -491,6 +519,23 @@
               browsers need it to decode the bytes.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-main-settings-js">settings.js</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-main-stickerLibrary-js" data-path="src/main/stickerLibrary.js">
+            <header><h3>src/main/stickerLibrary.js</h3><span class="badge main">main</span></header>
+            <p class="summary">"My stickers": your own folder of sticker pictures, shown in the sticker library.</p>
+            <p>
+              The folder is <code>Documents\EDITRace\Stickers</code> (<code>app.getPath('documents')</code>), created the first time
+              it's needed. Put team logos, sponsor badges or anime art in it, and they're one click away in the library.
+            </p>
+            <ul>
+              <li><code>listMyStickers()</code>: the pictures in the folder, each with a small preview. <code>nativeImage.createThumbnailFromPath</code> asks Windows for the same thumbnail Explorer shows, which works for most picture types. Where Windows has none (like SVG), a small file is sent as it is.</li>
+              <li><code>readMySticker(name)</code>: one picture's bytes. The name goes through <a href="#f-src-main-safeName-js">assertPlainName</a>, so only files directly in the folder can be read, never a path elsewhere.</li>
+              <li><code>openMyStickersFolder()</code>: <code>shell.openPath</code> shows the folder in Explorer.</li>
+              <li><code>addMyStickers()</code>: a file dialog that allows several pictures at once; each is <em>copied</em> into the folder. <code>freeName()</code> picks "logo (2).png" if "logo.png" is already there, so nothing is ever replaced.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-main-stickerImages-js">stickerImages.js</a> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a></p>
+            <p class="try"><strong>Try it:</strong> copy a picture into <code>Documents\EDITRace\Stickers</code> in Explorer, then click <em>Refresh</em> on the My stickers tab.</p>
           </article>
         </section>
 
@@ -593,7 +638,7 @@
               <code>window</code>. Each function forwards one IPC message:
             </p>
             <ul>
-              <li><code>getSettings()</code>, <code>pickAcFolder()</code>, <code>listCars()</code>, <code>loadCarModel(carId, kn5File)</code>, since v0.2 <code>listSkins(carId)</code>, <code>loadSkin(carId, skinId)</code>, <code>saveSkin(carId, skin)</code>, and since v0.3 <code>pickImage()</code>: each uses <code>ipcRenderer.invoke</code> and returns a Promise of <code>{ ok, data | error }</code>.</li>
+              <li><code>getSettings()</code>, <code>pickAcFolder()</code>, <code>listCars()</code>, <code>loadCarModel(carId, kn5File)</code>, since v0.2 <code>listSkins(carId)</code>, <code>loadSkin(carId, skinId)</code>, <code>saveSkin(carId, skin)</code>, since v0.3 <code>pickImage()</code>, and for "My stickers" <code>listMyStickers()</code>, <code>readMySticker(name)</code>, <code>openMyStickersFolder()</code>, <code>addMyStickers()</code>: each uses <code>ipcRenderer.invoke</code> and returns a Promise of <code>{ ok, data | error }</code>.</li>
               <li><code>onLoadProgress(callback)</code> listens for <code>car:loadProgress</code> messages and returns a function that stops listening. React effects call it on cleanup.</li>
             </ul>
             <h4>Why not expose ipcRenderer itself?</h4>
@@ -657,7 +702,8 @@
               React fills the <code>root</code> div (see <a href="#f-src-renderer-src-main-jsx">main.jsx</a>). The
               <strong>Content-Security-Policy</strong> meta tag is a safety rule for the browser: only scripts shipped with
               the app may run (no inline or downloaded code). <code>blob:</code> and <code>data:</code> are allowed for images
-              because textures are turned into in-memory images.
+              because textures are turned into in-memory images; fonts may come from the app itself (<code>font-src 'self'</code>),
+              for the text stickers.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-main-jsx">main.jsx</a> <a href="#f-src-main-index-js">main/index.js</a></p>
           </article>
@@ -748,9 +794,9 @@
             <header><h3>src/renderer/src/skinProject.js</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">Converts the editor's state to <code>editrace\project.json</code> and back (v0.3).</p>
             <ul>
-              <li><code>buildProject({ carId, edit, materials, images, bases, baseSkinId, appVersion })</code> returns the JSON text plus the files to store next to it: <code>base/…</code> (the clean textures) and <code>images/…</code> (sticker pictures). Only pictures a sticker still uses are saved, so deleted stickers don't leave their pictures behind.</li>
+              <li><code>buildProject({ carId, edit, materials, images, bases, baseSkinId, appVersion })</code> returns the JSON text plus the files to store next to it: <code>base/…</code> (the clean textures) and <code>images/…</code> (sticker pictures). Only pictures a sticker still uses are saved, so deleted stickers don't leave their pictures behind. A text sticker's picture also stores how it was made (its <code>text</code> settings).</li>
               <li>Paint materials are saved by <strong>name</strong> (<code>"CAR_Livrea"</code>), not by number. If a car mod is updated and its materials end up in a different order, the names still match.</li>
-              <li><code>editFromProject(data, materials, fallbackBodyIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, settings added in later versions start the way those older stickers looked (<code>mirrorFlip</code> and <code>panelOnly</code> off, <code>fit</code> "project"), and missing material names fall back to the guess. A hand-edited or damaged file can't crash the editor.</li>
+              <li><code>editFromProject(data, materials, fallbackBodyIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, settings added in later versions start the way those older stickers looked (<code>mirrorFlip</code> and <code>panelOnly</code> off, <code>fit</code> "project", <code>tint</code> white), and missing material names fall back to the guess. A hand-edited or damaged file can't crash the editor.</li>
             </ul>
             <p>
               The file starts with <code>"format": "editrace-skin", "version": 1</code>. If a later EDITRace stores more, the version
@@ -885,11 +931,13 @@
 
           <article class="file" id="f-src-renderer-src-components-StickerPanel-jsx" data-path="src/renderer/src/components/StickerPanel.jsx">
             <header><h3>components/StickerPanel.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The "Stickers" tab: add pictures, see them as layers, and adjust the selected one (v0.3).</p>
+            <p class="summary">The "Stickers" tab: add stickers, see them as layers, and adjust the selected one.</p>
             <ul>
-              <li><strong>+ Add sticker…</strong> calls <code>editor.addSticker()</code> (file dialog), then a hint asks you to click on the paint. Esc or "Cancel" stops placing.</li>
+              <li><strong>+ Add sticker…</strong> opens the <a href="#f-src-renderer-src-components-StickerLibrary-jsx">sticker library</a>. Whatever you choose there goes to <code>editor.addStickerImage()</code>, then a hint asks you to click on the paint. Esc or "Cancel" stops placing. The library's "From a file on your PC…" uses <code>editor.addSticker()</code> (the file dialog).</li>
               <li>The layer list shows the top layer first, like most image editors, each with a thumbnail. ⇋ marks mirrored stickers.</li>
               <li>Sliders for the selected sticker: <strong>Size</strong> (2 to 400 cm wide), <strong>Stretch</strong> (height ÷ width), <strong>Rotation</strong> and <strong>Opacity</strong>. Each slider uses its own merge key (<code>'size:&lt;id&gt;'</code>…), so one slide is one undo step.</li>
+              <li><strong>Colour</strong> (the sticker's <code>tint</code>): multiplies the picture, so white parts become exactly this colour. That's how one white library shape works in every colour. "Original colours" sets it back to white.</li>
+              <li><strong>Edit text…</strong>, only for text stickers: opens the library on the Text tab with the sticker's settings; <code>editor.replaceStickerImage()</code> swaps in the new picture.</li>
               <li><strong>Fit on the car</strong>: <em>Wrap like vinyl</em> (the default; bends with curves like an engine cover, see <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a>) or <em>Project onto body</em> (like a slide projector). The hint under the buttons explains the selected one.</li>
               <li><strong>Mirror to other side</strong>: a twin appears at the same spot on the other side of the car. Unticked, the sticker stays on one side only. When ticked, <strong>Flip picture on the other side</strong> appears: off, the twin reads the right way round (for text); on, it's a mirror image (for arrows and stripes).</li>
               <li><strong>Only on this panel</strong>: the sticker is cut off at the edges of the panel under its centre, e.g. it stays on the door instead of running onto the wing (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>).</li>
@@ -897,10 +945,29 @@
             </ul>
             <p>
               <code>Slider</code> and <code>Option</code> (a checkbox with a hint underneath) are tiny components defined in the
-              same file, because the sliders and checkboxes only differ in their text and numbers. Moving, resizing and rotating directly on the car is handled by
-              <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a>.
+              same file, because the sliders and checkboxes only differ in their text and numbers. Moving, resizing and rotating
+              directly on the car is handled by <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a>.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-StickerLibrary-jsx" data-path="src/renderer/src/components/StickerLibrary.jsx">
+            <header><h3>components/StickerLibrary.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The sticker library window: shapes, text and numbers, flags, and your own pictures.</p>
+            <ul>
+              <li><strong>Shapes</strong> (<code>ShapesTab</code>): pick a colour, then a shape from <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a>. The previews are drawn in that colour.</li>
+              <li><strong>Text &amp; numbers</strong> (<code>TextTab</code>): type the text, pick one of six racing fonts (each button shows your text in that font), text and outline colours, slanted. A live preview is redrawn 120 ms after you stop typing (a "debounce": <code>setTimeout</code>, cancelled by the next change). Drawing happens in <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a>.</li>
+              <li><strong>Flags</strong> (<code>FlagsTab</code>): <code>import('../stickers/flags.js')</code> with brackets is a <em>dynamic import</em>: the 2 MB of flag drawings are loaded only when this tab is opened. A search box filters by country name.</li>
+              <li><strong>My stickers</strong> (<code>MineTab</code>): your pictures from <a href="#f-src-main-stickerLibrary-js">Documents\EDITRace\Stickers</a>, with <em>Add pictures…</em>, <em>Open folder</em> and <em>Refresh</em>.</li>
+            </ul>
+            <p>
+              Every choice goes through <code>pick(makePicture)</code>: it shows "Preparing…", makes the picture (drawing text or
+              reading a file can take a moment), hands it to <code>onPick</code>, and keeps any error inside the window. Keys
+              typed in the window stop there (<code>stopPropagation</code>), so typing a name or pressing Backspace never
+              triggers the editor's shortcuts; Esc closes it. <code>useBlobUrl</code> is a small custom hook that makes a
+              <code>blob:</code> URL for some bytes and frees it again.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a> <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a> <a href="#f-src-renderer-src-stickers-flags-js">flags.js</a> <a href="#f-src-main-stickerLibrary-js">main/stickerLibrary.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-SaveSkinDialog-jsx" data-path="src/renderer/src/components/SaveSkinDialog.jsx">
@@ -1100,7 +1167,7 @@
               <code>setPaint</code>, <code>setFinish</code>, <code>toggleBodyMaterial</code>; for stickers <code>addSticker</code>
               (asks main for a picture, then waits for a click: <code>placingImageId</code>), <code>placeSticker</code> (40 cm wide and wrapped like vinyl to
               start with), <code>selectSticker</code>, <code>updateSticker</code>, <code>removeSticker</code>, <code>duplicateSticker</code>,
-              <code>moveStickerLayer</code>; plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
+              <code>moveStickerLayer</code>. <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked)</code> swaps a sticker's picture (after <em>Edit text…</em>). New stickers start with the picture's own colour (<code>tint</code>), white unless it's a library shape. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
               <code>markSaved</code>.
             </p>
             <p>
@@ -1136,6 +1203,47 @@
               <li><code>event.preventDefault()</code> stops Chromium's own meaning of a key (Ctrl+S would otherwise try to save the web page).</li>
             </ul>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a></p>
+          </article>
+        </section>
+
+        <!-- ================================================================== -->
+        <section data-folder id="folder-stickers">
+          <h2 class="folder-title">src/renderer/src/stickers/</h2>
+          <p>The ready-made stickers of the <a href="#f-src-renderer-src-components-StickerLibrary-jsx">sticker library</a>. Each file turns its kind of sticker into a picture: <code>{ name, mime, bytes }</code>, like a file chosen on the PC.</p>
+
+          <article class="file" id="f-src-renderer-src-stickers-shapes-js" data-path="src/renderer/src/stickers/shapes.js">
+            <header><h3>stickers/shapes.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">20 shapes drawn for EDITRace: stripes, number board, roundel, chequers, flames, stars, a blossom…</p>
+            <ul>
+              <li>Each shape is a tiny <strong>SVG</strong>: a vector drawing written as text (<code>&lt;rect&gt;</code>, <code>&lt;circle&gt;</code>, <code>&lt;polygon points="…"&gt;</code>, <code>&lt;path d="…"&gt;</code>). Vectors are redrawn sharp at any size.</li>
+              <li>All shapes are <strong>white</strong>. A sticker's colour multiplies its picture (<a href="#f-src-renderer-src-three-liveryCompositor-js">tint</a>), so white becomes exactly the colour you pick and one shape works in every colour. <code>shapeImage(shape, color)</code> returns the picture with that starting colour.</li>
+              <li>Some shapes are computed: <code>starPoints()</code> places the points of a star or "burst" around a circle with sine and cosine; <code>chequers()</code> and <code>hazard()</code> repeat squares and stripes.</li>
+              <li><code>shapePreviewUrl()</code> makes a <code>data:</code> URL (the picture inside the URL itself) in the chosen colour, for the library's buttons.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a> <a href="#f-tests-stickerLibrary-test-js">stickerLibrary.test.js</a></p>
+            <p class="try"><strong>Try it:</strong> add a shape: copy the <code>square</code> line, give it a new id and name, and change <code>rx</code> on a rounded rectangle to make a "pill".</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-stickers-textSticker-js" data-path="src/renderer/src/stickers/textSticker.js">
+            <header><h3>stickers/textSticker.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Text and numbers as stickers, in six racing-style fonts.</p>
+            <ul>
+              <li>The fonts come from <code>@fontsource</code> packages (free, SIL Open Font License). <code>import '@fontsource/anton/latin.css'</code> makes Vite bundle the font file and tells the page about it, so they work offline.</li>
+              <li><code>renderTextSticker(spec)</code> draws the text on a <code>&lt;canvas&gt;</code>: it waits for the font (<code>document.fonts.load</code>), measures the text exactly (<code>measureText</code>), draws the outline (twice as wide, half hidden under the letters) and the letters, and saves a PNG.</li>
+              <li>The spec (<code>{ text, font, color, outline, outlineColor, italic }</code>) is kept with the picture and saved in the project, so <em>Edit text…</em> works even after reopening the skin. <code>cleanTextSpec()</code> repairs a spec read from a file that may have been damaged.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-skinProject-js">skinProject.js</a> <a href="#f-THIRD-PARTY-NOTICES-md">THIRD-PARTY-NOTICES.md</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-stickers-flags-js" data-path="src/renderer/src/stickers/flags.js">
+            <header><h3>stickers/flags.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">271 country flags, from the <em>flag-icons</em> package (MIT licence).</p>
+            <ul>
+              <li><code>import.meta.glob('…/flags/4x3/*.svg', { query: '?raw', eager: true })</code> is a Vite feature: when the app is built, it collects every matching file's text into an object.</li>
+              <li>The library loads this module with a <em>dynamic import</em> only when the Flags tab opens, so its 2 MB aren't loaded at startup. Vite puts it in its own file (<code>flags-….js</code>).</li>
+              <li>The drawings only state their shape (<code>viewBox</code>), so each gets an explicit 640 × 480 size, making every browser load it at the right proportions.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-THIRD-PARTY-NOTICES-md">THIRD-PARTY-NOTICES.md</a> <a href="#f-tests-stickerLibrary-test-js">stickerLibrary.test.js</a></p>
           </article>
         </section>
 
@@ -1287,9 +1395,10 @@
               <li><strong>copy</strong>: the base texture (the skin's or the kn5's) into the colour target, pixel for pixel (<code>texelFetch</code>).</li>
               <li><strong>paint</strong>: the paint meshes, unwrapped, in the solid colour (alpha 1) or the base × colour (tint).</li>
               <li><strong>decals</strong>: each sticker and mirrored twin, on <em>every</em> part that uses this texture: the paint, but also e.g. carbon parts that share the livery image (on F1 cars, the area behind the seat often does). The picture is blended "over" what's there, with premultiplied colours. Two ways, chosen per sticker:
+                Both multiply the picture by the sticker's colour (<code>tint</code>, white = unchanged), which is how the white library shapes take any colour.
                 <ul>
                   <li><strong>Projected</strong> (<code>drawProjectedDecal</code>): <code>DECAL_FRAGMENT</code> turns the pixel's 3D point into the sticker's box (<a href="#f-src-renderer-src-three-decalMath-js">decalInverseMatrix</a>); outside the box, or on a surface turned away more than ~70°, it draws nothing.</li>
-                  <li><strong>Wrapped like vinyl</strong> (<code>drawWrappedDecal</code>): <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> unrolls the surface around the sticker, <code>wrapPiece()</code> collects the reached triangles with their flat coordinates (cached, so turning the sticker is instant), and <code>WRAP_FRAGMENT</code> looks up the picture there. Pixels the wrap covers are marked in a <code>cover</code> target; the projected version then fills in only what the wrap couldn't reach.</li>
+                  <li><strong>Wrapped like vinyl</strong> (<code>drawWrappedDecal</code>): <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> unrolls the surface around the sticker, <code>wrapPiece()</code> collects the reached triangles with their flat coordinates (cached, so turning the sticker is instant), and <code>WRAP_FRAGMENT</code> looks up the picture there. Pixels the wrap covers are marked in a <code>cover</code> target, together with pieces that stick out (like a side mirror), which must stay clean; the projected version then fills in only what's left.</li>
                 </ul>
                 For an "Only on this panel" sticker, <code>surfaceAt()</code> finds the panel under its centre with a short ray, and every other panel is skipped (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>).</li>
               <li><strong>dilate</strong>: grows the painted area 4 pixels outwards. Far away, the game uses smaller copies of the texture (mip levels) that blend neighbouring pixels, and without this margin a thin line of the old colour would show along the seams.</li>
@@ -1395,6 +1504,7 @@
               <li><code>buildSurface(meshes, toCar)</code>, once per car: corners at the same spot are merged into <strong>nodes</strong>, each linked to the nodes it shares a triangle edge with. The neighbour lists are packed into two flat arrays (<code>offsets</code> and <code>neighbours</code>), which is fast and small. It also numbers the separate <strong>pieces</strong> (nodes you can't walk between).</li>
               <li><code>unfoldAround(surface, start, radius)</code>: starts at the triangle under the sticker's centre and walks outwards in <strong>Dijkstra's</strong> order: always continue at the nearest node not visited yet, kept in a small <code>MinHeap</code>. Each new node is laid flat next to its already-flat neighbours: the edge between them keeps its length and its direction on the surface. A pair of directions (right, up) is carried along from node to node so "right" doesn't twist. The method comes from a 2006 research paper on stickers ("decals") for 3D models (Schmidt et al.).</li>
               <li><code>pieceSeeds()</code>: many cars are built from separate pieces that don't share corners (on the 2012 Red Bull, the sidepod top and bottom). The walk can't cross between them, so each other piece under the sticker gets its own starting point, placed where the projected sticker would be there. Neighbouring pieces then line up across the gap.</li>
+              <li>Pieces that <strong>stick out</strong> in front of the surface under the sticker (like a side mirror on a door) are "blocked": no sticker on them at all. On the Abarth the mirror caps belong to the paint itself, and both mirrors share one spot on the livery image, so a sticker on the left door used to show on <em>both</em> mirrors.</li>
               <li><code>wrapRadius()</code>: how far to walk. A bit further than the picture reaches, so the projected fallback (for anything still not reached) never draws the sticker a second time on the same surface.</li>
             </ul>
             <h4>Lessons learned</h4>
@@ -1554,7 +1664,7 @@
               <li>A flat sheet comes out exactly flat.</li>
               <li>A half-cylinder (like the side of an engine cover): a point 60° around the curve lands at its true distance along the surface, within 2%. A projection would put it 17% too short, which is the stretching you'd see.</li>
               <li>The walk stops at a gap between separate pieces and at its radius; pieces meeting at the same corners count as one.</li>
-              <li><code>pieceSeeds</code>: a separate piece under the sticker continues it across the gap; pieces facing away, or outside the sticker, are left out.</li>
+              <li><code>pieceSeeds</code>: a separate piece under the sticker continues it across the gap; pieces facing away, or outside the sticker, are left out; a "mirror" sticking out in front of the surface is blocked.</li>
             </ul>
             <p><code>gridMesh()</code> builds the test shapes from a formula: a grid of corners with two triangles per square.</p>
           </article>
@@ -1568,6 +1678,16 @@
               <li>A <strong>round trip</strong> (build, then read back) gives exactly the same edit.</li>
               <li>Damaged values fall back sensibly: unknown finish → original, unknown material → the guess, broken sticker → dropped.</li>
               <li>Stickers from an older project file get the newer settings the way they looked before (<code>mirrorFlip</code>, <code>panelOnly</code> off; <code>fit</code> "project").</li>
+            </ul>
+          </article>
+
+          <article class="file" id="f-tests-stickerLibrary-test-js" data-path="tests/stickerLibrary.test.js">
+            <header><h3>tests/stickerLibrary.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks the library's ready-made stickers.</p>
+            <ul>
+              <li>Every shape is a complete white drawing with its size; ids are unique; a shape sticker starts in the chosen colour.</li>
+              <li>There are more than 250 flags, sorted by name, each with a drawing; a flag sticker gets an explicit 640 × 480 size.</li>
+              <li>Text settings: good ones are kept as they are; bad ones from a damaged project (100 letters, an unknown font, "red" as a colour) are repaired.</li>
             </ul>
           </article>
 

@@ -10,9 +10,9 @@ import { basename, dirname, extname } from 'node:path'
 import { AppError } from './appError.js'
 import { loadSettings, saveSettings } from './settings.js'
 
-const MAX_BYTES = 50 * 1024 * 1024 // 50 MB is plenty for a sticker
+export const MAX_BYTES = 50 * 1024 * 1024 // 50 MB is plenty for a sticker
 
-const MIME_TYPES = {
+export const MIME_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',

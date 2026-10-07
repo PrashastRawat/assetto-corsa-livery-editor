@@ -1,6 +1,9 @@
-// The "Stickers" tab: add pictures, list them as layers, and adjust the
-// selected one (size, rotation, opacity, mirror to the other side, keep it
-// on one panel, flip).
+// The "Stickers" tab: add stickers (from the library or a file), list them
+// as layers, and adjust the selected one (size, rotation, colour, opacity,
+// mirror to the other side, keep it on one panel, flip, edit its text).
+
+import { useState } from 'react'
+import StickerLibrary from './StickerLibrary.jsx'
 
 function Slider({ label, value, min, max, step, unit, onChange, testId }) {
   return (
@@ -49,9 +52,21 @@ export default function StickerPanel({ editor, onError }) {
   const { decals } = editor.edit
   const selected = decals.find((d) => d.id === editor.selectedDecalId)
   const placingImage = editor.placingImageId ? editor.images.get(editor.placingImageId) : null
+  const selectedImage = selected ? editor.images.get(selected.imageId) : null
   const update = (changes, kind) => editor.updateSticker(selected.id, changes, `${kind}:${selected.id}`)
+  // The library window: null (closed), { mode: 'add' } or { mode: 'edit', decalId, text }.
+  const [library, setLibrary] = useState(null)
 
-  async function add() {
+  /** A picture chosen in the library: place a new sticker, or replace the edited one's. */
+  async function libraryPick(picked) {
+    if (library.mode === 'edit') await editor.replaceStickerImage(library.decalId, picked)
+    else await editor.addStickerImage(picked)
+    setLibrary(null)
+  }
+
+  /** "From a file on your PC...": the file dialog, as before the library existed. */
+  async function addFromFile() {
+    setLibrary(null)
     try {
       await editor.addSticker()
     } catch (err) {
@@ -62,12 +77,20 @@ export default function StickerPanel({ editor, onError }) {
   return (
     <div className="space-y-4 p-4" data-testid="sticker-panel">
       <button
-        onClick={add}
+        onClick={() => setLibrary({ mode: 'add' })}
         className="w-full rounded bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-500"
         data-testid="add-sticker"
       >
         + Add sticker…
       </button>
+      {library && (
+        <StickerLibrary
+          editText={library.mode === 'edit' ? library.text : null}
+          onPick={libraryPick}
+          onPickFile={addFromFile}
+          onClose={() => setLibrary(null)}
+        />
+      )}
 
       {placingImage && (
         <div className="rounded border border-rose-500/50 bg-rose-500/10 p-2 text-xs text-rose-100" data-testid="placing-hint">
@@ -80,7 +103,7 @@ export default function StickerPanel({ editor, onError }) {
 
       {decals.length === 0 && !placingImage && (
         <p className="text-xs text-zinc-500">
-          Any picture can be a sticker: logos, numbers, photos. Stickers go on the paint and are saved into the skin.
+          Shapes, text, numbers, flags, or any picture of your own. Stickers go on the paint and are saved into the skin.
         </p>
       )}
 
@@ -155,6 +178,37 @@ export default function StickerPanel({ editor, onError }) {
             unit="%"
             onChange={(percent) => update({ opacity: percent / 100 }, 'opacity')}
           />
+
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-zinc-400">Colour</span>
+              <input
+                type="color"
+                value={selected.tint ?? '#ffffff'}
+                onChange={(e) => update({ tint: e.target.value }, 'tint')}
+                className="h-7 w-10 cursor-pointer rounded border border-zinc-700 bg-transparent"
+                aria-label="Sticker colour"
+                data-testid="sticker-tint"
+              />
+              <button
+                onClick={() => update({ tint: '#ffffff' })}
+                disabled={(selected.tint ?? '#ffffff') === '#ffffff'}
+                className="rounded border border-zinc-700 px-2 py-0.5 text-xs hover:bg-zinc-800 disabled:opacity-40"
+              >
+                Original colours
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-zinc-500">Colours the picture: its white parts become exactly this colour.</p>
+          </div>
+          {selectedImage?.text && (
+            <button
+              onClick={() => setLibrary({ mode: 'edit', decalId: selected.id, text: selectedImage.text })}
+              className="w-full rounded border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800"
+              data-testid="edit-text"
+            >
+              Edit text…
+            </button>
+          )}
 
           <div>
             <p className="text-xs text-zinc-400">Fit on the car</p>

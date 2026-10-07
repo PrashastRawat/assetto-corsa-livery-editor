@@ -7,7 +7,8 @@ const materials = [{ name: 'EXT_Carpaint' }, { name: 'EXT_Plastic' }, { name: 'G
 const decal = {
   id: 'd1', imageId: 'img1', name: 'logo.png',
   x: 0.8, y: 0.6, z: 0, nx: 1, ny: 0, nz: 0,
-  rotation: 10, width: 0.3, aspect: 0.5, opacity: 1, mirror: true, mirrorFlip: true, flip: false, panelOnly: true, fit: 'wrap'
+  rotation: 10, width: 0.3, aspect: 0.5, opacity: 1, mirror: true, mirrorFlip: true, flip: false, panelOnly: true, fit: 'wrap',
+  tint: '#c8102e'
 }
 const edit = {
   paint: { enabled: true, color: '#1d4ed8', keepTexture: false },
@@ -62,9 +63,15 @@ describe('editFromProject', () => {
   })
 
   it('gives stickers from older project files the newer settings, switched off', () => {
-    const { mirrorFlip, panelOnly, fit, ...olderDecal } = decal
+    const { mirrorFlip, panelOnly, fit, tint, ...olderDecal } = decal
     const [restored] = editFromProject({ decals: [olderDecal] }, materials, [0]).decals
-    expect([restored.mirrorFlip, restored.panelOnly, restored.fit]).toEqual([false, false, 'project'])
-    expect([mirrorFlip, panelOnly, fit]).toEqual([true, true, 'wrap']) // (the fixture had them on)
+    expect([restored.mirrorFlip, restored.panelOnly, restored.fit, restored.tint]).toEqual([false, false, 'project', '#ffffff'])
+    expect([mirrorFlip, panelOnly, fit, tint]).toEqual([true, true, 'wrap', '#c8102e']) // (the fixture had them on)
+  })
+
+  it('keeps how a text sticker was made, so it can be edited after reopening', () => {
+    const withText = new Map([['img1', { ...images.get('img1'), text: { text: '42', font: 'Anton' } }]])
+    const project = buildProject({ carId: 'x', edit, materials, images: withText, bases: [], baseSkinId: null, appVersion: '0.3.0' })
+    expect(JSON.parse(project.json).images[0].text).toEqual({ text: '42', font: 'Anton' })
   })
 })

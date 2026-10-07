@@ -50,7 +50,13 @@ export function buildProject({ carId, edit, materials, images, bases, baseSkinId
     finish: edit.finish,
     bodyMaterials: edit.bodyIds.map((id) => materials[id]?.name).filter(Boolean),
     decals: edit.decals,
-    images: used.map((image) => ({ id: image.id, name: image.name, mime: image.mime, file: imageFile(image) })),
+    images: used.map((image) => ({
+      id: image.id,
+      name: image.name,
+      mime: image.mime,
+      file: imageFile(image),
+      ...(image.text ? { text: image.text } : {}) // a text sticker: how to make it again
+    })),
     baseTextures: bases.map((b) => ({ name: b.name, file: `base/${b.name}` }))
   }
   const files = [
@@ -97,7 +103,8 @@ export function editFromProject(data, materials, fallbackBodyIds) {
             flip: false,
             panelOnly: false,
             ...d,
-            fit: d.fit === 'wrap' ? 'wrap' : 'project'
+            fit: d.fit === 'wrap' ? 'wrap' : 'project',
+            tint: /^#[0-9a-f]{6}$/i.test(d.tint ?? '') ? d.tint : '#ffffff'
           }))
       : []
   }

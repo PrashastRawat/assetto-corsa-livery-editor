@@ -410,14 +410,16 @@
         <ol class="flow">
           <li>
             <span class="badge renderer where">renderer</span>
-            "+ Add sticker…" calls <code>editor.addSticker()</code>, which asks main for a picture.
-            <br /><small><a href="files.html#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> → <a href="files.html#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a></small>
+            "+ Add sticker…" opens the <strong>sticker library</strong>: shapes, text and numbers, flags, your own pictures, or
+            a file on your PC. A shape, text or flag is made right there as a picture; for a file or one of "My stickers",
+            the window asks main for it.
+            <br /><small><a href="files.html#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> → <a href="files.html#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> → <a href="files.html#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a></small>
           </li>
           <li>
             <span class="badge main where">main</span>
-            <strong>stickerImages.js</strong> opens the file dialog, checks the type and size, and sends back the
-            picture's name, type and bytes.
-            <br /><small><a href="files.html#f-src-main-stickerImages-js">stickerImages.js</a></small>
+            <strong>stickerImages.js</strong> opens the file dialog (or <strong>stickerLibrary.js</strong> reads from
+            Documents\EDITRace\Stickers), checks the type and size, and sends back the picture's name, type and bytes.
+            <br /><small><a href="files.html#f-src-main-stickerImages-js">stickerImages.js</a>, <a href="files.html#f-src-main-stickerLibrary-js">stickerLibrary.js</a></small>
           </li>
           <li>
             <span class="badge renderer where">renderer</span>
@@ -552,6 +554,14 @@
             <td>A projected sticker stretches on strong curves, like an F1 engine cover, and stops where the surface turns away. Wrapping measures distances <em>along</em> the surface instead (a "discrete exponential map"), so the picture bends without stretching. Placing it on the flat texture like Photoshop was tried first, but some cars' textures are cut into hundreds of pieces (664 on the 2012 Red Bull), and the sticker stopped at every cut. Where the wrap can't go, the projection fills in, so a sticker always looks whole.</td>
           </tr>
           <tr>
+            <td>No anime characters or brand logos in the library</td>
+            <td>They belong to their creators and companies; giving them away inside an app would break copyright and trademark law. The library has shapes drawn for EDITRace, free flags and free fonts (their licences are in THIRD-PARTY-NOTICES.md). Your own pictures go in "My stickers", one click away.</td>
+          </tr>
+          <tr>
+            <td>White shapes plus a colour</td>
+            <td>Every library shape is white, and a sticker's colour multiplies its picture. So one shape works in any colour, and the same colour control recolours any sticker.</td>
+          </tr>
+          <tr>
             <td>Stickers go on every part using the livery image</td>
             <td>Colour only goes on the paint, but stickers also go on parts that share the livery texture, like carbon panels. On F1 cars these are often right behind the seat, and a sticker used to be cut off in a straight line where they began.</td>
           </tr>
@@ -621,6 +631,8 @@
           <tr><td>Union-find</td><td>A simple way to build groups by joining pairs ("these two belong together"), then asking which group something is in. Used to find panels.</td></tr>
           <tr><td>Vinyl wrap / exponential map</td><td>Laying the surface around a sticker flat by walking outwards from its centre, keeping every distance along the surface. The picture then bends with curves instead of stretching (<a href="files.html#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a>).</td></tr>
           <tr><td>Dijkstra's order</td><td>Visiting points of a network nearest-first, always continuing at the closest one not visited yet. A "heap" is the small structure that hands out the nearest one quickly.</td></tr>
+          <tr><td>SVG</td><td>A picture written as text: shapes and lines described with numbers, so it stays sharp at any size. The library's shapes and flags are SVGs.</td></tr>
+          <tr><td>Tint</td><td>A colour multiplied into a picture: white parts become exactly that colour, black stays black.</td></tr>
           <tr><td>Raycasting</td><td>Shooting an invisible line from the camera through the mouse position to find what it hits. Used to place and grab stickers.</td></tr>
           <tr><td>Premultiplied alpha</td><td>Storing colours already multiplied by their transparency. It keeps soft edges clean when pictures are scaled and blended.</td></tr>
           <tr><td>sRGB</td><td>The standard way colour images are stored, spending more numbers on dark shades. The GPU converts to "linear" light for maths and back for storing.</td></tr>
@@ -641,7 +653,6 @@
         <!-- ============================================================ -->
         <h2 id="next">What could come next</h2>
         <ul>
-          <li>A text tool: type a name or race number instead of preparing a picture.</li>
           <li>Simple paint tools (brush, shapes, stripes) and a second colour for two-tone liveries.</li>
           <li>Handles on the selected sticker to resize and rotate with the mouse alone.</li>
           <li>Compressed (DXT/BC) output so saved skins are smaller.</li>

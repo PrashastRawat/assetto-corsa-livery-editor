@@ -84,7 +84,9 @@ export function useLiveryEditor() {
   const [history, dispatch] = useReducer(historyReducer, null, () => historyReducer(null, { type: 'reset', edit: emptyEdit() }))
   const edit = history.present
 
-  // Sticker pictures: id -> { id, name, mime, bytes, aspect, url }.
+  // Sticker pictures: id -> { id, name, mime, bytes, aspect, url, tint?, text? }.
+  //   tint: the starting colour of stickers made from it (library shapes)
+  //   text: how a text sticker was made, so it can be edited (textSticker.js)
   // Not part of undo: a picture stays available even if its sticker is undone.
   const [images, setImages] = useState(() => new Map())
   const [selectedDecalId, setSelectedDecalId] = useState(null)
@@ -128,19 +130,46 @@ export function useLiveryEditor() {
 
   // --- stickers -------------------------------------------------------------
 
-  /** Ask main for a picture, then wait for the user to click on the car. */
-  const addSticker = useCallback(async () => {
-    const res = await window.editrace.pickImage()
-    if (!res.ok) throw new Error(res.error.message)
-    if (!res.data) return // cancelled
-    const picked = res.data
+  /** Keep a new picture; returns its id. */
+  const addImage = useCallback(async (picked) => {
     const aspect = await stickerAspect(picked) // also checks the picture can be read
     const id = newId()
     const url = URL.createObjectURL(new Blob([picked.bytes], { type: picked.mime }))
     setImages((current) => new Map(current).set(id, { id, ...picked, aspect, url }))
-    setPlacingImageId(id)
-    setSelectedDecalId(null)
+    return { id, aspect }
   }, [])
+
+  /**
+   * Start placing a sticker made from `picked` = { name, mime, bytes, tint?, text? }
+   * (a file, a library shape, a flag, a text): the next click on the car places it.
+   */
+  const addStickerImage = useCallback(
+    async (picked) => {
+      const { id } = await addImage(picked)
+      setPlacingImageId(id)
+      setSelectedDecalId(null)
+    },
+    [addImage]
+  )
+
+  /** Ask main for a picture on the PC, then wait for the user to click on the car. */
+  const addSticker = useCallback(async () => {
+    const res = await window.editrace.pickImage()
+    if (!res.ok) throw new Error(res.error.message)
+    if (res.data) await addStickerImage(res.data) // null = cancelled
+  }, [addStickerImage])
+
+  /** Give a sticker a new picture (e.g. after editing its text); one undo step. */
+  const replaceStickerImage = useCallback(
+    async (decalId, picked) => {
+      const { id, aspect } = await addImage(picked)
+      change((e) => ({
+        ...e,
+        decals: e.decals.map((d) => (d.id === decalId ? { ...d, imageId: id, aspect, name: picked.name } : d))
+      }))
+    },
+    [addImage, change]
+  )
 
   const cancelPlacing = useCallback(() => setPlacingImageId(null), [])
 
@@ -164,7 +193,8 @@ export function useLiveryEditor() {
         mirrorFlip: false, // twin shows the picture flipped
         flip: false,
         panelOnly: false, // cut off at the edges of its panel (door, bonnet...)
-        fit: 'wrap' // bends with the surface like vinyl; or 'project' (slide projector)
+        fit: 'wrap', // bends with the surface like vinyl; or 'project' (slide projector)
+        tint: image.tint ?? '#ffffff' // recolour; white = the picture's own colours
       }
       change((e) => ({ ...e, decals: [...e.decals, decal] }))
       setPlacingImageId(null)
@@ -239,6 +269,8 @@ export function useLiveryEditor() {
     setFinish,
     toggleBodyMaterial,
     addSticker,
+    addStickerImage,
+    replaceStickerImage,
     cancelPlacing,
     placeSticker,
     selectSticker: setSelectedDecalId,

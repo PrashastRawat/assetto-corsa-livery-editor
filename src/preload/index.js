@@ -20,6 +20,11 @@ contextBridge.exposeInMainWorld('editrace', {
   saveSkin: (carId, skin) => ipcRenderer.invoke(IPC.saveSkin, { carId, skin }),
   /** Opens a file dialog; resolves to { name, mime, bytes } or null if cancelled. */
   pickImage: () => ipcRenderer.invoke(IPC.pickImage),
+  /** "My stickers" folder (Documents\EDITRace\Stickers): see src/main/stickerLibrary.js. */
+  listMyStickers: () => ipcRenderer.invoke(IPC.listMyStickers),
+  readMySticker: (name) => ipcRenderer.invoke(IPC.readMySticker, { name }),
+  openMyStickersFolder: () => ipcRenderer.invoke(IPC.openMyStickers),
+  addMyStickers: () => ipcRenderer.invoke(IPC.addMyStickers),
 
   /**
    * Call `callback({ carId, kn5File, loadedBytes, totalBytes })` while a

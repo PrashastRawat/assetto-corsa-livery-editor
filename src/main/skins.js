@@ -139,7 +139,10 @@ async function readProject(skinDir) {
   for (const entry of data.images ?? []) {
     const [folder, file] = assertProjectPath(entry.file)
     const bytes = await readIfExists(join(projectDir, folder, file))
-    if (bytes) images.push({ id: entry.id, name: entry.name, mime: entry.mime, bytes })
+    if (!bytes) continue
+    const image = { id: entry.id, name: entry.name, mime: entry.mime, bytes }
+    if (entry.text && typeof entry.text === 'object') image.text = entry.text // a text sticker's settings
+    images.push(image)
   }
   return { data, base, images }
 }

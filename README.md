@@ -8,8 +8,10 @@ Version 0.3 can:
 - read a car's `.kn5` 3D model (textures, materials, node tree) and show it in a 3D view you can orbit, pan and zoom,
 - show any of the car's existing skins (with a loading state while switching),
 - change the body colour live (solid, or tinting the livery) and the **finish**: gloss, satin or matte,
-- add **stickers** from any picture (PNG, JPEG, WebP, GIF, BMP, SVG): click to place, drag to move,
-  Shift + wheel to resize, Alt + wheel to rotate, optionally **mirrored** to the other side of the car,
+- add **stickers** from the **sticker library** (recolourable shapes, text and numbers in racing fonts,
+  271 country flags, and your own "My stickers" folder) or from any picture (PNG, JPEG, WebP, GIF, BMP, SVG):
+  click to place, drag to move, Shift + wheel to resize, Alt + wheel to rotate, recolour, optionally
+  **mirrored** to the other side of the car; stickers **wrap like vinyl** around curves,
 - undo and redo everything (Ctrl+Z / Ctrl+Y),
 - **save** with one click: your livery becomes a skin the game lists in its skin picker, and stays editable
   in EDITRace (stickers stay stickers).
@@ -50,3 +52,5 @@ To learn the code from scratch, open [`explanation/learn.html`](explanation/lear
 with a prompt for Claude per step.
 
 Built with Electron, electron-vite, React, Tailwind CSS, three.js and React Three Fiber, in plain JavaScript.
+The flags and fonts in the sticker library are free assets; their licences are in
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

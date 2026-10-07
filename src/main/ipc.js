@@ -15,6 +15,7 @@ import { Kn5Error } from './kn5/Kn5Error.js'
 import { loadSettings, saveSettings } from './settings.js'
 import { listSkins, loadSkinTextures, saveSkin } from './skins.js'
 import { pickStickerImage } from './stickerImages.js'
+import { addMyStickers, listMyStickers, openMyStickersFolder, readMySticker } from './stickerLibrary.js'
 
 /**
  * Register one handler and wrap it so thrown errors become
@@ -93,4 +94,9 @@ export function registerIpcHandlers() {
   )
 
   handle(IPC.pickImage, async (event) => pickStickerImage(event.sender))
+
+  handle(IPC.listMyStickers, async () => listMyStickers())
+  handle(IPC.readMySticker, async (_event, { name }) => readMySticker(name))
+  handle(IPC.openMyStickers, async () => openMyStickersFolder())
+  handle(IPC.addMyStickers, async (event) => addMyStickers(event.sender))
 }

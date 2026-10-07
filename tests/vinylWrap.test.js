@@ -103,7 +103,7 @@ describe('pieceSeeds (separate pieces under one sticker)', () => {
     const start = { nodes: [left.at(3, 1), left.at(4, 1), left.at(4, 2)].map((x) => surface.vertexNode[0][x]), point: v(0.35, 0.15, 0), normal: v(0, 0, 1), right: v(1, 0, 0), up: v(0, 1, 0) }
     // A box 60 cm wide around the centre, reaching 5 cm into and out of the surface.
     const toBox = new THREE.Matrix4().makeBasis(v(0.6, 0, 0), v(0, 0.6, 0), v(0, 0, 0.1)).setPosition(0.35, 0.15, 0).invert()
-    start.seeds = pieceSeeds(surface, start, toBox, 1)
+    start.seeds = pieceSeeds(surface, start, toBox, 1).seeds
     expect(start.seeds).toHaveLength(1)
     const coords = unfoldAround(surface, start, 1)
     const far = surface.vertexNode[1][right.at(2, 1)] // at x = 0.65, y = 0.1
@@ -118,6 +118,19 @@ describe('pieceSeeds (separate pieces under one sticker)', () => {
     const surface = buildSurface([front.mesh, behind.mesh, farAway.mesh], identity)
     const start = { nodes: [front.at(0, 0), front.at(1, 0), front.at(1, 1)].map((x) => surface.vertexNode[0][x]), point: v(0.1, 0.1, 0), normal: v(0, 0, 1), right: v(1, 0, 0), up: v(0, 1, 0) }
     const toBox = new THREE.Matrix4().makeBasis(v(0.6, 0, 0), v(0, 0.6, 0), v(0, 0, 0.1)).setPosition(0.1, 0.1, 0).invert()
-    expect(pieceSeeds(surface, start, toBox, 1)).toEqual([])
+    expect(pieceSeeds(surface, start, toBox, 1).seeds).toEqual([])
+  })
+
+  it('blocks a piece that sticks out in front of the surface, like a mirror on a door', () => {
+    const door = gridMesh(4, 4, (i, j) => [i * 0.1, j * 0.1, 0], () => [0, 0, 1])
+    // A "mirror": starts 1 cm off the door and rises 10 cm in front of it, right under the sticker.
+    const mirror = gridMesh(2, 2, (i, j) => [0.15 + i * 0.05, 0.15 + j * 0.05, 0.01 + i * 0.045], () => [0, 0, 1])
+    const surface = buildSurface([door.mesh, mirror.mesh], identity)
+    const start = { nodes: [door.at(1, 1), door.at(2, 1), door.at(2, 2)].map((x) => surface.vertexNode[0][x]), point: v(0.15, 0.15, 0), normal: v(0, 0, 1), right: v(1, 0, 0), up: v(0, 1, 0) }
+    // Box like a sticker's: 3 cm out of the surface, 7 cm into it (depth 10 cm, centred 2 cm inside).
+    const toBox = new THREE.Matrix4().makeBasis(v(0.4, 0, 0), v(0, 0.4, 0), v(0, 0, 0.1)).setPosition(0.15, 0.15, -0.02).invert()
+    const { seeds, blocked } = pieceSeeds(surface, start, toBox, 1)
+    expect(seeds).toEqual([])
+    expect([...blocked]).toEqual([surface.pieces[surface.vertexNode[1][0]]])
   })
 })

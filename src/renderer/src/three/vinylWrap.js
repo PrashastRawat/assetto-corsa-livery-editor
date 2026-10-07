@@ -312,40 +312,54 @@ export function unfoldAround(surface, start, radius) {
 
 /**
  * Cars are often built from separate pieces that don't share corners (a
- * sidepod top and bottom, a door and its frame). The walk can't cross from
- * one to the next, so every other piece the sticker covers gets its own
+ * sidepod top and bottom, a door and the front wing). The walk can't cross
+ * from one to the next, so every other piece the sticker covers gets its own
  * starting point: its corner closest to the sticker's centre, among the
  * corners inside the sticker's box (`toBox`, decalInverseMatrix) that face
  * roughly the same way. It starts where the projected sticker would be
  * there, so neighbouring pieces line up across the gap, and from there the
  * piece is unrolled like the rest.
+ *
+ * Pieces that STICK OUT of the surface under the sticker (part of them more
+ * than the box's 3 cm in front of it, like a side mirror on a door) are
+ * "blocked" instead: real vinyl on the door doesn't go onto the mirror, so
+ * they get no sticker at all, not even the projected fallback.
  * @param {ReturnType<typeof buildSurface>} surface
  * @param {object} start       as for unfoldAround
  * @param {THREE.Matrix4} toBox car space -> the sticker's box (inside = all within ±0.5)
  * @param {number} radius
- * @returns {{node: number, x: number, y: number}[]}
+ * @returns {{ seeds: {node: number, x: number, y: number}[], blocked: Set<number> }}
+ *   blocked: the piece numbers to keep clean
  */
 export function pieceSeeds(surface, start, toBox, radius) {
   const { positions: P, normals: N, pieces } = surface
   const own = new Set(start.nodes.map((node) => pieces[node]))
   const best = new Map() // piece -> { node, distance }
+  const blocked = new Set()
   const p = new THREE.Vector3()
   const inBox = new THREE.Vector3()
   for (let i = 0; i < pieces.length; i++) {
-    if (own.has(pieces[i])) continue
+    const piece = pieces[i]
+    if (own.has(piece)) continue
     p.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])
     const d = p.distanceTo(start.point)
-    if (d > radius || d >= (best.get(pieces[i])?.distance ?? Infinity)) continue
+    if (d > radius) continue
+    inBox.copy(p).applyMatrix4(toBox)
+    const underSticker = Math.abs(inBox.x) <= 0.6 && Math.abs(inBox.y) <= 0.6
+    if (underSticker && inBox.z > 0.5) blocked.add(piece) // rises out in front of the surface
+    if (d >= (best.get(piece)?.distance ?? Infinity)) continue
     const facing = N[i * 3] * start.normal.x + N[i * 3 + 1] * start.normal.y + N[i * 3 + 2] * start.normal.z
     if (facing < 0.5) continue // faces away: the inside or the other side
-    inBox.copy(p).applyMatrix4(toBox)
-    if (Math.abs(inBox.x) > 0.6 || Math.abs(inBox.y) > 0.6 || Math.abs(inBox.z) > 0.5) continue
-    best.set(pieces[i], { node: i, distance: d })
+    if (!underSticker || Math.abs(inBox.z) > 0.5) continue
+    best.set(piece, { node: i, distance: d })
   }
-  return [...best.values()].map(({ node }) => {
-    p.set(P[node * 3], P[node * 3 + 1], P[node * 3 + 2]).sub(start.point)
-    return { node, x: p.dot(start.right), y: p.dot(start.up) } // where the projected sticker is
-  })
+  const seeds = [...best.entries()]
+    .filter(([piece]) => !blocked.has(piece))
+    .map(([, { node }]) => {
+      p.set(P[node * 3], P[node * 3 + 1], P[node * 3 + 2]).sub(start.point)
+      return { node, x: p.dot(start.right), y: p.dot(start.up) } // where the projected sticker is
+    })
+  return { seeds, blocked }
 }
 
 /**

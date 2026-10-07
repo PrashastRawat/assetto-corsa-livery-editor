@@ -22,6 +22,11 @@ export const IPC = {
   saveSkin: 'skins:save',
   /** Open a file dialog to choose a sticker picture; returns its bytes. */
   pickImage: 'images:pick',
+  /** "My stickers" folder: list it (with thumbnails), read one picture, open it in Explorer, add pictures. */
+  listMyStickers: 'library:list',
+  readMySticker: 'library:read',
+  openMyStickers: 'library:open',
+  addMyStickers: 'library:add',
 
   // --- main tells the UI, no answer expected (webContents.send -> ipcRenderer.on) ---
 
