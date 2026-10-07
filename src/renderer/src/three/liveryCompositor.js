@@ -549,10 +549,25 @@ export class LiveryCompositor {
     return { coords: unfoldAround(surface, start, radius), blocked }
   }
 
-  /** This texture group's triangles near the sticker: reached ones, and blocked ones. */
+  /**
+   * This texture group's triangles near the sticker: reached ones, and
+   * blocked ones. A triangle the walk only partly reached (at the edge of
+   * where it may go, e.g. where the surface turns away) is kept too: its
+   * missing corners continue flat from a reached corner, so the sticker's
+   * edge isn't a staircase of missing triangles.
+   */
   wrapScenes(group, decal, { coords, blocked }, radius) {
     const surface = this.wrapSurface
+    const P = surface.positions
     const center = new THREE.Vector3(decal.x, decal.y, decal.z)
+    const { r: right, u: up } = decalBasis({ ...decal, rotation: 0 }) // the flat axes (see unfold)
+    const step = new THREE.Vector3()
+    const flatOf = (node, nodes) => {
+      if (!Number.isNaN(coords[node * 2])) return [coords[node * 2], coords[node * 2 + 1]]
+      const from = nodes.find((n) => !Number.isNaN(coords[n * 2]))
+      step.set(P[node * 3] - P[from * 3], P[node * 3 + 1] - P[from * 3 + 1], P[node * 3 + 2] - P[from * 3 + 2])
+      return [coords[from * 2] + step.dot(right), coords[from * 2 + 1] + step.dot(up)]
+    }
     const reached = { uvs: [], flat: [] }
     const keepClean = { uvs: [], flat: [] }
     const corner = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()]
@@ -567,14 +582,14 @@ export class LiveryCompositor {
         const vs = [0, 1, 2].map((k) => (index ? index.getX(t + k) : t + k))
         const nodes = vs.map((v) => nodeOf[v])
         let target = null
-        if (nodes.every((node) => !Number.isNaN(coords[node * 2]))) target = reached
+        if (nodes.some((node) => !Number.isNaN(coords[node * 2]))) target = reached
         else if (blocked.has(surface.pieces[nodes[0]])) target = keepClean
         if (!target) continue
         vs.forEach((v, k) => corner[k].fromBufferAttribute(uv, v))
         const shift = mesh.userData.uvWraps ? tileShift(...corner) : null
         for (let k = 0; k < 3; k++) {
           target.uvs.push(corner[k].x - (shift?.x ?? 0), corner[k].y - (shift?.y ?? 0))
-          if (target === reached) target.flat.push(coords[nodes[k] * 2], coords[nodes[k] * 2 + 1])
+          if (target === reached) target.flat.push(...flatOf(nodes[k], nodes))
           else target.flat.push(0, 0)
         }
       }

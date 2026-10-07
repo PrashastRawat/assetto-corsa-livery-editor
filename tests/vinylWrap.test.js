@@ -134,3 +134,27 @@ describe('pieceSeeds (separate pieces under one sticker)', () => {
     expect([...blocked]).toEqual([surface.pieces[surface.vertexNode[1][0]]])
   })
 })
+
+describe('surfaces that fold back', () => {
+  it('stops where the surface turns to face away (an inner face), like vinyl at a panel edge', () => {
+    // A strip that runs flat, then folds around (180°) and runs back underneath itself, 1 cm lower.
+    const points = []
+    const normals = []
+    for (let i = 0; i <= 10; i++) {
+      if (i <= 5) {
+        points.push([i * 0.05, 0])
+        normals.push([0, 1])
+      } else {
+        points.push([(10 - i) * 0.05, -0.01])
+        normals.push([0, -1])
+      }
+    }
+    const { mesh, at } = gridMesh(10, 1, (i, j) => [points[i][0], points[i][1], j * 0.05], (i) => [normals[i][0], normals[i][1], 0])
+    const surface = buildSurface([mesh], identity)
+    const start = { nodes: [at(0, 0), at(1, 0), at(1, 1)].map((x) => surface.vertexNode[0][x]), point: v(0.02, 0, 0.02), normal: v(0, 1, 0), right: v(1, 0, 0), up: v(0, 0, -1) }
+    const coords = unfoldAround(surface, start, 2)
+    const node = (i) => surface.vertexNode[0][at(i, 0)]
+    expect(Number.isNaN(coords[node(4) * 2])).toBe(false) // the top side: reached
+    expect(Number.isNaN(coords[node(8) * 2])).toBe(true) // the underside, facing away: not reached
+  })
+})

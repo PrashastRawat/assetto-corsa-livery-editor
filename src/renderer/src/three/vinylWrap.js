@@ -268,26 +268,42 @@ export function unfoldAround(surface, start, radius) {
       coords[q * 2 + 1] = seed.y
       carry(start.right, start.up, nq, q)
     } else {
-      // Average of where every already-flat neighbour says this node goes.
+      // Where each already-flat neighbour says this node goes. The walk's own
+      // route (the parent) is trusted; other neighbours are averaged in only
+      // if they agree with it. Where the surface folds back or the walk meets
+      // itself around a hole (a wheel arch), two routes can disagree, and
+      // blending them would smear the picture.
+      const p = parent[q]
+      const estimate = (f) => {
+        e.set(P[q * 3] - P[f * 3], P[q * 3 + 1] - P[f * 3 + 1], P[q * 3 + 2] - P[f * 3 + 2])
+        const length = e.length()
+        const flat = flatten(e, normalOf(f, nf))
+        if (!flat) return null
+        return {
+          x: coords[f * 2] + flat.x * frames[f * 6] + flat.y * frames[f * 6 + 1] + flat.z * frames[f * 6 + 2],
+          y: coords[f * 2 + 1] + flat.x * frames[f * 6 + 3] + flat.y * frames[f * 6 + 4] + flat.z * frames[f * 6 + 5],
+          length
+        }
+      }
+      const fromParent = Number.isNaN(coords[p * 2]) ? null : estimate(p)
+      if (!fromParent) continue
       let x = 0
       let y = 0
       let weights = 0
       for (let k = offsets[q]; k < offsets[q + 1]; k++) {
         const f = neighbours[k]
         if (!done[f] || f === q || Number.isNaN(coords[f * 2])) continue
-        e.set(P[q * 3] - P[f * 3], P[q * 3 + 1] - P[f * 3 + 1], P[q * 3 + 2] - P[f * 3 + 2])
-        const length = e.length()
-        const flat = flatten(e, normalOf(f, nf))
-        if (!flat) continue
-        const w = 1 / (length + 1e-6)
-        x += (coords[f * 2] + flat.x * frames[f * 6] + flat.y * frames[f * 6 + 1] + flat.z * frames[f * 6 + 2]) * w
-        y += (coords[f * 2 + 1] + flat.x * frames[f * 6 + 3] + flat.y * frames[f * 6 + 4] + flat.z * frames[f * 6 + 5]) * w
+        const guess = f === p ? fromParent : estimate(f)
+        if (!guess) continue
+        const disagreement = Math.hypot(guess.x - fromParent.x, guess.y - fromParent.y)
+        if (disagreement > 0.25 * (guess.length + fromParent.length) + 0.002) continue
+        const w = 1 / (guess.length + 1e-6)
+        x += guess.x * w
+        y += guess.y * w
         weights += w
       }
-      if (weights === 0) continue
-      coords[q * 2] = x / weights
+      coords[q * 2] = x / weights // the parent always agrees with itself, so weights > 0
       coords[q * 2 + 1] = y / weights
-      const p = parent[q]
       carry(
         r.set(frames[p * 6], frames[p * 6 + 1], frames[p * 6 + 2]).clone(),
         u.set(frames[p * 6 + 3], frames[p * 6 + 4], frames[p * 6 + 5]).clone(),
@@ -299,6 +315,10 @@ export function unfoldAround(surface, start, radius) {
     for (let k = offsets[q]; k < offsets[q + 1]; k++) {
       const w = neighbours[k]
       if (done[w]) continue
+      // Vinyl bends round an edge, but never onto a surface facing away from
+      // the sticker (more than 90°): that's an inner face or the far side.
+      const facing = N[w * 3] * start.normal.x + N[w * 3 + 1] * start.normal.y + N[w * 3 + 2] * start.normal.z
+      if (facing < -0.05 && N[w * 3] * N[w * 3] + N[w * 3 + 1] * N[w * 3 + 1] + N[w * 3 + 2] * N[w * 3 + 2] > 0.5) continue
       const next = d + Math.hypot(P[w * 3] - P[q * 3], P[w * 3 + 1] - P[q * 3 + 1], P[w * 3 + 2] - P[q * 3 + 2])
       if (next < distance[w] && next <= radius) {
         distance[w] = next

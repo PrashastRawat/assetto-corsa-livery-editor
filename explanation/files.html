@@ -1428,7 +1428,7 @@
                 Both multiply the picture by the sticker's colour (<code>tint</code>, white = unchanged), which is how the white library shapes take any colour.
                 <ul>
                   <li><strong>Projected</strong> (<code>drawProjectedDecal</code>): <code>DECAL_FRAGMENT</code> turns the pixel's 3D point into the sticker's box (<a href="#f-src-renderer-src-three-decalMath-js">decalInverseMatrix</a>); outside the box, or on a surface turned away more than ~70°, it draws nothing.</li>
-                  <li><strong>Wrapped like vinyl</strong> (<code>drawWrappedDecal</code>): <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> unrolls the surface around the sticker, <code>wrapPiece()</code> collects the reached triangles with their flat coordinates (cached, so turning the sticker is instant), and <code>WRAP_FRAGMENT</code> looks up the picture there. Pixels the wrap covers are marked in a <code>cover</code> target, together with pieces that stick out (like a side mirror), which must stay clean; the projected version then fills in only what's left.</li>
+                  <li><strong>Wrapped like vinyl</strong> (<code>drawWrappedDecal</code>): <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> unrolls the surface around the sticker, <code>wrapPiece()</code> collects the reached triangles with their flat coordinates (cached, so turning the sticker is instant; a triangle only partly reached at the edge continues flat from its reached corner, so the edge is smooth), and <code>WRAP_FRAGMENT</code> looks up the picture there. Pixels the wrap covers are marked in a <code>cover</code> target, together with pieces that stick out (like a side mirror), which must stay clean; the projected version then fills in only what's left.</li>
                 </ul>
                 For an "Only on this panel" sticker, <code>surfaceAt()</code> finds the panel under its centre with a short ray, and every other panel is skipped (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>).</li>
               <li><strong>dilate</strong>: grows the painted area 4 pixels outwards. Far away, the game uses smaller copies of the texture (mip levels) that blend neighbouring pixels, and without this margin a thin line of the old colour would show along the seams.</li>
@@ -1532,7 +1532,7 @@
             <h4>How (a "discrete exponential map")</h4>
             <ul>
               <li><code>buildSurface(meshes, toCar)</code>, once per car: corners at the same spot are merged into <strong>nodes</strong>, each linked to the nodes it shares a triangle edge with. The neighbour lists are packed into two flat arrays (<code>offsets</code> and <code>neighbours</code>), which is fast and small. It also numbers the separate <strong>pieces</strong> (nodes you can't walk between).</li>
-              <li><code>unfoldAround(surface, start, radius)</code>: starts at the triangle under the sticker's centre and walks outwards in <strong>Dijkstra's</strong> order: always continue at the nearest node not visited yet, kept in a small <code>MinHeap</code>. Each new node is laid flat next to its already-flat neighbours: the edge between them keeps its length and its direction on the surface. A pair of directions (right, up) is carried along from node to node so "right" doesn't twist. The method comes from a 2006 research paper on stickers ("decals") for 3D models (Schmidt et al.).</li>
+              <li><code>unfoldAround(surface, start, radius)</code>: starts at the triangle under the sticker's centre and walks outwards in <strong>Dijkstra's</strong> order: always continue at the nearest node not visited yet, kept in a small <code>MinHeap</code>. Each new node is laid flat next to its already-flat neighbours: the edge between them keeps its length and its direction on the surface. A pair of directions (right, up) is carried along from node to node so "right" doesn't twist. Two safety rules: the walk never goes onto a surface facing away from the sticker (more than 90°, an inner face), and a neighbour's opinion only counts if it agrees with the route the walk came from. The method comes from a 2006 research paper on stickers ("decals") for 3D models (Schmidt et al.).</li>
               <li><code>pieceSeeds()</code>: many cars are built from separate pieces that don't share corners (on the 2012 Red Bull, the sidepod top and bottom). The walk can't cross between them, so each other piece under the sticker gets its own starting point, placed where the projected sticker would be there. Neighbouring pieces then line up across the gap.</li>
               <li>Pieces that <strong>stick out</strong> in front of the surface under the sticker (like a side mirror on a door) are "blocked": no sticker on them at all. On the Abarth the mirror caps belong to the paint itself, and both mirrors share one spot on the livery image, so a sticker on the left door used to show on <em>both</em> mirrors.</li>
               <li><code>wrapRadius()</code>: how far to walk. A bit further than the picture reaches, so the projected fallback (for anything still not reached) never draws the sticker a second time on the same surface.</li>
@@ -1542,6 +1542,12 @@
               The first version reached almost nothing: distances were stored in a <code>Float32Array</code> but compared with the
               exact 64-bit numbers on the heap, so after rounding a node looked "already reached by a shorter path" and was skipped.
               A <code>Float64Array</code> fixed it. A test caught it before it ever reached the app.
+            </p>
+            <p>
+              A big sticker over the Abarth's front wing came out garbled ("EDIT" smeared over the scorpion logo). The walk
+              reached the same corners by two routes (around the wheel arch, or round a panel edge that folds inward and back),
+              and averaging their contradictory answers smeared the picture. Trusting the walk's own route, and refusing to walk
+              onto inner faces, fixed it.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-tests-vinylWrap-test-js">vinylWrap.test.js</a></p>
             <p class="try"><strong>Try it:</strong> put a big sticker on a curved part with "Wrap like vinyl", then switch to "Project onto body" and compare: the projected one stretches where the surface curves away.</p>
@@ -1705,6 +1711,7 @@
               <li>A flat sheet comes out exactly flat.</li>
               <li>A half-cylinder (like the side of an engine cover): a point 60° around the curve lands at its true distance along the surface, within 2%. A projection would put it 17% too short, which is the stretching you'd see.</li>
               <li>The walk stops at a gap between separate pieces and at its radius; pieces meeting at the same corners count as one.</li>
+              <li>A surface that folds back underneath itself: the walk stops at the fold.</li>
               <li><code>pieceSeeds</code>: a separate piece under the sticker continues it across the gap; pieces facing away, or outside the sticker, are left out; a "mirror" sticking out in front of the surface is blocked.</li>
             </ul>
             <p><code>gridMesh()</code> builds the test shapes from a formula: a grid of corners with two triangles per square.</p>
