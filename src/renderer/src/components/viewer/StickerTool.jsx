@@ -208,6 +208,7 @@ export default function StickerTool({ built, decals, bodyIds, selectedId, placin
   // drawn on top of everything so it's visible even behind the car.
   const outline = useMemo(() => {
     const group = new THREE.Group()
+    group.userData.editorOnly = true // not in photos (three/photo.js)
     const opacities = [1, 0.35]
     for (const opacity of opacities) {
       const material = new THREE.LineBasicMaterial({ color: 0xff4d6a, depthTest: false, transparent: true, opacity })

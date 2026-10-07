@@ -2,6 +2,7 @@
 //   1. the 3D view's compositor hands over the painted textures (and the
 //      clean originals, for re-editing later)            -> exportSkin
 //   2. a livery.png icon in the body colour              -> makeLiveryIcon
+//      and a preview.jpg photo for the game's menu        -> viewRef.capture
 //   3. the editable layers                               -> buildProject
 //   4. main writes the skin folder                       -> window.editrace.saveSkin
 //
@@ -13,7 +14,7 @@ import { version as appVersion } from '../../../../package.json'
 import { buildProject } from '../skinProject.js'
 import { makeLiveryIcon } from '../three/textureImage.js'
 
-export function useSkinSaving({ car, loaded, skin, editor, liveryRef }) {
+export function useSkinSaving({ car, loaded, skin, editor, liveryRef, viewRef }) {
   const [saving, setSaving] = useState(false)
 
   /** @returns {Promise<{skinId: string, path: string, warnings: string[]}>} throws on failure */
@@ -32,6 +33,10 @@ export function useSkinSaving({ car, loaded, skin, editor, liveryRef }) {
           edit
         })
         const icon = edit.paint.enabled ? await makeLiveryIcon(edit.paint.color) : null
+        // The picture the game shows in its skin list: the car from the front ¾, like Kunos' previews.
+        const preview = viewRef?.current
+          ? await viewRef.current.capture({ width: 1022, height: 575, type: 'image/jpeg', angle: 'front34' })
+          : null
         // The skin this livery started from (kept across updates).
         const baseSkinId = mode === 'update' ? (skin.skinData?.project?.data?.baseSkinId ?? null) : (current?.id ?? null)
         const project = buildProject({
@@ -51,6 +56,7 @@ export function useSkinSaving({ car, loaded, skin, editor, liveryRef }) {
           baseSkinId: current?.id ?? null, // 'new': copy its other files (driver suit, plates...)
           textures: files,
           icon,
+          preview,
           project
         })
         if (!res.ok) throw new Error(res.error.message)
@@ -59,7 +65,7 @@ export function useSkinSaving({ car, loaded, skin, editor, liveryRef }) {
         setSaving(false)
       }
     },
-    [car, loaded, skin, editor, liveryRef]
+    [car, loaded, skin, editor, liveryRef, viewRef]
   )
 
   return { saving, save }

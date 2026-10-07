@@ -1,9 +1,9 @@
-// Floating toolbar over the 3D view: undo, redo, save, save as new.
+// Floating toolbar over the 3D view: undo, redo, photo mode, save, save as new.
 //
 // "Save" updates the current skin when EDITRace made it; otherwise it works
 // like "Save as new skin…" (existing Kunos/mod skins are never overwritten).
 
-export default function EditorToolbar({ editor, canUpdate, saving, onSave, onSaveAs }) {
+export default function EditorToolbar({ editor, canUpdate, saving, onSave, onSaveAs, onPhoto }) {
   const button = 'rounded px-2.5 py-1 text-sm disabled:opacity-35'
   return (
     <div className="pointer-events-auto flex items-center gap-1 rounded-md bg-zinc-950/80 p-1 backdrop-blur" data-testid="editor-toolbar">
@@ -12,6 +12,9 @@ export default function EditorToolbar({ editor, canUpdate, saving, onSave, onSav
       </button>
       <button onClick={editor.redo} disabled={!editor.canRedo || saving} className={`${button} hover:bg-zinc-800`} title="Redo (Ctrl+Y)">
         ↷ Redo
+      </button>
+      <button onClick={onPhoto} className={`${button} hover:bg-zinc-800`} title="Camera angles, backgrounds and a 4K photo" data-testid="photo-mode">
+        📷 Photo
       </button>
       <span className="mx-1 h-5 w-px bg-zinc-700" />
       {editor.dirty && !saving && (

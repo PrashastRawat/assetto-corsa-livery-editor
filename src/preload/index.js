@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('editrace', {
   readMySticker: (name) => ipcRenderer.invoke(IPC.readMySticker, { name }),
   openMyStickersFolder: () => ipcRenderer.invoke(IPC.openMyStickers),
   addMyStickers: () => ipcRenderer.invoke(IPC.addMyStickers),
+  /** Save dialog for a photo (PNG bytes); resolves to the path, or null if cancelled. */
+  savePhoto: (name, bytes) => ipcRenderer.invoke(IPC.savePhoto, { name, bytes }),
 
   /**
    * Call `callback({ carId, kn5File, loadedBytes, totalBytes })` while a

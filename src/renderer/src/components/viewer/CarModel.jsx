@@ -9,22 +9,27 @@
 //   4. sticker pictures   -> turn them into GPU textures
 //   5. edit changed       -> the livery compositor repaints colour, finish
 //                            and stickers into the textures
-// It also hands App a small "livery" object (exportSkin) for saving.
+// It also hands App a small "livery" object (exportSkin) for saving, and a
+// "view" object (camera angles and photos, three/photo.js).
 
 import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildCarObject } from '../../three/buildCarObject.js'
 import { detectGpuTextureSupport } from '../../three/kn5Textures.js'
 import { LiveryCompositor } from '../../three/liveryCompositor.js'
+import { anglePosition, capturePhoto } from '../../three/photo.js'
 import { applySkinTextures, createSkinTextureSet } from '../../three/skinTextures.js'
 import { createStickerTexture } from '../../three/stickerTexture.js'
 import StickerTool from './StickerTool.jsx'
 
-export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, onBuilt, onBuildError, onSkinApplied }) {
+export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, viewRef, onBuilt, onBuildError, onSkinApplied }) {
   const gl = useThree((state) => state.gl)
   const camera = useThree((state) => state.camera)
   const controls = useThree((state) => state.controls)
   const invalidate = useThree((state) => state.invalidate)
+  const scene = useThree((state) => state.scene)
+  const viewSize = useThree((state) => state.size)
+  const dpr = useThree((state) => state.viewport.dpr)
   const [built, setBuilt] = useState(null)
   const [shown, setShown] = useState(false)
   const [skinVersion, setSkinVersion] = useState(0)
@@ -171,6 +176,24 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
         ? { exportSkin: (args) => compositor.exportSkin({ ...args, gpu: detectGpuTextureSupport(gl) }) }
         : null
   }, [built, shown, compositor, gl, liveryRef])
+
+  // Hand App the camera angles and photos (PhotoPanel.jsx, and preview.jpg when saving).
+  useEffect(() => {
+    if (!viewRef) return
+    viewRef.current =
+      built && shown
+        ? {
+            setAngle: (name) => {
+              const { position, target } = anglePosition(name, built.size, camera.fov)
+              camera.position.copy(position)
+              controls?.target.copy(target)
+              controls?.update()
+              invalidate()
+            },
+            capture: (options) => capturePhoto({ gl, scene, camera, viewSize, dpr, carSize: built.size, ...options })
+          }
+        : null
+  }, [built, shown, camera, controls, gl, scene, viewSize, dpr, invalidate, viewRef])
 
   if (!built || !shown) return null
   return (

@@ -17,6 +17,7 @@ import EditorSidebar from './components/EditorSidebar.jsx'
 import EditorToolbar from './components/EditorToolbar.jsx'
 import LoadProgress from './components/LoadProgress.jsx'
 import Notice from './components/Notice.jsx'
+import PhotoPanel from './components/PhotoPanel.jsx'
 import SaveSkinDialog from './components/SaveSkinDialog.jsx'
 import TopBar from './components/TopBar.jsx'
 import WelcomeScreen from './components/WelcomeScreen.jsx'
@@ -49,11 +50,15 @@ export default function App() {
   const skin = useSkins(selectedCarId)
   const editor = useLiveryEditor()
   const liveryRef = useRef(null) // filled by the 3D view: { exportSkin }
+  const viewRef = useRef(null) // filled by the 3D view: { setAngle, capture } (photos)
+  const [photoMode, setPhotoMode] = useState(false)
+  const [photoSaving, setPhotoSaving] = useState(false)
+  const [background, setBackground] = useState('#16181d')
 
   const loaded = car.loaded ?? null
   const selectedCar = cars.find((c) => c.id === selectedCarId) || null
   const materials = useMemo(() => (loaded ? describeMaterials(loaded.model) : []), [loaded])
-  const saving = useSkinSaving({ car: selectedCar, loaded, skin, editor, liveryRef })
+  const saving = useSkinSaving({ car: selectedCar, loaded, skin, editor, liveryRef, viewRef })
 
   // --- folder and car list --------------------------------------------------
 
@@ -195,6 +200,23 @@ export default function App() {
     [saving, afterSave]
   )
 
+  /** "Save photo (4K)": a 3840 x 2160 picture of the current view. */
+  const savePhoto = useCallback(async () => {
+    if (!viewRef.current) return
+    setPhotoSaving(true)
+    try {
+      const bytes = await viewRef.current.capture({ width: 3840, height: 2160, type: 'image/png' })
+      const stamp = new Date().toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '-')
+      const res = await window.editrace.savePhoto(`${selectedCar?.name ?? 'Car'} ${stamp}.png`, bytes)
+      if (!res.ok) throw new Error(res.error.message)
+      if (res.data) setMessage({ kind: 'info', title: 'Photo saved', text: `Saved to ${res.data}.` })
+    } catch (err) {
+      setMessage({ kind: 'error', title: 'Couldn’t save the photo', text: err.message })
+    } finally {
+      setPhotoSaving(false)
+    }
+  }, [selectedCar])
+
   const openSaveAs = () => {
     setSaveAsError(null)
     setSaveAsOpen(true)
@@ -247,6 +269,8 @@ export default function App() {
                 skinPending={skin.pending}
                 editor={editor}
                 liveryRef={liveryRef}
+                viewRef={viewRef}
+                background={background}
                 onBuilt={car.markBuilt}
                 onBuildError={car.markBuildFailed}
                 onSkinApplied={({ skinId, problems }) => {
@@ -283,6 +307,7 @@ export default function App() {
                     saving={saving.saving}
                     onSave={saveUpdate}
                     onSaveAs={openSaveAs}
+                    onPhoto={() => setPhotoMode((on) => !on)}
                   />
                 )}
               </div>
@@ -307,6 +332,19 @@ export default function App() {
                   <span className="animate-pulse rounded-full bg-zinc-950/80 px-4 py-1.5 text-sm text-zinc-200" data-testid="skin-loading-banner">
                     Loading skin…
                   </span>
+                </div>
+              )}
+
+              {carShown && photoMode && (
+                <div className="pointer-events-none absolute inset-x-4 top-16 z-10 flex justify-end">
+                  <PhotoPanel
+                    background={background}
+                    onBackground={setBackground}
+                    onAngle={(name) => viewRef.current?.setAngle(name)}
+                    onSave={savePhoto}
+                    saving={photoSaving}
+                    onClose={() => setPhotoMode(false)}
+                  />
                 </div>
               )}
 

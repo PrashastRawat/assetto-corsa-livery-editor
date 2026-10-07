@@ -186,7 +186,7 @@ export function skinFolderName(displayName) {
     .slice(0, 40)
 }
 
-function validateSkin({ textures, project, icon }) {
+function validateSkin({ textures, project, icon, preview }) {
   for (const texture of textures) {
     assertPlainName(texture.name, 'texture name')
     if (!isCarTexture(texture.name) || !ArrayBuffer.isView(texture.bytes)) {
@@ -194,6 +194,7 @@ function validateSkin({ textures, project, icon }) {
     }
   }
   if (icon != null && !ArrayBuffer.isView(icon)) throw new AppError('BAD_REQUEST', 'Invalid icon')
+  if (preview != null && !ArrayBuffer.isView(preview)) throw new AppError('BAD_REQUEST', 'Invalid preview')
   for (const file of project?.files ?? []) {
     assertProjectPath(file.path)
     if (!ArrayBuffer.isView(file.bytes)) throw new AppError('BAD_REQUEST', 'Invalid project file')
@@ -204,7 +205,7 @@ function validateSkin({ textures, project, icon }) {
  * Fill `target` (an empty folder): copy the files of `sourceDir` that we
  * don't replace, then write the new textures, icon, ui_skin.json and project.
  */
-async function writeSkinFolder(target, sourceDir, { name, textures, icon, project }) {
+async function writeSkinFolder(target, sourceDir, { name, textures, icon, preview, project }) {
   const replaced = new Set(textures.map((t) => t.name.toLowerCase()))
   let baseUi = {}
   if (sourceDir) {
@@ -223,6 +224,7 @@ async function writeSkinFolder(target, sourceDir, { name, textures, icon, projec
 
   for (const texture of textures) await writeFile(join(target, texture.name), texture.bytes)
   if (icon) await writeFile(join(target, 'livery.png'), icon)
+  if (preview) await writeFile(join(target, 'preview.jpg'), preview) // the game menu's picture of the skin
 
   const uiSkin = {
     skinname: name,
@@ -255,16 +257,17 @@ async function writeSkinFolder(target, sourceDir, { name, textures, icon, projec
  * @param {string} [skin.skinId]           'update': the skin to update
  * @param {{name: string, bytes: Uint8Array}[]} skin.textures  new/changed textures
  * @param {Uint8Array|null} [skin.icon]    new livery.png
+ * @param {Uint8Array|null} [skin.preview] new preview.jpg (a photo of the car)
  * @param {{json: string, files: {path: string, bytes: Uint8Array}[]}|null} [skin.project]
  * @returns {Promise<{skinId: string, path: string}>}
  */
 export async function saveSkin(acRoot, carId, skin) {
-  const { mode = 'new', name, baseSkinId = null, skinId, textures, icon = null, project = null } = skin
+  const { mode = 'new', name, baseSkinId = null, skinId, textures, icon = null, preview = null, project = null } = skin
   const displayName = typeof name === 'string' ? name.trim() : ''
   if (!displayName) throw new AppError('BAD_REQUEST', 'Give the skin a name.')
-  validateSkin({ textures, project, icon })
+  validateSkin({ textures, project, icon, preview })
   const dir = skinsFolder(acRoot, carId)
-  const content = { name: displayName, textures, icon, project }
+  const content = { name: displayName, textures, icon, preview, project }
 
   if (mode === 'update') return updateSkin(dir, skinId, content)
 

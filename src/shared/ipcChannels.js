@@ -27,6 +27,8 @@ export const IPC = {
   readMySticker: 'library:read',
   openMyStickers: 'library:open',
   addMyStickers: 'library:add',
+  /** A Save dialog for a photo of the car; returns where it was saved. */
+  savePhoto: 'photo:save',
 
   // --- main tells the UI, no answer expected (webContents.send -> ipcRenderer.on) ---
 

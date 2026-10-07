@@ -13,8 +13,9 @@ Version 0.3 can:
   click to place, drag to move, Shift + wheel to resize, Alt + wheel to rotate, recolour, optionally
   **mirrored** to the other side of the car; stickers **wrap like vinyl** around curves,
 - undo and redo everything (Ctrl+Z / Ctrl+Y),
+- **photo mode**: camera angles, backgrounds and 4K photos of your livery,
 - **save** with one click: your livery becomes a skin the game lists in its skin picker, and stays editable
-  in EDITRace (stickers stay stickers).
+  in EDITRace (stickers stay stickers), with a `preview.jpg` photo for the game's skin list.
 
 Encrypted or protected model files are never opened or worked around: EDITRace shows a clear message instead.
 Skins that EDITRace didn't make are never changed; editing one saves a new skin next to it.

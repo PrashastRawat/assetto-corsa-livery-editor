@@ -82,6 +82,12 @@ describe('saveSkin', () => {
     expect(await readFile(join(skinsDir(), '00_red', 'Skin_00.dds'), 'utf8')).toBe('DDS original')
   })
 
+  it('writes a new preview.jpg (the game menu picture) when one is given', async () => {
+    const preview = new TextEncoder().encode('JPEG photo')
+    await saveSkin(acRoot, 'test_car', { name: 'With photo', baseSkinId: '00_red', textures: [], icon: null, preview })
+    expect(await readFile(join(skinsDir(), 'with_photo', 'preview.jpg'))).toEqual(Buffer.from(preview))
+  })
+
   it('never overwrites an existing skin folder', async () => {
     await expect(
       saveSkin(acRoot, 'test_car', { name: '00 red', baseSkinId: null, textures: [newTexture], icon: null })

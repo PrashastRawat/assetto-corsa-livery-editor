@@ -42,6 +42,7 @@
           <a class="file-link" href="#f-src-main-safeName-js">safeName.js</a>
           <a class="file-link" href="#f-src-main-stickerImages-js">stickerImages.js</a>
           <a class="file-link" href="#f-src-main-stickerLibrary-js">stickerLibrary.js</a>
+          <a class="file-link" href="#f-src-main-photos-js">photos.js</a>
 
           <h4>src/main/kn5</h4>
           <a class="file-link" href="#f-src-main-kn5-parseKn5-js">parseKn5.js</a>
@@ -75,6 +76,7 @@
           <a class="file-link" href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a>
           <a class="file-link" href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a>
           <a class="file-link" href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a>
+          <a class="file-link" href="#f-src-renderer-src-components-PhotoPanel-jsx">PhotoPanel.jsx</a>
           <a class="file-link" href="#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a>
           <a class="file-link" href="#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo.jsx</a>
           <a class="file-link" href="#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a>
@@ -111,6 +113,7 @@
           <a class="file-link" href="#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-finishes-js">finishes.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-textureImage-js">textureImage.js</a>
+          <a class="file-link" href="#f-src-renderer-src-three-photo-js">photo.js</a>
           <a class="file-link" href="#f-src-renderer-src-three-ddsWriter-js">ddsWriter.js</a>
 
           <h4>tests</h4>
@@ -338,7 +341,7 @@
             <ul>
               <li><code>handle(channel, fn)</code>: a small wrapper around <code>ipcMain.handle</code>. It runs <code>fn</code> and always answers with <code>{ ok: true, data }</code> or <code>{ ok: false, error: { code, message, details } }</code>, so a thrown error never crashes anything and the UI always gets the same shape. Unexpected errors (bugs) are also logged; expected ones (<code>AppError</code>, <code>Kn5Error</code>) aren't.</li>
               <li><code>requireAcFolder()</code>: reads the saved folder or throws <code>NO_AC_FOLDER</code>.</li>
-              <li><code>registerIpcHandlers()</code> sets up the twelve requests:
+              <li><code>registerIpcHandlers()</code> sets up the thirteen requests:
                 <ul>
                   <li><code>settings:get</code> → <code>{ acFolder }</code></li>
                   <li><code>acFolder:pick</code> → opens the folder dialog, checks it with <a href="#f-src-main-acFolder-js">resolveAcRoot</a>, saves it. Returns <code>null</code> if you cancel.</li>
@@ -347,6 +350,7 @@
                   <li><code>skins:list</code>, <code>skins:load</code>, <code>skins:save</code> (v0.2) → <a href="#f-src-main-skins-js">listSkins()</a>, <a href="#f-src-main-skins-js">loadSkinTextures()</a>, <a href="#f-src-main-skins-js">saveSkin()</a>.</li>
                   <li><code>images:pick</code> (v0.3) → <a href="#f-src-main-stickerImages-js">pickStickerImage()</a>: the sticker file dialog.</li>
                   <li><code>library:list</code>, <code>library:read</code>, <code>library:open</code>, <code>library:add</code> → the "My stickers" folder (<a href="#f-src-main-stickerLibrary-js">stickerLibrary.js</a>).</li>
+                  <li><code>photo:save</code> → <a href="#f-src-main-photos-js">savePhoto()</a>: the Save dialog for a photo.</li>
                 </ul>
               </li>
             </ul>
@@ -459,7 +463,7 @@
               <li><code>loadSkinTextures(acRoot, carId, skinId)</code>: the bytes of every car texture in one skin (menu pictures left out), plus <code>project</code>: the parsed <code>project.json</code> with its base textures and pictures (a text sticker's picture keeps its settings, for <em>Edit text…</em>), or <code>null</code>.</li>
               <li><code>assertProjectPath()</code>: project files may only be called <code>base/&lt;name&gt;</code> or <code>images/&lt;name&gt;</code>. A regular expression checks the shape and <a href="#f-src-main-safeName-js">assertPlainName</a> the name, so neither a project file nor a request from the UI can point outside the project folder.</li>
               <li><code>skinFolderName("My Blue Skin!")</code> → <code>"my_blue_skin"</code>: accents removed, only letters, digits and <code>_</code>.</li>
-              <li><code>writeSkinFolder(target, sourceDir, content)</code>: fills an empty folder. It copies the source skin's files except the ones being replaced, its <code>ui_skin.json</code>, its <code>preview.jpg</code> (which shows the old paint) and sub-folders, then writes the new textures, icon, a new <code>ui_skin.json</code> (keeping driver/number/team) and the project.</li>
+              <li><code>writeSkinFolder(target, sourceDir, content)</code>: fills an empty folder. It copies the source skin's files except the ones being replaced, its <code>ui_skin.json</code>, its <code>preview.jpg</code> (which shows the old paint) and sub-folders, then writes the new textures, icon, a new <code>preview.jpg</code> (a photo of your livery), a new <code>ui_skin.json</code> (keeping driver/number/team) and the project.</li>
             </ul>
             <h4>Two ways to save: <code>saveSkin(acRoot, carId, skin)</code></h4>
             <ol>
@@ -536,6 +540,18 @@
             </ul>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-main-stickerImages-js">stickerImages.js</a> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a></p>
             <p class="try"><strong>Try it:</strong> copy a picture into <code>Documents\EDITRace\Stickers</code> in Explorer, then click <em>Refresh</em> on the My stickers tab.</p>
+          </article>
+
+          <article class="file" id="f-src-main-photos-js" data-path="src/main/photos.js">
+            <header><h3>src/main/photos.js</h3><span class="badge main">main</span></header>
+            <p class="summary">"Save photo": a Save dialog for a photo of the car, suggesting your Pictures folder.</p>
+            <p>
+              The photo is made in the window (<a href="#f-src-renderer-src-three-photo-js">three/photo.js</a>) and arrives here as
+              PNG bytes. <code>savePhoto()</code> only accepts a suggested file <em>name</em> (never a path), removes characters
+              Windows forbids, opens <code>dialog.showSaveDialog</code> in <code>app.getPath('pictures')</code> and writes the file
+              where you chose.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a></p>
           </article>
         </section>
 
@@ -638,7 +654,7 @@
               <code>window</code>. Each function forwards one IPC message:
             </p>
             <ul>
-              <li><code>getSettings()</code>, <code>pickAcFolder()</code>, <code>listCars()</code>, <code>loadCarModel(carId, kn5File)</code>, since v0.2 <code>listSkins(carId)</code>, <code>loadSkin(carId, skinId)</code>, <code>saveSkin(carId, skin)</code>, since v0.3 <code>pickImage()</code>, and for "My stickers" <code>listMyStickers()</code>, <code>readMySticker(name)</code>, <code>openMyStickersFolder()</code>, <code>addMyStickers()</code>: each uses <code>ipcRenderer.invoke</code> and returns a Promise of <code>{ ok, data | error }</code>.</li>
+              <li><code>getSettings()</code>, <code>pickAcFolder()</code>, <code>listCars()</code>, <code>loadCarModel(carId, kn5File)</code>, since v0.2 <code>listSkins(carId)</code>, <code>loadSkin(carId, skinId)</code>, <code>saveSkin(carId, skin)</code>, since v0.3 <code>pickImage()</code>, and for "My stickers" <code>listMyStickers()</code>, <code>readMySticker(name)</code>, <code>openMyStickersFolder()</code>, <code>addMyStickers()</code>, and <code>savePhoto(name, bytes)</code>: each uses <code>ipcRenderer.invoke</code> and returns a Promise of <code>{ ok, data | error }</code>.</li>
               <li><code>onLoadProgress(callback)</code> listens for <code>car:loadProgress</code> messages and returns a function that stops listening. React effects call it on cleanup.</li>
             </ul>
             <h4>Why not expose ipcRenderer itself?</h4>
@@ -879,6 +895,7 @@
             <header><h3>components/EditorToolbar.jsx</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">The floating bar over the 3D view: Undo, Redo, "● Unsaved", Save (v0.3).</p>
             <ul>
+              <li><strong>📷 Photo</strong> switches photo mode on and off (<a href="#f-src-renderer-src-components-PhotoPanel-jsx">PhotoPanel</a>).</li>
               <li>Undo/Redo are greyed out when there's nothing to undo or redo (<code>canUndo</code>/<code>canRedo</code> from <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor</a>).</li>
               <li>The <strong>Save</strong> button changes with the skin: on a skin EDITRace made it says "Save" and rewrites that skin (disabled when nothing changed); on any other skin it says "Save as new skin…", because Kunos' and other people's skins are never overwritten.</li>
               <li>"Save as…" appears next to "Save" to make a copy of an EDITRace skin under a new name.</li>
@@ -970,6 +987,18 @@
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a> <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a> <a href="#f-src-renderer-src-stickers-flags-js">flags.js</a> <a href="#f-src-main-stickerLibrary-js">main/stickerLibrary.js</a></p>
           </article>
 
+          <article class="file" id="f-src-renderer-src-components-PhotoPanel-jsx" data-path="src/renderer/src/components/PhotoPanel.jsx">
+            <header><h3>components/PhotoPanel.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Photo mode: camera angles, backgrounds and "Save photo (4K)…".</p>
+            <p>
+              Opened with <em>📷 Photo</em> in the <a href="#f-src-renderer-src-components-EditorToolbar-jsx">toolbar</a>. Six angles
+              (front ¾, rear ¾, side, front, rear, top) from <a href="#f-src-renderer-src-three-photo-js">ANGLES</a>, five background
+              colours (<code>BACKGROUNDS</code>), and the save button. It only reports clicks; <a href="#f-src-renderer-src-App-jsx">App</a>
+              moves the camera and makes the photo.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-three-photo-js">photo.js</a></p>
+          </article>
+
           <article class="file" id="f-src-renderer-src-components-SaveSkinDialog-jsx" data-path="src/renderer/src/components/SaveSkinDialog.jsx">
             <header><h3>components/SaveSkinDialog.jsx</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">The "Save as new skin" window: just a name and a Save button.</p>
@@ -1034,6 +1063,7 @@
             <h4>Five effects, five jobs</h4>
             <ol>
               <li><strong>Build</strong> (when <code>model</code> changes): <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject()</a>. The cleanup function calls <code>dispose()</code> on the previous car to free GPU memory. Without it, every car you open would stay in video memory.</li>
+              <li>(Also: <code>viewRef</code> gets <code>{ setAngle, capture }</code> for photo mode and the skin preview, see <a href="#f-src-renderer-src-three-photo-js">photo.js</a>.)</li>
               <li><strong>Frame</strong> (when a new car is built): puts the camera at a 3/4 front view, far enough to fit the whole car (a little trigonometry with the camera's field of view).</li>
               <li><strong>Skin</strong>: while <code>skinPending</code> is true (the skin's files are still being read) it does nothing, so the old skin stays, or on first load the car stays hidden. Then <a href="#f-src-renderer-src-three-skinTextures-js">createSkinTextureSet()</a> makes GPU textures, <code>applySkinTextures()</code> swaps them in, the previous skin's textures are freed, and only then <code>setShown(true)</code>. That's why there's never a bare car "in between" two skins.</li>
               <li><strong>Sticker pictures</strong> (when the picture list changes): <a href="#f-src-renderer-src-three-stickerTexture-js">createStickerTexture()</a> once per picture, kept in a cache; pictures no longer in the list are freed.</li>
@@ -1183,7 +1213,7 @@
             <p class="summary">"Press Save": collects everything a skin needs and sends it to main (v0.3).</p>
             <ol>
               <li><code>liveryRef.current.exportSkin()</code>: the <a href="#f-src-renderer-src-three-liveryCompositor-js">compositor</a> reads back the painted textures (exactly what the preview shows), the finish textures, and the clean originals.</li>
-              <li><a href="#f-src-renderer-src-three-textureImage-js">makeLiveryIcon()</a>: a <code>livery.png</code> in the body colour, if paint is on.</li>
+              <li><a href="#f-src-renderer-src-three-textureImage-js">makeLiveryIcon()</a>: a <code>livery.png</code> in the body colour, if paint is on; and a <code>preview.jpg</code> photo for the game's skin list (<a href="#f-src-renderer-src-three-photo-js">photo.js</a>, through <code>viewRef</code>).</li>
               <li><a href="#f-src-renderer-src-skinProject-js">buildProject()</a>: the editable layers.</li>
               <li><code>window.editrace.saveSkin(carId, { mode, name, … })</code>: main writes the folder (<a href="#f-src-main-skins-js">skins.js</a>).</li>
             </ol>
@@ -1560,6 +1590,17 @@
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-three-ddsWriter-js">ddsWriter.js</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a></p>
           </article>
 
+          <article class="file" id="f-src-renderer-src-three-photo-js" data-path="src/renderer/src/three/photo.js">
+            <header><h3>three/photo.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Photos of the car: camera angles, and sharp pictures of the 3D view at any size.</p>
+            <ul>
+              <li><code>ANGLES</code> and <code>anglePosition()</code>: where the camera goes for each angle, as a direction times a distance worked out from the car's size and the camera's field of view (the same idea as framing the car when it loads, a bit closer).</li>
+              <li><code>capturePhoto()</code>: copies the camera (the view itself never moves), resizes the canvas's drawing area to the photo's size (3840 × 2160 for 4K), draws one frame, copies it with <code>canvas.toBlob</code>, and puts the canvas straight back, all before the screen is redrawn, so you never see the big frame. Objects marked <code>userData.editorOnly</code> (the sticker outline) are hidden for that frame.</li>
+              <li>Saving a skin uses it too: a 1022 × 575 <code>preview.jpg</code> from the front ¾, the picture the game shows in its skin list.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-components-PhotoPanel-jsx">PhotoPanel.jsx</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a> <a href="#f-src-main-photos-js">main/photos.js</a></p>
+          </article>
+
           <article class="file" id="f-src-renderer-src-three-ddsWriter-js" data-path="src/renderer/src/three/ddsWriter.js">
             <header><h3>three/ddsWriter.js</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">Writes DDS files: the opposite of <a href="#f-src-renderer-src-three-dds-js">dds.js</a> (v0.2).</p>
@@ -1624,7 +1665,7 @@
             <ul>
               <li>Listing: number-aware order (<code>00</code>, <code>2</code>, <code>10</code>), names from <code>ui_skin.json</code> (even with a trailing comma), folder name as fallback, no menu pictures among the textures.</li>
               <li>Loading refuses names like <code>..</code> or <code>..\..</code>.</li>
-              <li>Saving: base files copied, new texture written, old preview left out, name/driver/number in the new <code>ui_skin.json</code>, original skin untouched.</li>
+              <li>Saving: base files copied, new texture written, old preview left out (and a new one written when given), name/driver/number in the new <code>ui_skin.json</code>, original skin untouched.</li>
               <li>Saving <em>never</em> overwrites an existing folder, refuses texture names with paths, and removes its half-written folder when something fails.</li>
               <li>(v0.3) EDITRace projects: saved next to the skin and read back; an update leaves no temporary folders behind; skins EDITRace didn't make can't be updated; project paths outside <code>base/</code> and <code>images/</code> are refused; leftovers of an interrupted save are hidden from the list.</li>
             </ul>

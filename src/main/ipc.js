@@ -16,6 +16,7 @@ import { loadSettings, saveSettings } from './settings.js'
 import { listSkins, loadSkinTextures, saveSkin } from './skins.js'
 import { pickStickerImage } from './stickerImages.js'
 import { addMyStickers, listMyStickers, openMyStickersFolder, readMySticker } from './stickerLibrary.js'
+import { savePhoto } from './photos.js'
 
 /**
  * Register one handler and wrap it so thrown errors become
@@ -99,4 +100,6 @@ export function registerIpcHandlers() {
   handle(IPC.readMySticker, async (_event, { name }) => readMySticker(name))
   handle(IPC.openMyStickers, async () => openMyStickersFolder())
   handle(IPC.addMyStickers, async (event) => addMyStickers(event.sender))
+
+  handle(IPC.savePhoto, async (event, photo) => savePhoto(event.sender, photo))
 }
