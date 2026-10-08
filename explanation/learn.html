@@ -45,7 +45,7 @@
 
         <div class="progress" aria-live="polite">
           <div class="progress-bar"><span data-progress-bar></span></div>
-          <p><strong data-progress-text>0 of 89 steps done</strong>. Your ticks are saved in this browser.</p>
+          <p><strong data-progress-text>0 of 94 steps done</strong>. Your ticks are saved in this browser.</p>
         </div>
 
         <h2 id="how">How to use this page</h2>
@@ -1071,7 +1071,7 @@ Use simple words and small examples. At the end, ask me 3 quiz questions and wai
           <article class="step" id="step-7-2" data-step="7-2">
             <header>
               <span class="step-no">7.2</span>
-              <h3><code>src/renderer/src/components/viewer/CarViewer.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">71 lines</span>
+              <h3><code>src/renderer/src/components/viewer/CarViewer.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">72 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The 3D canvas: background, lights, the car, a ground shadow and the orbit camera.</p>
@@ -1259,7 +1259,7 @@ Here is the file:
           <article class="step" id="step-7-8" data-step="7-8">
             <header>
               <span class="step-no">7.8</span>
-              <h3><code>src/renderer/src/components/viewer/CarModel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">215 lines</span>
+              <h3><code>src/renderer/src/components/viewer/CarModel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">229 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Puts the car into the 3D scene and keeps it up to date.</p>
@@ -1281,6 +1281,8 @@ Please:
 4. Tell me which other files it works with, and how they connect.
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+This file is long (229 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -1357,7 +1359,7 @@ Here is the file:
           <article class="step" id="step-8-1" data-step="8-1">
             <header>
               <span class="step-no">8.1</span>
-              <h3><code>src/main/skins.js</code></h3><span class="badge main">main</span><span class="lines">334 lines</span>
+              <h3><code>src/main/skins.js</code></h3><span class="badge main">main</span><span class="lines">335 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Lists, loads and saves a car's skins. The only file that writes into the game folder.</p>
@@ -1380,7 +1382,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (334 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (335 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -1489,7 +1491,7 @@ Here is the file:
           <article class="step" id="step-9-1" data-step="9-1">
             <header>
               <span class="step-no">9.1</span>
-              <h3><code>src/renderer/src/hooks/useLiveryEditor.js</code></h3><span class="badge renderer">renderer</span><span class="lines">282 lines</span>
+              <h3><code>src/renderer/src/hooks/useLiveryEditor.js</code></h3><span class="badge renderer">renderer</span><span class="lines">309 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The livery you are editing, with undo and redo.</p>
@@ -1512,7 +1514,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (282 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (309 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -1523,7 +1525,7 @@ Here is the file:
           <article class="step" id="step-9-2" data-step="9-2">
             <header>
               <span class="step-no">9.2</span>
-              <h3><code>src/renderer/src/three/bodyPaint.js</code></h3><span class="badge renderer">renderer</span><span class="lines">68 lines</span>
+              <h3><code>src/renderer/src/three/bodyPaint.js</code></h3><span class="badge renderer">renderer</span><span class="lines">69 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Guesses which materials are the car's paint.</p>
@@ -1554,18 +1556,50 @@ Here is the file:
           <article class="step" id="step-9-3" data-step="9-3">
             <header>
               <span class="step-no">9.3</span>
+              <h3><code>src/renderer/src/three/paintParts.js</code></h3><span class="badge renderer">renderer</span><span class="lines">110 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>The other paintable parts: rims, brake calipers and carbon, found by material name.</p>
+            <p class="focus"><strong>Ask about:</strong> the regular expressions in <code>PART_WORDS</code> and <code>NOT_A_PART</code> (why <code>(^|[^a-z])rim</code> does not match "trim"), why the see-through "BLUR" rims belong to the rims, <code>noStickerMaterialIds</code>, and <code>toggleMaterial</code> as a pure function (edit in, new edit out)</p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-9-3">Copy prompt</button>
+              <a href="files.html#f-src-renderer-src-three-paintParts-js">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-9-3">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `src/renderer/src/three/paintParts.js`. The other paintable parts: rims, brake calipers and carbon, found by material name.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: the regular expressions in `PART_WORDS` and `NOT_A_PART` (why `(^|[^a-z])rim` does not match "trim"), why the see-through "BLUR" rims belong to the rims, `noStickerMaterialIds`, and `toggleMaterial` as a pure function (edit in, new edit out).
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+            <p class="try"><strong>Then try:</strong> Read tests/paintParts.test.js next to it: the material names there come from real cars.</p>
+          </article>
+          <article class="step" id="step-9-4" data-step="9-4">
+            <header>
+              <span class="step-no">9.4</span>
               <h3><code>src/renderer/src/three/finishes.js</code></h3><span class="badge renderer">renderer</span><span class="lines">51 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Gloss, satin and matte: how the preview looks and what the game gets.</p>
             <p class="focus"><strong>Ask about:</strong> <code>roughness</code> and <code>clearcoat</code>, what the red, green and blue channels of <code>txMaps</code> mean, and <code>??=</code></p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-9-3">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-9-4">Copy prompt</button>
               <a href="files.html#f-src-renderer-src-three-finishes-js">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-9-3">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-9-4">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `src/renderer/src/three/finishes.js`. Gloss, satin and matte: how the preview looks and what the game gets.
 
@@ -1582,28 +1616,28 @@ Here is the file:
 [PASTE THE WHOLE FILE HERE]</pre>
             </details>
           </article>
-          <article class="step" id="step-9-4" data-step="9-4">
+          <article class="step" id="step-9-5" data-step="9-5">
             <header>
-              <span class="step-no">9.4</span>
-              <h3><code>src/renderer/src/components/PaintPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">124 lines</span>
+              <span class="step-no">9.5</span>
+              <h3><code>src/renderer/src/liveryColors.js</code></h3><span class="badge renderer">renderer</span><span class="lines">43 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
-            <p>The Paint tab: colour, finish and paint materials.</p>
-            <p class="focus"><strong>Ask about:</strong> a component with no state of its own, <code>&lt;input type="color"&gt;</code>, the radio-group buttons, and <code>Object.entries(FINISHES)</code></p>
+            <p>"Your car": the list of colours the livery already uses.</p>
+            <p class="focus"><strong>Ask about:</strong> the order the colours are collected in, why a white tint is skipped, <code>normalizeHex</code> and the regular expression it uses, and <code>slice(0, 16)</code></p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-9-4">Copy prompt</button>
-              <a href="files.html#f-src-renderer-src-components-PaintPanel-jsx">Read its explanation first</a>
+              <button type="button" class="copy" data-copy="prompt-9-5">Copy prompt</button>
+              <a href="files.html#f-src-renderer-src-liveryColors-js">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-9-4">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-9-5">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
-This is the file `src/renderer/src/components/PaintPanel.jsx`. The Paint tab: colour, finish and paint materials.
+This is the file `src/renderer/src/liveryColors.js`. "Your car": the list of colours the livery already uses.
 
 Please:
 1. Tell me in a few sentences what this file does and why the app needs it.
 2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
-3. Spend extra time on: a component with no state of its own, `&lt;input type="color"&gt;`, the radio-group buttons, and `Object.entries(FINISHES)`.
+3. Spend extra time on: the order the colours are collected in, why a white tint is skipped, `normalizeHex` and the regular expression it uses, and `slice(0, 16)`.
 4. Tell me which other files it works with, and how they connect.
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
@@ -1612,23 +1646,88 @@ Here is the file:
 
 [PASTE THE WHOLE FILE HERE]</pre>
             </details>
-            <p class="try"><strong>Then try:</strong> Add your favourite colour to <code>SWATCHES</code>.</p>
           </article>
-          <article class="step" id="step-9-5" data-step="9-5">
+          <article class="step" id="step-9-6" data-step="9-6">
             <header>
-              <span class="step-no">9.5</span>
+              <span class="step-no">9.6</span>
+              <h3><code>src/renderer/src/components/ColorField.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">73 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>The one colour control used everywhere, with "Pick from car" and "Your car" swatches.</p>
+            <p class="focus"><strong>Ask about:</strong> React context (<code>createContext</code>, the Provider in App.jsx, <code>useContext</code>), and how <code>pickFromCar</code> returns a Promise that App fulfils when you click the car</p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-9-6">Copy prompt</button>
+              <a href="files.html#f-src-renderer-src-components-ColorField-jsx">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-9-6">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `src/renderer/src/components/ColorField.jsx`. The one colour control used everywhere, with "Pick from car" and "Your car" swatches.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: React context (`createContext`, the Provider in App.jsx, `useContext`), and how `pickFromCar` returns a Promise that App fulfils when you click the car.
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+            <p class="try"><strong>Then try:</strong> Add your favourite colour to <code>BASICS</code>: it appears in every colour control at once.</p>
+          </article>
+          <article class="step" id="step-9-7" data-step="9-7">
+            <header>
+              <span class="step-no">9.7</span>
+              <h3><code>src/renderer/src/components/PaintPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">225 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>The Paint tab: body, rims, calipers and carbon, each with colour, finish and materials.</p>
+            <p class="focus"><strong>Ask about:</strong> the part buttons and the local <code>layer</code> state, the small components in the file (<code>FinishPicker</code>, <code>MaterialList</code>, <code>BodyPanel</code>, <code>PartPanel</code>), why the panel holds no livery state of its own, and the search box that filters the materials</p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-9-7">Copy prompt</button>
+              <a href="files.html#f-src-renderer-src-components-PaintPanel-jsx">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-9-7">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `src/renderer/src/components/PaintPanel.jsx`. The Paint tab: body, rims, calipers and carbon, each with colour, finish and materials.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: the part buttons and the local `layer` state, the small components in the file (`FinishPicker`, `MaterialList`, `BodyPanel`, `PartPanel`), why the panel holds no livery state of its own, and the search box that filters the materials.
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+This file is long (225 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+            <p class="try"><strong>Then try:</strong> Open the Abarth, paint the rims, then untick "Keep details" and compare.</p>
+          </article>
+          <article class="step" id="step-9-8" data-step="9-8">
+            <header>
+              <span class="step-no">9.8</span>
               <h3><code>src/renderer/src/components/EditorSidebar.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">65 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The skin list plus the Paint / Stickers / Model tabs.</p>
             <p class="focus"><strong>Ask about:</strong> the <code>tab</code> state, the effect that opens the Stickers tab by itself, and showing parts with <code>&amp;&amp;</code></p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-9-5">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-9-8">Copy prompt</button>
               <a href="files.html#f-src-renderer-src-components-EditorSidebar-jsx">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-9-5">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-9-8">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `src/renderer/src/components/EditorSidebar.jsx`. The skin list plus the Paint / Stickers / Model tabs.
 
@@ -1645,21 +1744,21 @@ Here is the file:
 [PASTE THE WHOLE FILE HERE]</pre>
             </details>
           </article>
-          <article class="step" id="step-9-6" data-step="9-6">
+          <article class="step" id="step-9-9" data-step="9-9">
             <header>
-              <span class="step-no">9.6</span>
+              <span class="step-no">9.9</span>
               <h3><code>src/renderer/src/components/EditorToolbar.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">41 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Undo, Redo, "Unsaved" and Save.</p>
             <p class="focus"><strong>Ask about:</strong> the <code>disabled</code> conditions, and how the Save button switches between "Save" and "Save as new skin..."</p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-9-6">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-9-9">Copy prompt</button>
               <a href="files.html#f-src-renderer-src-components-EditorToolbar-jsx">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-9-6">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-9-9">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `src/renderer/src/components/EditorToolbar.jsx`. Undo, Redo, "Unsaved" and Save.
 
@@ -1676,21 +1775,21 @@ Here is the file:
 [PASTE THE WHOLE FILE HERE]</pre>
             </details>
           </article>
-          <article class="step" id="step-9-7" data-step="9-7">
+          <article class="step" id="step-9-10" data-step="9-10">
             <header>
-              <span class="step-no">9.7</span>
+              <span class="step-no">9.10</span>
               <h3><code>src/renderer/src/hooks/useEditorShortcuts.js</code></h3><span class="badge renderer">renderer</span><span class="lines">50 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The keyboard shortcuts (Ctrl+Z, Ctrl+S, Delete...).</p>
             <p class="focus"><strong>Ask about:</strong> one <code>keydown</code> listener added only once, reading fresh values from a ref, <code>isTyping</code>, and <code>preventDefault</code></p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-9-7">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-9-10">Copy prompt</button>
               <a href="files.html#f-src-renderer-src-hooks-useEditorShortcuts-js">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-9-7">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-9-10">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `src/renderer/src/hooks/useEditorShortcuts.js`. The keyboard shortcuts (Ctrl+Z, Ctrl+S, Delete...).
 
@@ -1860,7 +1959,7 @@ Here is the file:
           <article class="step" id="step-10-6" data-step="10-6">
             <header>
               <span class="step-no">10.6</span>
-              <h3><code>src/renderer/src/three/vinylWrap.js</code></h3><span class="badge renderer">renderer</span><span class="lines">374 lines</span>
+              <h3><code>src/renderer/src/three/vinylWrap.js</code></h3><span class="badge renderer">renderer</span><span class="lines">394 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>"Wrap like vinyl": lays the surface around a sticker flat, so the picture bends with curves instead of stretching.</p>
@@ -1883,7 +1982,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (374 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (394 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -1894,7 +1993,7 @@ Here is the file:
           <article class="step" id="step-10-7" data-step="10-7">
             <header>
               <span class="step-no">10.7</span>
-              <h3><code>src/renderer/src/components/viewer/StickerTool.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">250 lines</span>
+              <h3><code>src/renderer/src/components/viewer/StickerTool.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">267 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Everything you do to stickers with the mouse in the 3D view.</p>
@@ -1917,7 +2016,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (250 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (267 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -1928,7 +2027,7 @@ Here is the file:
           <article class="step" id="step-10-8" data-step="10-8">
             <header>
               <span class="step-no">10.8</span>
-              <h3><code>src/renderer/src/components/StickerLibrary.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">335 lines</span>
+              <h3><code>src/renderer/src/components/StickerLibrary.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">328 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The sticker library window: shapes, text and numbers, flags, and your own pictures.</p>
@@ -1951,7 +2050,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (335 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (328 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -1961,11 +2060,11 @@ Here is the file:
           <article class="step" id="step-10-9" data-step="10-9">
             <header>
               <span class="step-no">10.9</span>
-              <h3><code>src/renderer/src/stickers/shapes.js</code></h3><span class="badge renderer">renderer</span><span class="lines">83 lines</span>
+              <h3><code>src/renderer/src/stickers/shapes.js</code></h3><span class="badge renderer">renderer</span><span class="lines">129 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
-            <p>Ready-made shapes as small white vector drawings (SVG), recoloured by the sticker colour.</p>
-            <p class="focus"><strong>Ask about:</strong> how an SVG describes shapes with text, <code>starPoints</code> (sine and cosine around a circle), and why the shapes are white</p>
+            <p>Ready-made shapes as small vector drawings (SVG), in one or two colours.</p>
+            <p class="focus"><strong>Ask about:</strong> how an SVG describes shapes with text, <code>starPoints</code> (sine and cosine around a circle), the second colour (a background part or an outline with <code>paint-order="stroke"</code>), and why each picture remembers its shape and colours</p>
             <div class="step-actions">
               <button type="button" class="copy" data-copy="prompt-10-9">Copy prompt</button>
               <a href="files.html#f-src-renderer-src-stickers-shapes-js">Read its explanation first</a>
@@ -1974,12 +2073,12 @@ Here is the file:
               <summary>Show the prompt</summary>
               <pre class="prompt" id="prompt-10-9">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
-This is the file `src/renderer/src/stickers/shapes.js`. Ready-made shapes as small white vector drawings (SVG), recoloured by the sticker colour.
+This is the file `src/renderer/src/stickers/shapes.js`. Ready-made shapes as small vector drawings (SVG), in one or two colours.
 
 Please:
 1. Tell me in a few sentences what this file does and why the app needs it.
 2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
-3. Spend extra time on: how an SVG describes shapes with text, `starPoints` (sine and cosine around a circle), and why the shapes are white.
+3. Spend extra time on: how an SVG describes shapes with text, `starPoints` (sine and cosine around a circle), the second colour (a background part or an outline with `paint-order="stroke"`), and why each picture remembers its shape and colours.
 4. Tell me which other files it works with, and how they connect.
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
@@ -2086,11 +2185,11 @@ Here is the file:
           <article class="step" id="step-10-13" data-step="10-13">
             <header>
               <span class="step-no">10.13</span>
-              <h3><code>src/renderer/src/components/StickerPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">294 lines</span>
+              <h3><code>src/renderer/src/components/StickerPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">372 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The Stickers tab: add, list and adjust stickers.</p>
-            <p class="focus"><strong>Ask about:</strong> the small <code>Slider</code> and <code>Option</code> components, the merge keys used by the sliders, and the layer list shown top layer first</p>
+            <p class="focus"><strong>Ask about:</strong> the small <code>Slider</code> and <code>Option</code> components, the merge keys used by the sliders, the layer list shown top layer first, and <code>useRedraw</code>: recolouring by drawing the picture again, with a debounce and a counter so an old drawing never wins</p>
             <div class="step-actions">
               <button type="button" class="copy" data-copy="prompt-10-13">Copy prompt</button>
               <a href="files.html#f-src-renderer-src-components-StickerPanel-jsx">Read its explanation first</a>
@@ -2104,12 +2203,12 @@ This is the file `src/renderer/src/components/StickerPanel.jsx`. The Stickers ta
 Please:
 1. Tell me in a few sentences what this file does and why the app needs it.
 2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
-3. Spend extra time on: the small `Slider` and `Option` components, the merge keys used by the sliders, and the layer list shown top layer first.
+3. Spend extra time on: the small `Slider` and `Option` components, the merge keys used by the sliders, the layer list shown top layer first, and `useRedraw`: recolouring by drawing the picture again, with a debounce and a counter so an old drawing never wins.
 4. Tell me which other files it works with, and how they connect.
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (294 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (372 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -2144,11 +2243,11 @@ Use simple words and small examples. At the end, ask me 3 quiz questions and wai
           <article class="step" id="step-11-2" data-step="11-2">
             <header>
               <span class="step-no">11.2</span>
-              <h3><code>src/renderer/src/three/liveryCompositor.js</code></h3><span class="badge renderer">renderer</span><span class="lines">919 lines</span>
+              <h3><code>src/renderer/src/three/liveryCompositor.js</code></h3><span class="badge renderer">renderer</span><span class="lines">1012 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The heart of the editor: it paints colour and stickers straight into the car's texture images, on the graphics card.</p>
-            <p class="focus"><strong>Ask about:</strong> the shaders one by one (<code>UNWRAP_VERTEX</code>, <code>DECAL_VERTEX</code>, <code>PAINT</code>, <code>DECAL</code>, <code>WRAP</code>, <code>MASK</code>, <code>DILATE</code>), the four passes (copy, paint, stickers, dilate), projected versus wrapped stickers and the <code>cover</code> target that joins them, <code>surfaceAt</code>, sRGB render targets, and how <code>exportSkin</code> reads the result back for saving</p>
+            <p class="focus"><strong>Ask about:</strong> the shaders one by one (<code>UNWRAP_VERTEX</code>, <code>DECAL_VERTEX</code>, <code>PAINT</code> and its three modes, <code>DECAL</code>, <code>WRAP</code>, <code>MASK</code>, <code>DILATE</code>), layers (body and parts) and one group per texture, the four passes (copy, paint, stickers, dilate), projected versus wrapped stickers and the <code>cover</code> target that joins them, <code>surfaceAt</code>, sRGB render targets, and how <code>exportSkin</code> reads the result back for saving</p>
             <div class="step-actions">
               <button type="button" class="copy" data-copy="prompt-11-2">Copy prompt</button>
               <a href="files.html#f-src-renderer-src-three-liveryCompositor-js">Read its explanation first</a>
@@ -2162,12 +2261,12 @@ This is the file `src/renderer/src/three/liveryCompositor.js`. The heart of the 
 Please:
 1. Tell me in a few sentences what this file does and why the app needs it.
 2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
-3. Spend extra time on: the shaders one by one (`UNWRAP_VERTEX`, `DECAL_VERTEX`, `PAINT`, `DECAL`, `WRAP`, `MASK`, `DILATE`), the four passes (copy, paint, stickers, dilate), projected versus wrapped stickers and the `cover` target that joins them, `surfaceAt`, sRGB render targets, and how `exportSkin` reads the result back for saving.
+3. Spend extra time on: the shaders one by one (`UNWRAP_VERTEX`, `DECAL_VERTEX`, `PAINT` and its three modes, `DECAL`, `WRAP`, `MASK`, `DILATE`), layers (body and parts) and one group per texture, the four passes (copy, paint, stickers, dilate), projected versus wrapped stickers and the `cover` target that joins them, `surfaceAt`, sRGB render targets, and how `exportSkin` reads the result back for saving.
 4. Tell me which other files it works with, and how they connect.
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (919 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (1012 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -2178,18 +2277,49 @@ Here is the file:
           <article class="step" id="step-11-3" data-step="11-3">
             <header>
               <span class="step-no">11.3</span>
-              <h3><code>src/renderer/src/components/viewer/CarModel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">215 lines · second look</span>
+              <h3><code>src/renderer/src/three/colorPick.js</code></h3><span class="badge renderer">renderer</span><span class="lines">74 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>"Pick from car": reads the colour painted in the texture at the clicked spot.</p>
+            <p class="focus"><strong>Ask about:</strong> why the screen pixel would be the wrong colour, the 1 x 1 render target, the tiny shader, and <code>readRenderTargetPixels</code></p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-11-3">Copy prompt</button>
+              <a href="files.html#f-src-renderer-src-three-colorPick-js">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-11-3">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `src/renderer/src/three/colorPick.js`. "Pick from car": reads the colour painted in the texture at the clicked spot.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: why the screen pixel would be the wrong colour, the 1 x 1 render target, the tiny shader, and `readRenderTargetPixels`.
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+          </article>
+          <article class="step" id="step-11-4" data-step="11-4">
+            <header>
+              <span class="step-no">11.4</span>
+              <h3><code>src/renderer/src/components/viewer/CarModel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">229 lines · second look</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Puts the car into the 3D scene and keeps it up to date.</p>
             <p class="focus"><strong>Ask about:</strong> now effects 4 and 5: the sticker texture cache, the repaint effect and its dependency list, and <code>liveryRef</code> (how saving, outside the 3D canvas, reaches the compositor inside it)</p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-11-3">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-11-4">Copy prompt</button>
               <a href="files.html#f-src-renderer-src-components-viewer-CarModel-jsx">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-11-3">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-11-4">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `src/renderer/src/components/viewer/CarModel.jsx`. Puts the car into the 3D scene and keeps it up to date. I studied this file once already; this time I only want to look at one part of it.
 
@@ -2370,7 +2500,7 @@ Here is the file:
           <article class="step" id="step-12-6" data-step="12-6">
             <header>
               <span class="step-no">12.6</span>
-              <h3><code>src/renderer/src/skinProject.js</code></h3><span class="badge renderer">renderer</span><span class="lines">111 lines</span>
+              <h3><code>src/renderer/src/skinProject.js</code></h3><span class="badge renderer">renderer</span><span class="lines">159 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Turns the editor's state into <code>project.json</code> and back.</p>
@@ -2401,7 +2531,7 @@ Here is the file:
           <article class="step" id="step-12-7" data-step="12-7">
             <header>
               <span class="step-no">12.7</span>
-              <h3><code>src/renderer/src/hooks/useSkinSaving.js</code></h3><span class="badge renderer">renderer</span><span class="lines">72 lines</span>
+              <h3><code>src/renderer/src/hooks/useSkinSaving.js</code></h3><span class="badge renderer">renderer</span><span class="lines">81 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>"Press Save": collects everything a skin needs and sends it to the main process.</p>
@@ -2463,7 +2593,7 @@ Here is the file:
           <article class="step" id="step-12-9" data-step="12-9">
             <header>
               <span class="step-no">12.9</span>
-              <h3><code>src/main/skins.js</code></h3><span class="badge main">main</span><span class="lines">334 lines · second look</span>
+              <h3><code>src/main/skins.js</code></h3><span class="badge main">main</span><span class="lines">335 lines · second look</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Lists, loads and saves a car's skins.</p>
@@ -2495,7 +2625,7 @@ Here is the file:
           <article class="step" id="step-12-10" data-step="12-10">
             <header>
               <span class="step-no">12.10</span>
-              <h3><code>src/renderer/src/App.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">402 lines</span>
+              <h3><code>src/renderer/src/App.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">460 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The main screen. It connects every piece you have studied.</p>
@@ -2518,7 +2648,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (402 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (460 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -2629,18 +2759,49 @@ Here is the file:
           <article class="step" id="step-13-4" data-step="13-4">
             <header>
               <span class="step-no">13.4</span>
+              <h3><code>tests/paintParts.test.js</code></h3><span class="badge tests">tests</span><span class="lines">108 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>Checks the rims/calipers/carbon guess against real material names, and the "Your car" colours.</p>
+            <p class="focus"><strong>Ask about:</strong> why test data taken from real cars is valuable, and the second argument of <code>expect(value, message)</code> that names a failing case</p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-13-4">Copy prompt</button>
+              <a href="files.html#f-tests-paintParts-test-js">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-13-4">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `tests/paintParts.test.js`. Checks the rims/calipers/carbon guess against real material names, and the "Your car" colours.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: why test data taken from real cars is valuable, and the second argument of `expect(value, message)` that names a failing case.
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+          </article>
+          <article class="step" id="step-13-5" data-step="13-5">
+            <header>
+              <span class="step-no">13.5</span>
               <h3><code>tests/skins.test.js</code></h3><span class="badge tests">tests</span><span class="lines">180 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Checks listing, loading and saving skins in a throw-away fake game folder.</p>
             <p class="focus"><strong>Ask about:</strong> <code>beforeEach</code> / <code>afterEach</code>, building a temporary folder with <code>mkdtemp</code>, and testing that saving never overwrites</p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-13-4">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-13-5">Copy prompt</button>
               <a href="files.html#f-tests-skins-test-js">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-13-4">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-13-5">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `tests/skins.test.js`. Checks listing, loading and saving skins in a throw-away fake game folder.
 
@@ -2657,21 +2818,21 @@ Here is the file:
 [PASTE THE WHOLE FILE HERE]</pre>
             </details>
           </article>
-          <article class="step" id="step-13-5" data-step="13-5">
+          <article class="step" id="step-13-6" data-step="13-6">
             <header>
-              <span class="step-no">13.5</span>
+              <span class="step-no">13.6</span>
               <h3><code>scripts/scan-kn5.mjs</code></h3><span class="badge tooling">tooling</span><span class="lines">106 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>A developer tool: parses every installed car and reports what fails and why.</p>
             <p class="focus"><strong>Ask about:</strong> reading command-line arguments, reusing the app's own parser, and building a report</p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-13-5">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-13-6">Copy prompt</button>
               <a href="files.html#f-scripts-scan-kn5-mjs">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-13-5">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-13-6">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `scripts/scan-kn5.mjs`. A developer tool: parses every installed car and reports what fails and why.
 
@@ -2688,21 +2849,21 @@ Here is the file:
 [PASTE THE WHOLE FILE HERE]</pre>
             </details>
           </article>
-          <article class="step" id="step-13-6" data-step="13-6">
+          <article class="step" id="step-13-7" data-step="13-7">
             <header>
-              <span class="step-no">13.6</span>
+              <span class="step-no">13.7</span>
               <h3><code>scripts/check-explanation.mjs</code></h3><span class="badge tooling">tooling</span><span class="lines">40 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Checks that every project file is explained on the files page.</p>
             <p class="focus"><strong>Ask about:</strong> <code>git ls-files</code>, regular expressions over HTML, and <code>process.exitCode</code></p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-13-6">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-13-7">Copy prompt</button>
               <a href="files.html#f-scripts-check-explanation-mjs">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-13-6">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-13-7">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `scripts/check-explanation.mjs`. Checks that every project file is explained on the files page.
 
@@ -2720,21 +2881,21 @@ Here is the file:
             </details>
             <p class="try"><strong>Then try:</strong> Run <code>npm run check-explanation</code>.</p>
           </article>
-          <article class="step" id="step-13-7" data-step="13-7">
+          <article class="step" id="step-13-8" data-step="13-8">
             <header>
-              <span class="step-no">13.7</span>
+              <span class="step-no">13.8</span>
               <h3><code>electron-builder.yml</code></h3><span class="badge tooling">tooling</span><span class="lines">36 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>How <code>npm run dist</code> makes the Windows installer.</p>
             <p class="focus"><strong>Ask about:</strong> what electron-builder does, why only <code>out/</code> goes into the package, and the NSIS installer options</p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-13-7">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-13-8">Copy prompt</button>
               <a href="files.html#f-electron-builder-yml">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-13-7">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-13-8">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `electron-builder.yml`. How `npm run dist` makes the Windows installer.
 

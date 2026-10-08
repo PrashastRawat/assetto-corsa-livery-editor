@@ -219,7 +219,7 @@
           <li><a href="files.html#f-src-renderer-src-components-EditorToolbar-jsx">EditorToolbar.jsx</a>: Undo, Redo, "● Unsaved" and Save. Saving is <a href="files.html#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a>.</li>
           <li><a href="files.html#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a>: a sticker on the door. Clicking, dragging and the wheel on stickers are handled here; the sticker's shape is <a href="files.html#f-src-renderer-src-three-decalMath-js">three/decalMath.js</a>.</li>
           <li><a href="files.html#f-src-renderer-src-components-SkinPicker-jsx">SkinPicker.jsx</a>: the car's skins with their icons. The list and files come from <a href="files.html#f-src-main-skins-js">main/skins.js</a>; putting a skin on the car is <a href="files.html#f-src-renderer-src-three-skinTextures-js">three/skinTextures.js</a>.</li>
-          <li><a href="files.html#f-src-renderer-src-components-EditorSidebar-jsx">EditorSidebar.jsx</a>: the tabs. <strong>Paint</strong> shows <a href="files.html#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> (colour, finish, paint materials), <strong>Model</strong> shows <a href="files.html#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo.jsx</a> and <a href="files.html#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a>.</li>
+          <li><a href="files.html#f-src-renderer-src-components-EditorSidebar-jsx">EditorSidebar.jsx</a>: the tabs. <strong>Paint</strong> shows <a href="files.html#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> (body, rims, calipers, carbon: colour, finish, materials), <strong>Model</strong> shows <a href="files.html#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo.jsx</a> and <a href="files.html#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a>.</li>
           <li><a href="files.html#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a>: the Stickers tab, with the selected sticker's settings.</li>
         </ol>
         <p>
@@ -558,12 +558,20 @@
             <td>They belong to their creators and companies; giving them away inside an app would break copyright and trademark law. The library has shapes drawn for EDITRace, free flags and free fonts (their licences are in THIRD-PARTY-NOTICES.md). Your own pictures go in "My stickers", one click away.</td>
           </tr>
           <tr>
-            <td>White shapes plus a colour</td>
-            <td>Every library shape is white, and a sticker's colour multiplies its picture. So one shape works in any colour, and the same colour control recolours any sticker.</td>
+            <td>Shapes and text remember how they were made</td>
+            <td>A library shape or a text is drawn in its colours, and keeps its "recipe" (shape and both colours, or text, font and colours). So both colours of a number board, or a number and its outline, can be changed any time, even after reopening the skin. Any other picture (a flag, your own file) gets a colour wash instead: its white parts become exactly the chosen colour.</td>
+          </tr>
+          <tr>
+            <td>One colour control, with your car's colours in it</td>
+            <td>Every colour choice offers the colours the livery already uses ("Your car") and "Pick from car", which reads the colour <em>painted in the texture</em> at the clicked spot, not the screen pixel (light and reflections would change it). The same purple goes on the body, the rims and the number, exactly.</td>
+          </tr>
+          <tr>
+            <td>Rims, calipers and carbon are their own layers</td>
+            <td>Ticking a rim as "paint" used to paint it in the body colour and let stickers onto the tyre that shares its texture. Like a racing game's paint shop, each part now has its own colour, finish and "keep details" mode (the original's light and shade stay, so spokes still show). One material belongs to one layer, and wheels never take stickers.</td>
           </tr>
           <tr>
             <td>Stickers go on every part using the livery image</td>
-            <td>Colour only goes on the paint, but stickers also go on parts that share the livery texture, like carbon panels. On F1 cars these are often right behind the seat, and a sticker used to be cut off in a straight line where they began.</td>
+            <td>Colour only goes on the paint, but stickers also go on parts that share the livery texture, like carbon panels. On F1 cars these are often right behind the seat, and a sticker used to be cut off in a straight line where they began. Wheels and brakes are the exception: never stickers there.</td>
           </tr>
           <tr>
             <td>A projection box that reaches in, not out</td>
@@ -653,7 +661,7 @@
         <!-- ============================================================ -->
         <h2 id="next">What could come next</h2>
         <ul>
-          <li>Simple paint tools (brush, shapes, stripes) and a second colour for two-tone liveries.</li>
+          <li>Simple paint tools (brush) and a second body colour for two-tone liveries.</li>
           <li>Handles on the selected sticker to resize and rotate with the mouse alone.</li>
           <li>Compressed (DXT/BC) output so saved skins are smaller.</li>
           <li>Normal maps for a closer look to the game.</li>

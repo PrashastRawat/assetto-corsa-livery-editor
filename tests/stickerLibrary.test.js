@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { FLAGS, flagImage } from '../src/renderer/src/stickers/flags.js'
-import { SHAPES, shapeImage } from '../src/renderer/src/stickers/shapes.js'
+import { cleanShapeSpec, SHAPES, shapeById, shapeImage } from '../src/renderer/src/stickers/shapes.js'
 import { DEFAULT_TEXT, FONTS, cleanTextSpec } from '../src/renderer/src/stickers/textSticker.js'
 
 const text = (bytes) => new TextDecoder().decode(bytes)
@@ -18,10 +18,30 @@ describe('shapes', () => {
     }
   })
 
-  it('a shape sticker starts in the chosen colour (its tint)', () => {
-    const picked = shapeImage(SHAPES[0], '#1d4ed8')
-    expect(picked).toMatchObject({ mime: 'image/svg+xml', tint: '#1d4ed8' })
-    expect(text(picked.bytes)).toBe(SHAPES[0].svg)
+  it('a shape sticker is drawn in the chosen colour and remembers it', () => {
+    const picked = shapeImage(shapeById('star'), { color: '#1d4ed8' })
+    expect(picked).toMatchObject({ mime: 'image/svg+xml', shape: { id: 'star', color: '#1d4ed8', color2: null } })
+    expect(text(picked.bytes)).toBe(SHAPES.find((s) => s.id === 'star').svg.replace('fill="#fff"', 'fill="#1d4ed8"'))
+  })
+
+  it('the second colour fills the background part of shapes that have one', () => {
+    const svg = text(shapeImage(shapeById('number-board'), { color: '#ffffff', color2: '#7e22ce' }).bytes)
+    expect(svg).toMatch(/^<svg [^>]*width="160" height="120"/) // same size
+    expect(svg.indexOf('<g fill="#7e22ce">')).toBeLessThan(svg.indexOf('<g fill="#ffffff">')) // behind
+  })
+
+  it('for other shapes it is an outline, and the picture grows so it is not cut off', () => {
+    const svg = text(shapeImage(shapeById('square'), { color: '#ffffff', color2: '#000000' }).bytes)
+    expect(svg).toMatch(/^<svg [^>]*width="114" height="114"/) // 7 % of 100 on each side
+    expect(svg).toContain('stroke="#000000"')
+    expect(shapeById('square').secondLabel).toBe('Outline')
+    expect(shapeById('roundel').secondLabel).toBe('Background')
+  })
+
+  it('repairs shape settings from a damaged project file', () => {
+    expect(cleanShapeSpec({ id: 'star', color: 'blue', color2: '#ABCDEF' })).toEqual({ id: 'star', color: '#ffffff', color2: '#ABCDEF' })
+    expect(cleanShapeSpec({ id: 'no-such-shape' })).toBe(null)
+    expect(cleanShapeSpec(null)).toBe(null)
   })
 })
 

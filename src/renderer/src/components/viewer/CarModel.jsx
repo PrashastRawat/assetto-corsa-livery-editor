@@ -17,12 +17,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildCarObject } from '../../three/buildCarObject.js'
 import { detectGpuTextureSupport } from '../../three/kn5Textures.js'
 import { LiveryCompositor } from '../../three/liveryCompositor.js'
+import { noStickerMaterialIds, PART_IDS } from '../../three/paintParts.js'
 import { anglePosition, capturePhoto } from '../../three/photo.js'
 import { applySkinTextures, createSkinTextureSet } from '../../three/skinTextures.js'
 import { createStickerTexture } from '../../three/stickerTexture.js'
 import StickerTool from './StickerTool.jsx'
 
-export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, viewRef, onBuilt, onBuildError, onSkinApplied }) {
+export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, viewRef, colorPick, onBuilt, onBuildError, onSkinApplied }) {
   const gl = useThree((state) => state.gl)
   const camera = useThree((state) => state.camera)
   const controls = useThree((state) => state.controls)
@@ -154,19 +155,30 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
   useEffect(() => () => stickerTextures.current.forEach((t) => t?.dispose()), [])
 
   // 5. Repaint the livery whenever anything that affects it changes.
+  //    Which materials are body or parts changes rarely (a checkbox); only
+  //    then is the compositor set up again. Colours just repaint.
   const setupFor = useRef(null)
-  const bodyKey = edit.bodyIds.join(',')
+  const layersKey = [edit.bodyIds, ...PART_IDS.map((id) => edit.parts?.[id]?.materialIds ?? [])].map((ids) => ids.join(',')).join('|')
+  const noStickerIds = useMemo(
+    () => (built ? noStickerMaterialIds(built.materials, edit.parts) : new Set()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [built, layersKey]
+  )
   useEffect(() => {
     if (!built || !shown) return
-    if (setupFor.current?.built !== built || setupFor.current.bodyKey !== bodyKey) {
-      compositor.setup(built, new Set(edit.bodyIds))
-      setupFor.current = { built, bodyKey }
+    if (setupFor.current?.built !== built || setupFor.current.layersKey !== layersKey) {
+      compositor.setup(built, {
+        bodyIds: new Set(edit.bodyIds),
+        parts: PART_IDS.map((id) => ({ id, materialIds: new Set(edit.parts?.[id]?.materialIds ?? []) })),
+        noStickerIds
+      })
+      setupFor.current = { built, layersKey }
     }
     const ready = new Map([...stickerTextures.current].filter(([, t]) => t))
     compositor.setStickerTextures(ready)
     compositor.render(edit)
     invalidate()
-  }, [built, shown, edit, bodyKey, skinVersion, stickerVersion, compositor, invalidate])
+  }, [built, shown, edit, layersKey, noStickerIds, skinVersion, stickerVersion, compositor, invalidate])
 
   // Hand App what it needs to save, once the car is on screen.
   useEffect(() => {
@@ -203,8 +215,10 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
         built={built}
         decals={edit.decals}
         bodyIds={edit.bodyIds}
+        noStickerIds={noStickerIds}
         selectedId={editor.selectedDecalId}
         placing={Boolean(editor.placingImageId)}
+        colorPick={colorPick}
         onPlace={editor.placeSticker}
         onSelect={editor.selectSticker}
         onMove={(id, position) => editor.updateSticker(id, position, `move:${id}`)}

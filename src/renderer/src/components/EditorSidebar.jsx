@@ -1,5 +1,5 @@
 // The right-hand side: the skin list, then three tabs.
-//   Paint     colour, finish, paint materials   (PaintPanel)
+//   Paint     body and parts (rims...): colour, finish, materials (PaintPanel)
 //   Stickers  add / adjust stickers             (StickerPanel)
 //   Model     facts about the kn5 file          (ModelInfo)
 
@@ -15,7 +15,7 @@ const TABS = [
   ['model', 'Model']
 ]
 
-export default function EditorSidebar({ skin, loadingSkinId, skinProblems, onSelectSkin, editor, materials, finishSupported, loaded, built, onError }) {
+export default function EditorSidebar({ skin, loadingSkinId, skinProblems, onSelectSkin, editor, materials, loaded, built, onError }) {
   const [tab, setTab] = useState('paint')
 
   // Picking a sticker (on the car or while placing one) opens its tab.
@@ -56,7 +56,7 @@ export default function EditorSidebar({ skin, loadingSkinId, skinProblems, onSel
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {tab === 'paint' && <PaintPanel editor={editor} materials={materials} finishSupported={finishSupported} />}
+        {tab === 'paint' && <PaintPanel editor={editor} materials={materials} />}
         {tab === 'stickers' && <StickerPanel editor={editor} onError={onError} />}
         {tab === 'model' && <ModelInfo loaded={loaded} built={built} skinFiles={skin.skinData?.textures} />}
       </div>

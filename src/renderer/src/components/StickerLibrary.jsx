@@ -9,8 +9,9 @@
 // parent then starts placing it on the car. With `editText` set, the window
 // opens on the Text tab to change an existing text sticker.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { SHAPES, shapeImage, shapePreviewUrl } from '../stickers/shapes.js'
+import ColorField, { ColorContext } from './ColorField.jsx'
 import { DEFAULT_TEXT, FONTS, cleanTextSpec, renderTextSticker } from '../stickers/textSticker.js'
 import Notice from './Notice.jsx'
 
@@ -20,7 +21,6 @@ const TABS = [
   ['flags', 'Flags'],
   ['mine', 'My stickers']
 ]
-const SWATCHES = ['#ffffff', '#111111', '#c8102e', '#1d4ed8', '#facc15', '#15803d', '#f97316', '#a855f7']
 
 /** A blob: URL for some bytes, freed when they change or the component goes away. */
 function useBlobUrl(bytes, mime) {
@@ -29,42 +29,32 @@ function useBlobUrl(bytes, mime) {
   return url
 }
 
-function ColorRow({ label, value, onChange, testId }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-zinc-400">{label}</span>
-      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="h-7 w-10 cursor-pointer rounded border border-zinc-700 bg-transparent" data-testid={testId} />
-      {SWATCHES.map((c) => (
-        <button
-          key={c}
-          onClick={() => onChange(c)}
-          aria-label={`Use colour ${c}`}
-          className={`h-5 w-5 rounded-full border ${value === c ? 'border-white ring-2 ring-rose-500' : 'border-zinc-600'}`}
-          style={{ backgroundColor: c }}
-        />
-      ))}
-    </div>
-  )
-}
-
 // ------------------------------------------------------------------ Shapes --
 
 function ShapesTab({ onPick }) {
   const [color, setColor] = useState('#c8102e')
+  const [color2, setColor2] = useState('#111111')
+  const [second, setSecond] = useState(false) // use a second colour (background part or outline)
+  const colors = { color, color2: second ? color2 : null }
   return (
     <div className="space-y-3">
-      <ColorRow label="Colour" value={color} onChange={setColor} testId="shape-color" />
-      <p className="text-xs text-zinc-500">You can change the colour, size and stretch later in the sticker's settings.</p>
+      <ColorField label="Colour" value={color} onChange={setColor} testId="shape-color" />
+      <label className="flex items-center gap-2 text-sm text-zinc-300">
+        <input type="checkbox" checked={second} onChange={(e) => setSecond(e.target.checked)} data-testid="shape-second" />
+        Second colour <span className="text-xs text-zinc-500">(the background of a board or roundel, or an outline)</span>
+      </label>
+      {second && <ColorField label="Second" value={color2} onChange={setColor2} testId="shape-color2" />}
+      <p className="text-xs text-zinc-500">Both colours can be changed later in the sticker's settings.</p>
       <div className="grid grid-cols-5 gap-2">
         {SHAPES.map((shape) => (
           <button
             key={shape.id}
-            onClick={() => onPick(async () => shapeImage(shape, color))}
+            onClick={() => onPick(async () => shapeImage(shape, colors))}
             title={shape.name}
             data-shape={shape.id}
             className="flex flex-col items-center gap-1 rounded-md border border-zinc-800 bg-zinc-800/60 p-2 hover:border-rose-500"
           >
-            <img src={shapePreviewUrl(shape, color)} alt="" className="h-14 w-full object-contain" />
+            <img src={shapePreviewUrl(shape, colors)} alt="" className="h-14 w-full object-contain" />
             <span className="w-full truncate text-center text-[11px] text-zinc-400">{shape.name}</span>
           </button>
         ))}
@@ -119,7 +109,7 @@ function TextTab({ editText, onPick }) {
           </button>
         ))}
       </div>
-      <ColorRow label="Text" value={spec.color} onChange={(color) => set({ color })} testId="text-color" />
+      <ColorField label="Text" value={spec.color} onChange={(color) => set({ color })} testId="text-color" />
       <div className="flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm text-zinc-300">
           <input type="checkbox" checked={spec.outline} onChange={(e) => set({ outline: e.target.checked })} />
@@ -130,7 +120,7 @@ function TextTab({ editText, onPick }) {
           Slanted
         </label>
       </div>
-      {spec.outline && <ColorRow label="Outline" value={spec.outlineColor} onChange={(outlineColor) => set({ outlineColor })} />}
+      {spec.outline && <ColorField label="Outline" value={spec.outlineColor} onChange={(outlineColor) => set({ outlineColor })} testId="text-outline-color" />}
       <div className="flex h-24 items-center justify-center rounded-md bg-[repeating-conic-gradient(#3f3f46_0_25%,#27272a_0_50%)] bg-[length:16px_16px] p-2">
         {previewUrl && <img src={previewUrl} alt="Preview" className="max-h-full max-w-full object-contain" />}
       </div>
@@ -258,6 +248,9 @@ function MineTab({ onPick, onError }) {
 // ------------------------------------------------------------------ window --
 
 export default function StickerLibrary({ editText = null, onPick, onPickFile, onClose }) {
+  // While "Pick from car" is waiting for a click, this window steps aside
+  // (stays open, keeps what you typed) so the whole car can be clicked.
+  const { picking } = useContext(ColorContext)
   const [tab, setTab] = useState(editText ? 'text' : 'shapes')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -277,7 +270,7 @@ export default function StickerLibrary({ editText = null, onPick, onPickFile, on
 
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-6"
+      className={`fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-6 ${picking ? 'hidden' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="Sticker library"

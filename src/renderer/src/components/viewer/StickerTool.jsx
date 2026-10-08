@@ -5,6 +5,7 @@
 //                       mirrored twin moves the original, mirrored back)
 //   Shift + wheel       resize the selected sticker
 //   Alt + wheel         rotate the selected sticker
+//   picking a colour    click anywhere on the car: its exact colour (colorPick.js)
 //   anywhere else       the camera orbits as usual
 //
 // How we find what's under the mouse: a "raycaster" shoots an invisible ray
@@ -19,29 +20,33 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { isShown } from '../../three/buildCarObject.js'
+import { carMeshes, isShown } from '../../three/buildCarObject.js'
+import { readColorAt } from '../../three/colorPick.js'
 import { decalBasis, decalCorners, isOnDecal, mirrorDecal, rotationFor } from '../../three/decalMath.js'
 import { liveryMeshes } from '../../three/liveryCompositor.js'
 
 const mirrorPoint = (p) => ({ x: -p.x, y: p.y, z: p.z })
 
-export default function StickerTool({ built, decals, bodyIds, selectedId, placing, onPlace, onSelect, onMove, onTransform }) {
+export default function StickerTool({ built, decals, bodyIds, noStickerIds, selectedId, placing, colorPick, onPlace, onSelect, onMove, onTransform }) {
   const gl = useThree((state) => state.gl)
   const camera = useThree((state) => state.camera)
   const invalidate = useThree((state) => state.invalidate)
 
   // Only visible parts that can carry stickers can be hit: the paint, and
-  // other parts sharing its texture (like carbon panels).
+  // other parts sharing its texture (like carbon panels), never wheels.
   const bodyKey = bodyIds.join(',')
   const bodyMeshes = useMemo(
-    () => liveryMeshes(built, bodyIds).filter(isShown),
+    () => liveryMeshes(built, bodyIds, noStickerIds).filter(isShown),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [built, bodyKey]
+    [built, bodyKey, noStickerIds]
   )
+
+  // For colour picking, every visible part of the car can be clicked.
+  const allMeshes = useMemo(() => carMeshes(built.object).filter(isShown), [built])
 
   // Event listeners are added once; they read the newest props from here.
   const latest = useRef({})
-  latest.current = { decals, selectedId, placing, onPlace, onSelect, onMove, onTransform }
+  latest.current = { decals, selectedId, placing, colorPick, onPlace, onSelect, onMove, onTransform }
 
   useEffect(() => {
     const canvas = gl.domElement
@@ -111,7 +116,19 @@ export default function StickerTool({ built, decals, bodyIds, selectedId, placin
 
     function onPointerDown(event) {
       if (event.button !== 0) return
-      const { placing, onPlace, onSelect } = latest.current
+      const { placing, colorPick, onPlace, onSelect } = latest.current
+      if (colorPick) {
+        // Picking a colour: read the livery colour where the car was clicked.
+        const rect = canvas.getBoundingClientRect()
+        pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
+        raycaster.setFromCamera(pointer, camera)
+        const hit = raycaster.intersectObjects(allMeshes, false)[0]
+        if (hit) {
+          ours(event)
+          colorPick(readColorAt(gl, hit.object.material, hit.uv))
+        }
+        return
+      }
       const hit = hitPaint(event)
       if (placing) {
         if (hit) {
@@ -133,8 +150,8 @@ export default function StickerTool({ built, decals, bodyIds, selectedId, placin
     function onPointerMove(event) {
       if (!drag) {
         // Hover feedback only.
-        const { placing, selectedId } = latest.current
-        if (placing) canvas.style.cursor = 'crosshair'
+        const { placing, selectedId, colorPick } = latest.current
+        if (placing || colorPick) canvas.style.cursor = 'crosshair'
         else {
           const hit = selectedId && hitPaint(event)
           canvas.style.cursor = hit && stickerAt(hit.point)?.id === selectedId ? 'grab' : ''
@@ -202,7 +219,7 @@ export default function StickerTool({ built, decals, bodyIds, selectedId, placin
       window.removeEventListener('keydown', onKeyDown)
       canvas.style.cursor = ''
     }
-  }, [gl, camera, built, bodyMeshes])
+  }, [gl, camera, built, bodyMeshes, allMeshes])
 
   // Outline of the selected sticker (solid) and its mirrored twin (faint),
   // drawn on top of everything so it's visible even behind the car.

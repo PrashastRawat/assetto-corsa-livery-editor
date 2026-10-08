@@ -14,7 +14,7 @@ import * as THREE from 'three'
 import CarModel from './CarModel.jsx'
 import StudioEnvironment from './StudioEnvironment.jsx'
 
-export default function CarViewer({ model, skinData, skinPending, editor, liveryRef, viewRef, background = '#16181d', onBuilt, onBuildError, onSkinApplied }) {
+export default function CarViewer({ model, skinData, skinPending, editor, liveryRef, viewRef, colorPick, background = '#16181d', onBuilt, onBuildError, onSkinApplied }) {
   const [groundSize, setGroundSize] = useState(10)
 
   const handleBuilt = useCallback(
@@ -49,6 +49,7 @@ export default function CarViewer({ model, skinData, skinPending, editor, livery
         editor={editor}
         liveryRef={liveryRef}
         viewRef={viewRef}
+        colorPick={colorPick}
         onBuilt={handleBuilt}
         onBuildError={onBuildError}
         onSkinApplied={onSkinApplied}

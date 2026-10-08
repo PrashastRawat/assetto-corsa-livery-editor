@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CarList from './components/CarList.jsx'
 import CarLoadError from './components/CarLoadError.jsx'
+import { ColorContext } from './components/ColorField.jsx'
 import EditorSidebar from './components/EditorSidebar.jsx'
 import EditorToolbar from './components/EditorToolbar.jsx'
 import LoadProgress from './components/LoadProgress.jsx'
@@ -27,9 +28,12 @@ import { useEditorShortcuts } from './hooks/useEditorShortcuts.js'
 import { emptyEdit, useLiveryEditor } from './hooks/useLiveryEditor.js'
 import { useSkinSaving } from './hooks/useSkinSaving.js'
 import { useSkins } from './hooks/useSkins.js'
+import { liveryColors } from './liveryColors.js'
 import { editFromProject } from './skinProject.js'
+import { cleanShapeSpec } from './stickers/shapes.js'
+import { cleanTextSpec } from './stickers/textSticker.js'
 import { describeMaterials, guessBodyMaterialIds } from './three/bodyPaint.js'
-import { slotTextureName } from './three/kn5Materials.js'
+import { guessPartMaterialIds } from './three/paintParts.js'
 
 export default function App() {
   // undefined = still asking main; null = never chosen; string = the folder
@@ -104,17 +108,67 @@ export default function App() {
     if (editorFor.current === key) return
     editorFor.current = key
     const guess = [...guessBodyMaterialIds(materials)].sort((a, b) => a - b)
+    const partGuess = guessPartMaterialIds(materials, guess) // rims, calipers, carbon
     const project = skin.skinData?.project
     if (project) {
       editor.reset(
-        editFromProject(project.data, loaded.model.materials, guess),
-        project.images.map((image) => ({ ...image, aspect: 1 }))
+        editFromProject(project.data, loaded.model.materials, guess, partGuess),
+        project.images.map(({ text, shape, ...image }) => ({
+          ...image,
+          aspect: 1,
+          // How a text or shape sticker was made, checked (the file could contain anything).
+          ...(text ? { text: cleanTextSpec(text) } : {}),
+          ...(cleanShapeSpec(shape) ? { shape: cleanShapeSpec(shape) } : {})
+        }))
       )
     } else {
-      editor.reset(emptyEdit(guess))
+      editor.reset(emptyEdit(guess, partGuess))
     }
     setMessage(null)
   }, [loaded, skin.pending, skin.skinData, materials, editor.reset])
+
+  // --- colours: "Your car" palette and "Pick from car" (ColorField.jsx) -------
+
+  // While picking, the next click on the car answers this request (StickerTool).
+  const [pickRequest, setPickRequest] = useState(null) // { resolve } or null
+  const [recentColors, setRecentColors] = useState([]) // picked from the car, newest first
+  const pickFromCar = useCallback(
+    () =>
+      new Promise((resolve) => {
+        setPickRequest((current) => {
+          current?.resolve(null) // a new pick replaces an unfinished one
+          return { resolve }
+        })
+      }),
+    []
+  )
+  const finishPick = useCallback(
+    (color) => {
+      pickRequest?.resolve(color)
+      setPickRequest(null)
+      if (color) setRecentColors((list) => [color, ...list.filter((c) => c !== color)].slice(0, 8))
+    },
+    [pickRequest]
+  )
+  // Esc cancels picking (in the capture phase, before any other Esc handling).
+  useEffect(() => {
+    if (!pickRequest) return
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      finishPick(null)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [pickRequest, finishPick])
+  const colorContext = useMemo(
+    () => ({
+      palette: liveryColors({ edit: editor.edit, images: editor.images, recent: recentColors }),
+      pickFromCar,
+      picking: Boolean(pickRequest)
+    }),
+    [editor.edit, editor.images, recentColors, pickFromCar, pickRequest]
+  )
 
   // Main asks this before the window closes (see src/main/index.js).
   const dirty = editor.dirty
@@ -126,12 +180,6 @@ export default function App() {
   const confirmDiscard = useCallback(
     () => !dirty || window.confirm('Your livery has unsaved changes. Discard them?'),
     [dirty]
-  )
-
-  // Can the finish be saved? Only if a paint material has a finish texture (txMaps).
-  const finishSupported = useMemo(
-    () => Boolean(loaded) && editor.edit.bodyIds.some((id) => slotTextureName(loaded.model.materials[id], 'txMaps')),
-    [loaded, editor.edit.bodyIds]
   )
 
   // --- actions --------------------------------------------------------------
@@ -249,6 +297,7 @@ export default function App() {
   const loadingSkinId = skin.pending ? skin.selectedSkinId : null
 
   return (
+    <ColorContext.Provider value={colorContext}>
     <div className="flex h-full flex-col">
       <TopBar acFolder={acFolder} onChooseFolder={chooseFolder} />
       <div className="flex min-h-0 flex-1">
@@ -270,6 +319,7 @@ export default function App() {
                 editor={editor}
                 liveryRef={liveryRef}
                 viewRef={viewRef}
+                colorPick={pickRequest ? finishPick : null}
                 background={background}
                 onBuilt={car.markBuilt}
                 onBuildError={car.markBuildFailed}
@@ -327,6 +377,14 @@ export default function App() {
                 </div>
               )}
 
+              {pickRequest && (
+                <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center">
+                  <span className="rounded-full bg-rose-600 px-4 py-1.5 text-sm font-medium text-white shadow-lg" data-testid="picking-banner">
+                    Click the car to pick a colour · Esc to cancel
+                  </span>
+                </div>
+              )}
+
               {skinLoading && (
                 <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center">
                   <span className="animate-pulse rounded-full bg-zinc-950/80 px-4 py-1.5 text-sm text-zinc-200" data-testid="skin-loading-banner">
@@ -379,7 +437,6 @@ export default function App() {
             onSelectSkin={selectSkin}
             editor={editor}
             materials={materials}
-            finishSupported={finishSupported}
             loaded={loaded}
             built={car.built}
             onError={(text) => setMessage({ kind: 'error', title: 'Couldn’t add the sticker', text })}
@@ -398,5 +455,6 @@ export default function App() {
         />
       )}
     </div>
+    </ColorContext.Provider>
   )
 }

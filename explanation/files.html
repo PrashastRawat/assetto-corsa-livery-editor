@@ -460,7 +460,7 @@
             <h4>Key parts</h4>
             <ul>
               <li><code>listSkins(acRoot, carId)</code>: one entry per folder, with the name from <code>ui_skin.json</code> (or the folder name), number, driver, texture file names, the icon bytes, and <code>editable</code> (it has <code>editrace\project.json</code>). Sorted with <code>numeric: true</code>, so "skin_2" comes before "skin_10". Leftover <code>.editrace-saving</code>/<code>.editrace-old</code> folders (see below) are never listed.</li>
-              <li><code>loadSkinTextures(acRoot, carId, skinId)</code>: the bytes of every car texture in one skin (menu pictures left out), plus <code>project</code>: the parsed <code>project.json</code> with its base textures and pictures (a text sticker's picture keeps its settings, for <em>Edit text…</em>), or <code>null</code>.</li>
+              <li><code>loadSkinTextures(acRoot, carId, skinId)</code>: the bytes of every car texture in one skin (menu pictures left out), plus <code>project</code>: the parsed <code>project.json</code> with its base textures and pictures (a text sticker's picture keeps its settings, for <em>Edit text…</em>, and a library shape its colours), or <code>null</code>.</li>
               <li><code>assertProjectPath()</code>: project files may only be called <code>base/&lt;name&gt;</code> or <code>images/&lt;name&gt;</code>. A regular expression checks the shape and <a href="#f-src-main-safeName-js">assertPlainName</a> the name, so neither a project file nor a request from the UI can point outside the project folder.</li>
               <li><code>skinFolderName("My Blue Skin!")</code> → <code>"my_blue_skin"</code>: accents removed, only letters, digits and <code>_</code>.</li>
               <li><code>writeSkinFolder(target, sourceDir, content)</code>: fills an empty folder. It copies the source skin's files except the ones being replaced, its <code>ui_skin.json</code>, its <code>preview.jpg</code> (which shows the old paint) and sub-folders, then writes the new textures, icon, a new <code>preview.jpg</code> (a photo of your livery), a new <code>ui_skin.json</code> (keeping driver/number/team) and the project.</li>
@@ -755,7 +755,7 @@
             <ul>
               <li><a href="#f-src-renderer-src-hooks-useCarModel-js">useCarModel</a>: loading the kn5 file.</li>
               <li><a href="#f-src-renderer-src-hooks-useSkins-js">useSkins</a>: the car's skins and the selected skin's files.</li>
-              <li><a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor</a>: the livery being edited (colour, finish, stickers) with undo/redo.</li>
+              <li><a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor</a>: the livery being edited (body, parts, finish, stickers) with undo/redo.</li>
               <li><a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving</a>: saving. <code>liveryRef</code> is a ref the 3D view fills with <code>{ exportSkin }</code>, so saving can read the painted textures from the graphics card.</li>
               <li><a href="#f-src-renderer-src-hooks-useEditorShortcuts-js">useEditorShortcuts</a>: Ctrl+Z, Ctrl+S, Delete…</li>
             </ul>
@@ -769,11 +769,25 @@
             <h4>Starting an edit</h4>
             <p>
               Whenever a different car, kn5 file or skin is showing, an effect calls <code>editor.reset(...)</code>. For a skin made
-              by EDITRace it restores the saved layers with <a href="#f-src-renderer-src-skinProject-js">editFromProject()</a>; for any
-              other skin it starts empty, with the <a href="#f-src-renderer-src-three-bodyPaint-js">guessed</a> paint materials. The key
+              by EDITRace it restores the saved layers with <a href="#f-src-renderer-src-skinProject-js">editFromProject()</a>
+              (the saved text and shape settings of sticker pictures are checked with <code>cleanTextSpec</code> and
+              <code>cleanShapeSpec</code> first: a project file can contain anything); for any other skin it starts empty, with
+              the <a href="#f-src-renderer-src-three-bodyPaint-js">guessed</a> paint materials and the
+              <a href="#f-src-renderer-src-three-paintParts-js">guessed</a> rims, calipers and carbon. The key
               <code>carId|kn5File|skinId</code> remembers what the editor was started for, so re-reading the same skin right after
               saving does <em>not</em> wipe your undo history.
             </p>
+            <h4>Colours: "Your car" and "Pick from car"</h4>
+            <p>
+              Every colour control in the app is a <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField</a>. They all
+              need the same two things, and App provides them through a <strong>context</strong>
+              (<code>&lt;ColorContext.Provider value={colorContext}&gt;</code> around the whole layout):
+            </p>
+            <ul>
+              <li><code>palette</code>: the colours the livery already uses, from <a href="#f-src-renderer-src-liveryColors-js">liveryColors()</a>, so the purple of your body is one click away for a sticker, a number or the rims.</li>
+              <li><code>pickFromCar()</code>: returns a <strong>Promise</strong> that is fulfilled with the colour of the next spot you click on the car. It stores the promise's <code>resolve</code> function in the state <code>pickRequest</code>; the 3D view gets <code>colorPick={finishPick}</code> while a pick is waiting, and <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a> calls it with the colour under the mouse. Esc cancels (a key listener in the <em>capture</em> phase, so it runs before any other Esc handling). Picked colours are remembered in <code>recentColors</code> and join the palette.</li>
+              <li><code>picking</code>: true while waiting. A banner says "Click the car to pick a colour", and the sticker library window steps aside so the whole car can be clicked.</li>
+            </ul>
             <h4>Not losing work</h4>
             <ul>
               <li><code>confirmDiscard()</code> asks before switching car, kn5 file, skin or folder while there are unsaved changes.</li>
@@ -801,8 +815,10 @@
               it: the sidebar panels change it, the 3D view draws it, and saving writes it. Each gets it through props.
               <code>useCallback</code> keeps the same function object between renders, so child components and effects that depend
               on it don't re-run needlessly. <code>useMemo</code> caches a computed value (the material list) until its inputs change.
+              <strong>Context</strong> is for values that many components deep down need (the colour palette): instead of passing
+              a prop through every level, a component reads it with <code>useContext(ColorContext)</code>.
             </p>
-            <p class="links"><strong>Connected to:</strong> every file in <a href="#folder-components">components/</a> and <a href="#folder-hooks">hooks/</a>, <a href="#f-src-renderer-src-skinProject-js">skinProject.js</a>, <a href="#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a>, <a href="#f-src-preload-index-js">window.editrace</a></p>
+            <p class="links"><strong>Connected to:</strong> every file in <a href="#folder-components">components/</a> and <a href="#folder-hooks">hooks/</a>, <a href="#f-src-renderer-src-skinProject-js">skinProject.js</a>, <a href="#f-src-renderer-src-liveryColors-js">liveryColors.js</a>, <a href="#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a>, <a href="#f-src-renderer-src-three-paintParts-js">paintParts.js</a>, <a href="#f-src-preload-index-js">window.editrace</a></p>
             <p class="try"><strong>Try it:</strong> change the text in <code>confirmDiscard</code>, make a change in the app, then click another car.</p>
           </article>
 
@@ -810,15 +826,37 @@
             <header><h3>src/renderer/src/skinProject.js</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">Converts the editor's state to <code>editrace\project.json</code> and back (v0.3).</p>
             <ul>
-              <li><code>buildProject({ carId, edit, materials, images, bases, baseSkinId, appVersion })</code> returns the JSON text plus the files to store next to it: <code>base/…</code> (the clean textures) and <code>images/…</code> (sticker pictures). Only pictures a sticker still uses are saved, so deleted stickers don't leave their pictures behind. A text sticker's picture also stores how it was made (its <code>text</code> settings).</li>
-              <li>Paint materials are saved by <strong>name</strong> (<code>"CAR_Livrea"</code>), not by number. If a car mod is updated and its materials end up in a different order, the names still match.</li>
-              <li><code>editFromProject(data, materials, fallbackBodyIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, settings added in later versions start the way those older stickers looked (<code>mirrorFlip</code> and <code>panelOnly</code> off, <code>fit</code> "project", <code>tint</code> white), and missing material names fall back to the guess. A hand-edited or damaged file can't crash the editor.</li>
+              <li><code>buildProject({ carId, edit, materials, images, bases, baseSkinId, appVersion })</code> returns the JSON text plus the files to store next to it: <code>base/…</code> (the clean textures) and <code>images/…</code> (sticker pictures). Only pictures a sticker still uses are saved, so deleted stickers don't leave their pictures behind. A text sticker's picture also stores how it was made (its <code>text</code> settings), a library shape its id and colours (<code>shape</code>), so both can be changed after reopening.</li>
+              <li>Paint materials are saved by <strong>name</strong> (<code>"CAR_Livrea"</code>), not by number, and so are the materials of each part (<code>"parts": { "rims": { "enabled", "color", "keepTexture", "finish", "materials": ["CAR_Cerchione"] } }</code>). If a car mod is updated and its materials end up in a different order, the names still match.</li>
+              <li><code>editFromProject(data, materials, fallbackBodyIds, fallbackPartIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, settings added in later versions start the way those older stickers looked (<code>mirrorFlip</code> and <code>panelOnly</code> off, <code>fit</code> "project", <code>tint</code> white), and missing material names fall back to the guess. A hand-edited or damaged file can't crash the editor.</li>
+              <li><code>partsFromProject()</code> does the same for the parts. A project from before parts existed gets the guessed parts, switched off. A material is only used once: one already in the body (or an earlier part) is skipped, because a material can only have one colour.</li>
             </ul>
             <p>
               The file starts with <code>"format": "editrace-skin", "version": 1</code>. If a later EDITRace stores more, the version
               number tells it how to read older files.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-main-skins-js">main/skins.js</a> <a href="#f-tests-skinProject-test-js">skinProject.test.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-three-paintParts-js">paintParts.js</a> <a href="#f-src-main-skins-js">main/skins.js</a> <a href="#f-tests-skinProject-test-js">skinProject.test.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-liveryColors-js" data-path="src/renderer/src/liveryColors.js">
+            <header><h3>src/renderer/src/liveryColors.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">"Your car": every colour the livery already uses, offered in every colour control.</p>
+            <p>
+              You paint the body purple and want that <em>same</em> purple for a number. Picking it again by eye never matches
+              exactly, so <code>liveryColors({ edit, images, recent })</code> collects the colours from the edit itself, most
+              important first, without repeats, at most 16:
+            </p>
+            <ol>
+              <li>the body colour (if painted) and every painted part (rims, calipers, carbon);</li>
+              <li>each sticker's colour (a white <code>tint</code> is skipped: it means "the picture's own colours", not a choice);</li>
+              <li>the colours of text stickers (fill and outline) and library shapes (both colours), read from the settings their pictures remember;</li>
+              <li>colours you picked from the car (<code>recent</code>).</li>
+            </ol>
+            <p>
+              <code>normalizeHex()</code> accepts only real 6-digit colours (<code>"#ABCDEF"</code> → <code>"#abcdef"</code>),
+              so the same colour written in capitals isn't listed twice, and nothing strange from a project file gets through.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-tests-paintParts-test-js">paintParts.test.js</a></p>
           </article>
         </section>
 
@@ -929,21 +967,38 @@
 
           <article class="file" id="f-src-renderer-src-components-PaintPanel-jsx" data-path="src/renderer/src/components/PaintPanel.jsx">
             <header><h3>components/PaintPanel.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The "Paint" tab: body colour, finish (gloss, satin, matte), and which materials count as paint.</p>
-            <ul>
-              <li><code>&lt;input type="color"&gt;</code> is the browser's own colour picker. Its <code>onChange</code> fires continuously while you drag, which is what makes the colour change <em>live</em>. Because <code>setPaint</code> uses the merge key <code>'paint'</code>, a whole drag becomes <em>one</em> undo step.</li>
-              <li>Swatches: quick colours. Picking any colour also switches paint on.</li>
-              <li>"Keep livery texture (tint it)" switches between solid colour and colour multiplied over the original texture.</li>
-              <li>"Show original paint" sets <code>enabled: false</code>: stickers and finish stay, the colour goes.</li>
-              <li><strong>Finish</strong> (v0.3): four buttons from <a href="#f-src-renderer-src-three-finishes-js">FINISHES</a>, styled as a radio group (<code>role="radio"</code>). If the car's paint has no finish texture, a note says the finish shows in the preview but can't be saved.</li>
-              <li>The checkbox list lets you fix the automatic guess of which materials are paint. It opens by itself if nothing was recognised. Colour and finish go only on these materials; stickers also go on other parts that use the same livery image.</li>
-            </ul>
+            <p class="summary">The "Paint" tab: pick a part of the car (Body, Rims, Calipers, Carbon), then its colour, finish and materials.</p>
             <p>
-              The panel holds no state of its own: everything comes from <code>editor.edit</code> and goes back through
-              <code>editor.setPaint</code>, <code>setFinish</code> and <code>toggleBodyMaterial</code>. <code>{ ...paint, color }</code>
-              copies the old settings and overrides one field, creating a new object for React.
+              Like the paint shop of a racing game: one part at a time. The four buttons at the top are a tab list
+              (<code>role="tab"</code>); a small dot shows each part's colour once it's painted. The chosen part is local state
+              (<code>useState('body')</code>): it's only about what this panel shows, so nobody else needs it.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-three-finishes-js">finishes.js</a> <a href="#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a> <a href="#f-src-renderer-src-components-EditorSidebar-jsx">EditorSidebar.jsx</a></p>
+            <h4>Body (<code>BodyPanel</code>)</h4>
+            <ul>
+              <li>A <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField</a>: the colour picker, "Pick from car", "Your car" and basic colours. Its <code>onChange</code> fires continuously while you drag, which makes the colour change <em>live</em>. Because <code>setPaint</code> uses the merge key <code>'paint'</code>, a whole drag becomes <em>one</em> undo step. Picking any colour also switches paint on.</li>
+              <li>"Keep livery texture (tint it)" switches between solid colour and colour multiplied over the original texture. "Show original paint" sets <code>enabled: false</code>: stickers and finish stay, the colour goes.</li>
+              <li><strong>Finish</strong>: four buttons from <a href="#f-src-renderer-src-three-finishes-js">FINISHES</a> (<code>FinishPicker</code>). If none of the materials has a finish texture, a note says the finish shows in the preview but can't be saved.</li>
+              <li>The paint materials list opens by itself if nothing was recognised.</li>
+            </ul>
+            <h4>A part (<code>PartPanel</code>)</h4>
+            <ul>
+              <li>How many materials were recognised ("Paints only the rims (3 materials), never the tyres or the body"), or a note to tick them if none were.</li>
+              <li>Colour, and <strong>Keep details</strong> (on by default): the original's light and shade stay, so a silver rim becomes a purple rim with its spokes and edges. Off, it's one flat colour.</li>
+              <li>Its own finish, and "Original rims" (colour off, finish back to original).</li>
+            </ul>
+            <h4>The materials list (<code>MaterialList</code>)</h4>
+            <p>
+              Every material of the car, ticked if it's in the shown part. A little tag says where the others are ("Body", "Rims").
+              Ticking a material <em>moves</em> it here: a material can only have one colour
+              (<a href="#f-src-renderer-src-three-paintParts-js">toggleMaterial</a>). For long lists a search box filters by name.
+            </p>
+            <p>
+              The panel holds no livery state of its own: everything comes from <code>editor.edit</code> and goes back through
+              <code>editor.setPaint</code>, <code>setFinish</code>, <code>setPart</code> and <code>toggleLayerMaterial</code>.
+              <code>{ ...paint, color }</code> copies the old settings and overrides one field, creating a new object for React.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-three-paintParts-js">paintParts.js</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-src-renderer-src-three-finishes-js">finishes.js</a> <a href="#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a> <a href="#f-src-renderer-src-components-EditorSidebar-jsx">EditorSidebar.jsx</a></p>
+            <p class="try"><strong>Try it:</strong> open the Abarth, click <em>Rims</em>, pick a colour, then untick <em>Keep details</em> and see the spokes go flat.</p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-StickerPanel-jsx" data-path="src/renderer/src/components/StickerPanel.jsx">
@@ -953,30 +1008,52 @@
               <li><strong>+ Add sticker…</strong> opens the <a href="#f-src-renderer-src-components-StickerLibrary-jsx">sticker library</a>. Whatever you choose there goes to <code>editor.addStickerImage()</code>, then a hint asks you to click on the paint. Esc or "Cancel" stops placing. The library's "From a file on your PC…" uses <code>editor.addSticker()</code> (the file dialog).</li>
               <li>The layer list shows the top layer first, like most image editors, each with a thumbnail. ⇋ marks mirrored stickers.</li>
               <li>Sliders for the selected sticker: <strong>Size</strong> (2 to 400 cm wide), <strong>Stretch</strong> (height ÷ width), <strong>Rotation</strong> and <strong>Opacity</strong>. Each slider uses its own merge key (<code>'size:&lt;id&gt;'</code>…), so one slide is one undo step.</li>
-              <li><strong>Colour</strong> (the sticker's <code>tint</code>): multiplies the picture, so white parts become exactly this colour. That's how one white library shape works in every colour. "Original colours" sets it back to white.</li>
+              <li><strong>Colours</strong> (<code>StickerColors</code>), depending on the sticker:
+                <ul>
+                  <li>a library <strong>shape</strong>: its colour and its second colour (the background of a number board or roundel, or an outline for the others), each with "Pick from car" and "Your car";</li>
+                  <li>a <strong>text or number</strong>: the text colour and the outline (on/off and its colour);</li>
+                  <li>any other picture (a flag, your own file): one colour that is washed over it (<code>tint</code>: white parts become exactly this colour), and "Original colours".</li>
+                </ul>
+              </li>
               <li><strong>Edit text…</strong>, only for text stickers: opens the library on the Text tab with the sticker's settings; <code>editor.replaceStickerImage()</code> swaps in the new picture.</li>
               <li><strong>Fit on the car</strong>: <em>Wrap like vinyl</em> (the default; bends with curves like an engine cover, see <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a>) or <em>Project onto body</em> (like a slide projector). The hint under the buttons explains the selected one.</li>
               <li><strong>Mirror to other side</strong>: a twin appears at the same spot on the other side of the car. Unticked, the sticker stays on one side only. When ticked, <strong>Flip picture on the other side</strong> appears: off, the twin reads the right way round (for text); on, it's a mirror image (for arrows and stripes).</li>
               <li><strong>Only on this panel</strong>: the sticker is cut off at the edges of the panel under its centre, e.g. it stays on the door instead of running onto the wing (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>).</li>
               <li><strong>Flip picture</strong>, then ↑ Up / ↓ Down (layer order), Copy and Delete.</li>
             </ul>
+            <h4>Recolouring = drawing the picture again</h4>
+            <p>
+              A shape or text sticker's picture is <em>drawn</em> in its colours, so a new colour means a new picture
+              (<a href="#f-src-renderer-src-stickers-shapes-js">shapeImage</a> or
+              <a href="#f-src-renderer-src-stickers-textSticker-js">renderTextSticker</a>). Dragging in a colour picker sends dozens
+              of colours a second, so <code>useRedraw</code> waits until 150 ms after the last one (a <em>debounce</em>) and
+              shows the chosen colours in the meantime (<code>shown</code>). <code>latestRun</code> counts the requests, so a slow
+              older drawing never replaces a newer one. All redraws of one drag share the merge key
+              <code>'recolour:&lt;id&gt;'</code>: one undo step.
+            </p>
             <p>
               <code>Slider</code> and <code>Option</code> (a checkbox with a hint underneath) are tiny components defined in the
               same file, because the sliders and checkboxes only differ in their text and numbers. Moving, resizing and rotating
               directly on the car is handled by <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a>.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-StickerLibrary-jsx" data-path="src/renderer/src/components/StickerLibrary.jsx">
             <header><h3>components/StickerLibrary.jsx</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">The sticker library window: shapes, text and numbers, flags, and your own pictures.</p>
             <ul>
-              <li><strong>Shapes</strong> (<code>ShapesTab</code>): pick a colour, then a shape from <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a>. The previews are drawn in that colour.</li>
+              <li><strong>Shapes</strong> (<code>ShapesTab</code>): pick a colour and, if you like, a <em>second colour</em>, then a shape from <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a>. The previews are drawn in those colours.</li>
               <li><strong>Text &amp; numbers</strong> (<code>TextTab</code>): type the text, pick one of six racing fonts (each button shows your text in that font), text and outline colours, slanted. A live preview is redrawn 120 ms after you stop typing (a "debounce": <code>setTimeout</code>, cancelled by the next change). Drawing happens in <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a>.</li>
               <li><strong>Flags</strong> (<code>FlagsTab</code>): <code>import('../stickers/flags.js')</code> with brackets is a <em>dynamic import</em>: the 2 MB of flag drawings are loaded only when this tab is opened. A search box filters by country name.</li>
               <li><strong>My stickers</strong> (<code>MineTab</code>): your pictures from <a href="#f-src-main-stickerLibrary-js">Documents\EDITRace\Stickers</a>, with <em>Add pictures…</em>, <em>Open folder</em> and <em>Refresh</em>.</li>
             </ul>
+            <p>
+              Every colour control is a <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField</a>, so the colours of
+              your car are offered everywhere. When you press <em>Pick from car</em>, the window doesn't close (what you typed
+              stays) but hides itself while <code>picking</code> is true (read from <code>ColorContext</code>), so the car is free
+              to click. It comes back with the picked colour filled in.
+            </p>
             <p>
               Every choice goes through <code>pick(makePicture)</code>: it shows "Preparing…", makes the picture (drawing text or
               reading a file can take a moment), hands it to <code>onPick</code>, and keeps any error inside the window. Keys
@@ -984,7 +1061,27 @@
               triggers the editor's shortcuts; Esc closes it. <code>useBlobUrl</code> is a small custom hook that makes a
               <code>blob:</code> URL for some bytes and frees it again.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a> <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a> <a href="#f-src-renderer-src-stickers-flags-js">flags.js</a> <a href="#f-src-main-stickerLibrary-js">main/stickerLibrary.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a> <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a> <a href="#f-src-renderer-src-stickers-flags-js">flags.js</a> <a href="#f-src-main-stickerLibrary-js">main/stickerLibrary.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-ColorField-jsx" data-path="src/renderer/src/components/ColorField.jsx">
+            <header><h3>components/ColorField.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The one colour control used everywhere: body, parts, stickers, text, shapes.</p>
+            <ul>
+              <li>The browser's own colour picker (<code>&lt;input type="color"&gt;</code>) and the colour as text (<code>#7E22CE</code>).</li>
+              <li><strong>⌖ Pick from car</strong>: click any spot on the car to take its exact colour. The button calls <code>pickFromCar()</code>, waits (<code>await</code>) for the click, and passes the colour on, unless you pressed Esc (then it gets <code>null</code>).</li>
+              <li><strong>Your car</strong>: round swatches with every colour the livery already uses (<a href="#f-src-renderer-src-liveryColors-js">liveryColors.js</a>).</li>
+              <li>Eight basic colours. The swatch matching the current colour gets a ring.</li>
+            </ul>
+            <h4>Context</h4>
+            <p>
+              <code>ColorContext = createContext(...)</code> makes a "channel" that <a href="#f-src-renderer-src-App-jsx">App</a>
+              fills with <code>{ palette, pickFromCar, picking }</code>. Any ColorField, however deep, reads it with
+              <code>useContext(ColorContext)</code>, so the panels in between don't have to pass the palette along as props.
+              The value given to <code>createContext</code> is the default, used when there's no provider (an empty palette, no picking).
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-liveryColors-js">liveryColors.js</a> <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-three-colorPick-js">colorPick.js</a></p>
+            <p class="try"><strong>Try it:</strong> add a colour to <code>BASICS</code> (say <code>'#ec4899'</code>, pink); it appears in every colour control at once.</p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-PhotoPanel-jsx" data-path="src/renderer/src/components/PhotoPanel.jsx">
@@ -1049,7 +1146,7 @@
             <ul>
               <li><code>frameloop="demand"</code>: draw only when something changes, not 60 times a second.</li>
               <li><code>gl={{ toneMapping: THREE.NeutralToneMapping }}</code>: tone mapping converts bright 3D light into screen colours. The default (ACES) made the picked blue look pale; Neutral keeps colours true.</li>
-              <li>The skin, the editor and <code>liveryRef</code> are simply passed on to <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel</a>, which does the real work.</li>
+              <li>The skin, the editor, <code>liveryRef</code>, <code>viewRef</code> and <code>colorPick</code> (set while "Pick from car" waits for a click) are simply passed on to <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel</a>, which does the real work.</li>
               <li><code>&lt;ContactShadows&gt;</code> (from drei) draws a soft shadow under the car, sized to the car.</li>
               <li><code>&lt;OrbitControls makeDefault&gt;</code>: drag to orbit, right-drag to pan, scroll to zoom. <code>maxPolarAngle</code> stops the camera going below the ground. <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a> takes the mouse away from them when you grab a sticker.</li>
             </ul>
@@ -1067,12 +1164,15 @@
               <li><strong>Frame</strong> (when a new car is built): puts the camera at a 3/4 front view, far enough to fit the whole car (a little trigonometry with the camera's field of view).</li>
               <li><strong>Skin</strong>: while <code>skinPending</code> is true (the skin's files are still being read) it does nothing, so the old skin stays, or on first load the car stays hidden. Then <a href="#f-src-renderer-src-three-skinTextures-js">createSkinTextureSet()</a> makes GPU textures, <code>applySkinTextures()</code> swaps them in, the previous skin's textures are freed, and only then <code>setShown(true)</code>. That's why there's never a bare car "in between" two skins.</li>
               <li><strong>Sticker pictures</strong> (when the picture list changes): <a href="#f-src-renderer-src-three-stickerTexture-js">createStickerTexture()</a> once per picture, kept in a cache; pictures no longer in the list are freed.</li>
-              <li><strong>Paint</strong> (when the edit, skin or pictures change): the <a href="#f-src-renderer-src-three-liveryCompositor-js">LiveryCompositor</a> repaints the livery textures, then <code>invalidate()</code> asks for one new frame. <code>compositor.setup()</code> only re-runs when the car or the paint materials change, because it prepares a lot.</li>
+              <li><strong>Paint</strong> (when the edit, skin or pictures change): the <a href="#f-src-renderer-src-three-liveryCompositor-js">LiveryCompositor</a> repaints the livery textures, then <code>invalidate()</code> asks for one new frame. <code>compositor.setup()</code> only re-runs when the car or <em>which materials</em> are body or parts change (<code>layersKey</code>), because it prepares a lot; a new colour just repaints.</li>
             </ol>
             <p>
-              It also fills <code>liveryRef.current</code> with <code>{ exportSkin }</code> once the car is shown, which is how saving
-              (outside the canvas) reaches the compositor (inside it). <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a>
-              is rendered next to the car for the mouse work.
+              <code>noStickerIds</code> (<a href="#f-src-renderer-src-three-paintParts-js">noStickerMaterialIds</a>: wheels, brakes,
+              and whatever is in the rims or calipers) goes to both the compositor and
+              <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a>, so a sticker can neither be drawn
+              nor placed on a wheel. It also fills <code>liveryRef.current</code> with <code>{ exportSkin }</code> once the car is
+              shown, which is how saving (outside the canvas) reaches the compositor (inside it). StickerTool is rendered next to
+              the car for the mouse work, and gets <code>colorPick</code> for "Pick from car".
             </p>
             <h4>React worth knowing</h4>
             <p>
@@ -1080,23 +1180,24 @@
               a re-render, and without making an effect re-run (and rebuild the whole car) just because the parent passed a new
               function. <code>useMemo(() =&gt; new LiveryCompositor(gl), [gl])</code> creates the compositor once per renderer.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a> <a href="#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a> <a href="#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-three-paintParts-js">paintParts.js</a> <a href="#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-viewer-StickerTool-jsx" data-path="src/renderer/src/components/viewer/StickerTool.jsx">
             <header><h3>viewer/StickerTool.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">Everything you do to stickers with the mouse in the 3D view: place, select, drag, resize, rotate (v0.3).</p>
+            <p class="summary">Everything you do to stickers with the mouse in the 3D view: place, select, drag, resize, rotate, and pick a colour (v0.3).</p>
             <h4>What's under the mouse?</h4>
             <p>
               A <strong>raycaster</strong> shoots an invisible ray from the camera through the mouse position and reports the first
               triangle it hits on any part that can carry stickers (<code>liveryMeshes</code>: the paint, plus parts sharing its
-              texture), with the point and the surface's direction (its <em>normal</em>). That's the <em>smooth</em> normal, blended
-              from the triangle's corners, not the flat triangle's, so placing on a curve is steady. Both are converted into
-              <a href="#f-src-renderer-src-three-decalMath-js">car space</a>, where stickers are stored.
+              texture, never wheels or brakes), with the point and the surface's direction (its <em>normal</em>). That's the
+              <em>smooth</em> normal, blended from the triangle's corners, not the flat triangle's, so placing on a curve is
+              steady. Both are converted into <a href="#f-src-renderer-src-three-decalMath-js">car space</a>, where stickers are stored.
             </p>
             <h4>The mouse actions</h4>
             <ul>
-              <li><strong>Placing</strong>: a click on the paint creates the sticker there, turned so it's upright on screen (<code>rotationFor(normal, screenUp())</code>).</li>
+              <li><strong>Picking a colour</strong> (while <code>colorPick</code> is set): a click anywhere on the car (every visible part, not just the paint) reads the colour there with <a href="#f-src-renderer-src-three-colorPick-js">readColorAt()</a> and hands it back. The cursor becomes a crosshair. Nothing else happens on that click.</li>
+              <li><strong>Placing</strong>: a click on the paint creates the sticker there, turned so it's upright on screen (<code>rotationFor(normal, screenUp())</code>). A click on a wheel or a window does nothing; you keep placing.</li>
               <li><strong>Click on a sticker</strong> selects it and starts a drag. Clicking a mirrored twin works too: the original is moved to the mirrored spot.</li>
               <li><strong>Drag</strong>: each move puts the sticker where the mouse is, facing out of the new surface. Its angle <em>relative to the screen</em> is measured when you grab it (<code>screenAngleOf</code>) and kept while dragging, so it looks the same on screen as it slides from the bonnet over the wing onto the door.</li>
               <li><strong>Shift + wheel</strong>: size (6% per notch, 2 cm to 6 m). <strong>Alt + wheel</strong>: rotate 5° per notch.</li>
@@ -1121,7 +1222,7 @@
               dragging across the edge from the door to the bonnet flipped the sticker upside down on screen. Keeping the
               <em>on-screen</em> angle instead is how Forza-style editors behave, and it feels natural.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-src-renderer-src-three-colorPick-js">colorPick.js</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-viewer-StudioEnvironment-jsx" data-path="src/renderer/src/components/viewer/StudioEnvironment.jsx">
@@ -1179,6 +1280,8 @@
             <pre><code>{ paint:   { enabled, color: "#rrggbb", keepTexture },
   finish:  'original' | 'gloss' | 'satin' | 'matte',
   bodyIds: [paint material ids],
+  parts:   { rims, calipers, carbon }:
+           each { enabled, color, keepTexture, finish, materialIds },
   decals:  [stickers, see decalMath.js] }</code></pre>
             <p>
               It's never changed in place: every change makes a <em>new</em> object. That makes three things easy. Undo is just "go
@@ -1189,22 +1292,24 @@
             <h4>Undo history</h4>
             <ul>
               <li><code>historyReducer</code> keeps <code>{ past, present, future }</code>. A change pushes <code>present</code> onto <code>past</code> and clears <code>future</code>; undo and redo move one object between the lists. At most 200 steps are kept.</li>
-              <li><strong>Merge keys</strong>: dragging a sticker sends dozens of changes per second. Changes with the same key (<code>'move:&lt;id&gt;'</code>, <code>'paint'</code>…) less than 800 ms apart are merged into one undo step, so one Ctrl+Z undoes the whole drag.</li>
+              <li><strong>Merge keys</strong>: dragging a sticker sends dozens of changes per second. Changes with the same key (<code>'move:&lt;id&gt;'</code>, <code>'paint'</code>, <code>'part-color:rims'</code>…) less than 800 ms apart are merged into one undo step, so one Ctrl+Z undoes the whole drag.</li>
               <li><code>useReducer</code> is like <code>useState</code> for state with rules: you send an "action" (<code>{ type: 'undo' }</code>) and the reducer function computes the next state.</li>
             </ul>
             <h4>What it offers</h4>
             <p>
-              <code>setPaint</code>, <code>setFinish</code>, <code>toggleBodyMaterial</code>; for stickers <code>addSticker</code>
+              <code>setPaint</code>, <code>setFinish</code>; for the parts <code>setPart(id, changes)</code>; and
+              <code>toggleLayerMaterial(layer, id)</code>, which ticks a material for the body or a part (moving it out of any
+              other: <a href="#f-src-renderer-src-three-paintParts-js">toggleMaterial</a>). For stickers <code>addSticker</code>
               (asks main for a picture, then waits for a click: <code>placingImageId</code>), <code>placeSticker</code> (40 cm wide and wrapped like vinyl to
               start with), <code>selectSticker</code>, <code>updateSticker</code>, <code>removeSticker</code>, <code>duplicateSticker</code>,
-              <code>moveStickerLayer</code>. <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked)</code> swaps a sticker's picture (after <em>Edit text…</em>). New stickers start with the picture's own colour (<code>tint</code>), white unless it's a library shape. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
+              <code>moveStickerLayer</code>. <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
               <code>markSaved</code>.
             </p>
             <p>
               Sticker pictures (<code>images</code>) are kept separately and are <em>not</em> part of undo: undoing a deleted
               sticker must find its picture still there.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-skinProject-js">skinProject.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-three-paintParts-js">paintParts.js</a> <a href="#f-src-renderer-src-skinProject-js">skinProject.js</a></p>
             <p class="try"><strong>Try it:</strong> change <code>MERGE_WINDOW_MS</code> to <code>0</code>, drag a sticker, and press Ctrl+Z: it now steps back one tiny move at a time.</p>
           </article>
 
@@ -1213,6 +1318,7 @@
             <p class="summary">"Press Save": collects everything a skin needs and sends it to main (v0.3).</p>
             <ol>
               <li><code>liveryRef.current.exportSkin()</code>: the <a href="#f-src-renderer-src-three-liveryCompositor-js">compositor</a> reads back the painted textures (exactly what the preview shows), the finish textures, and the clean originals.</li>
+              <li>Textures this skin painted <em>before</em> but not any more get their clean original back. Say you painted the rims, saved, then pressed "Original rims" and saved again: the rim texture isn't painted this time, so without this step the old purple rim file would simply stay in the skin folder. The originals come from the project's <code>base/</code> folder.</li>
               <li><a href="#f-src-renderer-src-three-textureImage-js">makeLiveryIcon()</a>: a <code>livery.png</code> in the body colour, if paint is on; and a <code>preview.jpg</code> photo for the game's skin list (<a href="#f-src-renderer-src-three-photo-js">photo.js</a>, through <code>viewRef</code>).</li>
               <li><a href="#f-src-renderer-src-skinProject-js">buildProject()</a>: the editable layers.</li>
               <li><code>window.editrace.saveSkin(carId, { mode, name, … })</code>: main writes the folder (<a href="#f-src-main-skins-js">skins.js</a>).</li>
@@ -1246,11 +1352,13 @@
             <p class="summary">20 shapes drawn for EDITRace: stripes, number board, roundel, chequers, flames, stars, a blossom…</p>
             <ul>
               <li>Each shape is a tiny <strong>SVG</strong>: a vector drawing written as text (<code>&lt;rect&gt;</code>, <code>&lt;circle&gt;</code>, <code>&lt;polygon points="…"&gt;</code>, <code>&lt;path d="…"&gt;</code>). Vectors are redrawn sharp at any size.</li>
-              <li>All shapes are <strong>white</strong>. A sticker's colour multiplies its picture (<a href="#f-src-renderer-src-three-liveryCompositor-js">tint</a>), so white becomes exactly the colour you pick and one shape works in every colour. <code>shapeImage(shape, color)</code> returns the picture with that starting colour.</li>
+              <li><strong>Two colours.</strong> <code>shapeSvg(shape, { color, color2 })</code> draws the shape in <code>color</code>. The second colour (<code>null</code> = none) is the <em>background part</em> for shapes that have one (the inside of a number board or roundel, the other squares of the chequered flag: the fifth entry in <code>DRAWINGS</code>), and an <em>outline</em> for all others. <code>secondLabel</code> says which ("Background" or "Outline"), for the buttons.</li>
+              <li>An outline is an SVG <code>stroke</code> twice as wide as you see it: <code>paint-order="stroke"</code> draws it <em>under</em> the fill, so only its outer half shows. The picture grows by the outline's width on every side, so it isn't cut off at the edges.</li>
+              <li><code>shapeImage(shape, colors)</code> returns the picture and remembers how it was made (<code>shape: { id, color, color2 }</code>), so the sticker can be recoloured later. <code>cleanShapeSpec()</code> repairs those settings when they come from a project file.</li>
               <li>Some shapes are computed: <code>starPoints()</code> places the points of a star or "burst" around a circle with sine and cosine; <code>chequers()</code> and <code>hazard()</code> repeat squares and stripes.</li>
-              <li><code>shapePreviewUrl()</code> makes a <code>data:</code> URL (the picture inside the URL itself) in the chosen colour, for the library's buttons.</li>
+              <li><code>shapePreviewUrl()</code> makes a <code>data:</code> URL (the picture inside the URL itself) in the chosen colours, for the library's buttons.</li>
             </ul>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a> <a href="#f-tests-stickerLibrary-test-js">stickerLibrary.test.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a> <a href="#f-tests-stickerLibrary-test-js">stickerLibrary.test.js</a></p>
             <p class="try"><strong>Try it:</strong> add a shape: copy the <code>square</code> line, give it a new id and name, and change <code>rx</code> on a rounded rectangle to make a "pill".</p>
           </article>
 
@@ -1386,14 +1494,44 @@
             </ol>
             <p>
               <code>NOT_PAINT_WORDS</code> treats "int" as a word only (<code>INT_body</code>), because otherwise it would match inside
-              "Carpa<b>int</b>_2". <code>describeMaterials()</code> builds the list the Paint panel shows, with mesh counts.
+              "Carpa<b>int</b>_2". <code>describeMaterials()</code> builds the list the Paint panel shows, with mesh counts, the
+              colour texture, and <code>hasFinishTexture</code> (whether a finish can be saved for it). The rims, calipers and
+              carbon are guessed the same way in <a href="#f-src-renderer-src-three-paintParts-js">paintParts.js</a>.
             </p>
             <p>
               Until v0.2 this file also recoloured the materials. Since v0.3 all painting happens in
               <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a>, which paints into the texture itself.
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> <a href="#f-src-renderer-src-three-paintParts-js">paintParts.js</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a></p>
             <p class="try"><strong>Try it:</strong> find a car where the guess is wrong, then add its paint material's name pattern to <code>PAINT_WORDS</code>.</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-three-paintParts-js" data-path="src/renderer/src/three/paintParts.js">
+            <header><h3>three/paintParts.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The car's other paintable parts: rims, brake calipers and carbon, each with its own colour and finish.</p>
+            <h4>Finding them: <code>guessPartMaterialIds()</code></h4>
+            <p>
+              Like the body paint, by material <strong>name</strong>. The names come from a scan of real Assetto Corsa cars:
+              rims are called <code>RIM</code>, <code>CAR_rim</code>, <code>wheel_rim</code>, <code>RT_rimBLUR_Alfa</code> or, on
+              Italian-made models, <code>CAR_Cerchione</code>; calipers <code>EXT_caliper</code>, <code>CAR_brakes</code> or
+              <code>CAR_PinzaFreni</code>; carbon <code>Carbon</code>, <code>CAR_carb</code>. The "BLUR" rims are the see-through
+              spinning rim the game shows at speed, so they belong to the rims too: otherwise the colour would change as you drive off.
+            </p>
+            <ul>
+              <li><code>NOT_A_PART</code>: never a part: tyres, brake <em>discs</em>, logos and bolts on the rims, anything in the interior. Brake discs and tyres also have their own shaders (<code>ksBrakeDisc</code>, <code>ksTyres</code>), which are checked too.</li>
+              <li>"rim" only counts at the start of a word (<code>(^|[^a-z])rim</code>): "t<b>rim</b>" and "p<b>rim</b>er" are not rims.</li>
+              <li>Only materials with a colour texture are guessed: a skin can only replace textures, so a texture-less material can't be painted in a skin.</li>
+              <li>A material is never both body and part, and lands in the first part that matches.</li>
+            </ul>
+            <h4>The other helpers</h4>
+            <ul>
+              <li><code>defaultPart(id, materialIds)</code>: a part's starting settings (off, "keep details" on, original finish, a starting colour from <code>PARTS</code>).</li>
+              <li><code>noStickerMaterialIds(materials, parts)</code>: materials that never carry stickers: everything wheel or brake by name or shader, plus whatever is in the rims and calipers. That's what keeps a sticker on the door from appearing on a tyre that happens to share its texture.</li>
+              <li><code>toggleMaterial(edit, layer, id)</code>: ticks or unticks a material for the body or a part. Ticking moves it out of any other layer: one material, one colour. It's a plain function (edit in, new edit out), so it's easy to test.</li>
+              <li><code>layerOf(edit, id)</code>: which layer a material is in, for the little tags in the Paint panel.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-skinProject-js">skinProject.js</a> <a href="#f-tests-paintParts-test-js">paintParts.test.js</a></p>
+            <p class="try"><strong>Try it:</strong> open a car in the app, click <em>Rims</em> in the Paint tab and open "Rims materials" to see what was found. If a car's rims weren't found, add their naming pattern to <code>PART_WORDS.rims</code>.</p>
           </article>
 
           <article class="file" id="f-src-renderer-src-three-skinTextures-js" data-path="src/renderer/src/three/skinTextures.js">
@@ -1420,12 +1558,19 @@
               screen) and you've painted the texture. The shader still gets each pixel's real 3D position, which is how a sticker
               can be projected onto the curved body like a slide projector.
             </p>
-            <h4>One "group" per paint texture, four passes</h4>
+            <h4>Layers and groups</h4>
+            <p>
+              What gets painted comes in <strong>layers</strong>: the body, and the parts (rims, calipers, carbon:
+              <a href="#f-src-renderer-src-three-paintParts-js">paintParts.js</a>), each a set of materials with its own colour and
+              finish. <code>setup()</code> makes one <strong>group</strong> per texture those materials use: usually one livery
+              texture, plus e.g. <code>Rim500.DDS</code> for the rims. Each group has a small scene per layer that uses it, one
+              with the meshes that can carry stickers (<code>stickerScene</code>), and one with every mesh using the texture
+              (<code>allScene</code>, for the mask). Then four passes:
+            </p>
             <ol>
               <li><strong>copy</strong>: the base texture (the skin's or the kn5's) into the colour target, pixel for pixel (<code>texelFetch</code>).</li>
-              <li><strong>paint</strong>: the paint meshes, unwrapped, in the solid colour (alpha 1) or the base × colour (tint).</li>
-              <li><strong>decals</strong>: each sticker and mirrored twin, on <em>every</em> part that uses this texture: the paint, but also e.g. carbon parts that share the livery image (on F1 cars, the area behind the seat often does). The picture is blended "over" what's there, with premultiplied colours. Two ways, chosen per sticker:
-                Both multiply the picture by the sticker's colour (<code>tint</code>, white = unchanged), which is how the white library shapes take any colour.
+              <li><strong>paint</strong>: each layer's meshes, unwrapped, in one of three modes (<code>PAINT_FRAGMENT</code>): <em>solid</em> colour, <em>tint</em> (base × colour), or <em>keep details</em>: the colour, darkened where the original is dark, so a silver rim becomes a purple rim with its spokes and shadows. Parts keep the texture's alpha, because on the see-through "blur" rims it <em>is</em> the see-through.</li>
+              <li><strong>decals</strong>: each sticker and mirrored twin, on every mesh of <code>stickerScene</code>: the paint, but also e.g. carbon parts that share the livery image (on F1 cars, the area behind the seat often does), never wheels and brakes. The picture is blended "over" what's there, with premultiplied colours. Two ways, chosen per sticker; both multiply the picture by the sticker's colour (<code>tint</code>, white = unchanged):
                 <ul>
                   <li><strong>Projected</strong> (<code>drawProjectedDecal</code>): <code>DECAL_FRAGMENT</code> turns the pixel's 3D point into the sticker's box (<a href="#f-src-renderer-src-three-decalMath-js">decalInverseMatrix</a>); outside the box, or on a surface turned away more than ~70°, it draws nothing.</li>
                   <li><strong>Wrapped like vinyl</strong> (<code>drawWrappedDecal</code>): <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> unrolls the surface around the sticker, <code>wrapPiece()</code> collects the reached triangles with their flat coordinates (cached, so turning the sticker is instant; a triangle only partly reached at the edge continues flat from its reached corner, so the edge is smooth), and <code>WRAP_FRAGMENT</code> looks up the picture there. Pixels the wrap covers are marked in a <code>cover</code> target, together with pieces that stick out (like a side mirror), which must stay clean; the projected version then fills in only what's left.</li>
@@ -1435,14 +1580,19 @@
             </ol>
             <p>
               A <strong>mask</strong> target, drawn once per setup, remembers which pixels some part uses (1) and which are unused
-              (0); dilation only ever writes into unused pixels, so no part's pixels are overwritten. Colour still only goes on the
-              paint. Two colour targets take turns ("ping-pong") during dilation, because a GPU pass can't read and write the same
-              image.
+              (0); dilation only ever writes into unused pixels, so no part's pixels are overwritten. Two colour targets take
+              turns ("ping-pong") during dilation, because a GPU pass can't read and write the same image.
             </p>
+            <h4>Only what's needed</h4>
+            <ul>
+              <li>A group whose parts all show their original colour (and that has no body or stickers) isn't painted at all: the material simply shows its own texture, and nothing is saved for it (<code>group.wanted</code>).</li>
+              <li>A group without stickers remembers what it was painted with (<code>lastKey</code>: the base texture and the layers' paint). Dragging a sticker repaints the livery 60 times a second, but not the rims.</li>
+              <li><code>setup()</code> keeps the sticker surfaces (and the slow-to-build vinyl-wrap surface) when only the parts changed.</li>
+            </ul>
             <h4>What you see is what you save</h4>
             <ul>
-              <li><code>render(edit)</code> runs the passes for every group and gives the paint materials the result (<code>colorA.texture</code>) as their texture. It also applies the finish preview. The 3D view shows the painted image itself.</li>
-              <li><code>exportSkin()</code> reads that same image back (<code>readRenderTargetPixels</code>) and encodes it with <a href="#f-src-renderer-src-three-textureImage-js">encodeTexture()</a>. It also writes the <strong>finish</strong> texture (txMaps): the same passes, with the finish's values as "colour" and the alpha kept. It's always written, so going back to "Original" and saving really restores the original shine.</li>
+              <li><code>render(edit)</code> runs the passes for every group and gives the materials the result (<code>colorA.texture</code>) as their texture. It also applies each layer's finish preview. The 3D view shows the painted image itself.</li>
+              <li><code>exportSkin()</code> reads that same image back (<code>readRenderTargetPixels</code>) and encodes it with <a href="#f-src-renderer-src-three-textureImage-js">encodeTexture()</a>. It also writes the <strong>finish</strong> textures (txMaps): the same passes, with each layer's finish values as "colour" and the alpha kept. The body's is always written, so going back to "Original" and saving really restores the original shine; a part's only when it has a finish. If a layer's materials have no finish texture, a warning says so.</li>
               <li><code>bases</code> are the clean source textures, saved in the project for re-editing.</li>
             </ul>
             <h4>Colours done right</h4>
@@ -1457,10 +1607,11 @@
               <li>WebGL2 shaders (GLSL 3) have no <code>gl_FragColor</code>; each must declare <code>out highp vec4 outColor</code>. Without it, a shader produced only black, with no error. Every shader here declares it.</li>
               <li>Tiling UVs (e.g. 1.2) would land outside the image. <code>unwrapGeometry()</code> copies such meshes with each triangle shifted back by whole image widths, the same rule as the game's texture repeat.</li>
               <li>On the 2012 Red Bull, a sticker on the sidepod was cut off in a straight line: that's where the sidepod switches to a part called <code>body_carbon</code>, which shares the livery image but wasn't ticked as paint. Stickers now go on every part using the livery image.</li>
+              <li>The flip side: ticking a rim as "paint" sent stickers onto the tyre (which shares the rim's texture) and painted the rim in the body colour. That's why rims became their own layer, and wheels never take stickers.</li>
               <li>A "follow the texture" mode (placing the sticker on the flat image, like Photoshop) was tried first. That car's livery image turned out to be cut into 664 separate pieces, so the sticker stopped at every cut. Wrapping over the 3D surface doesn't care how the image is cut, so it replaced it.</li>
             </ul>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-src-renderer-src-three-carParts-js">carParts.js</a> <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> <a href="#f-src-renderer-src-three-finishes-js">finishes.js</a> <a href="#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a> <a href="#f-src-renderer-src-three-textureImage-js">textureImage.js</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a></p>
-            <p class="try"><strong>Try it:</strong> set <code>DILATE_STEPS</code> to <code>0</code>, paint a car a bright colour, save it, and look closely at the panel seams in the game from far away: thin lines of the old colour can show.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-three-paintParts-js">paintParts.js</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-src-renderer-src-three-carParts-js">carParts.js</a> <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> <a href="#f-src-renderer-src-three-finishes-js">finishes.js</a> <a href="#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a> <a href="#f-src-renderer-src-three-textureImage-js">textureImage.js</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a></p>
+            <p class="try"><strong>Try it:</strong> in <code>PAINT_FRAGMENT</code>, change the <code>1.25</code> of "keep details" to <code>0.8</code>, paint the rims, and see them get darker and moodier.</p>
           </article>
 
           <article class="file" id="f-src-renderer-src-three-decalMath-js" data-path="src/renderer/src/three/decalMath.js">
@@ -1607,6 +1758,26 @@
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-components-PhotoPanel-jsx">PhotoPanel.jsx</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a> <a href="#f-src-main-photos-js">main/photos.js</a></p>
           </article>
 
+          <article class="file" id="f-src-renderer-src-three-colorPick-js" data-path="src/renderer/src/three/colorPick.js">
+            <header><h3>three/colorPick.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">"Pick from car": the exact colour of the livery at one spot.</p>
+            <p>
+              Reading the pixel on <em>screen</em> wouldn't work: the screen shows the colour after light, shadows and reflections,
+              so a purple door reads lighter on top and darker below. What you want is the colour <em>painted</em> there. So
+              <code>readColorAt(renderer, material, uv)</code> asks the texture itself:
+            </p>
+            <ol>
+              <li>The click's ray hit tells the UV coordinate of that spot (see <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a>).</li>
+              <li>A tiny shader draws <em>one</em> pixel into a 1 × 1 render target: the material's texture at that UV, times the material's colour.</li>
+              <li><code>readRenderTargetPixels</code> reads that pixel back as bytes, turned into <code>"#rrggbb"</code>.</li>
+            </ol>
+            <p>
+              The target is sRGB, like the textures, so the bytes come out exactly as stored: the purple you painted reads back as
+              exactly that purple.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a></p>
+          </article>
+
           <article class="file" id="f-src-renderer-src-three-ddsWriter-js" data-path="src/renderer/src/three/ddsWriter.js">
             <header><h3>three/ddsWriter.js</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">Writes DDS files: the opposite of <a href="#f-src-renderer-src-three-dds-js">dds.js</a> (v0.2).</p>
@@ -1721,11 +1892,11 @@
             <header><h3>tests/skinProject.test.js</h3><span class="badge tests">tests</span></header>
             <p class="summary">Checks that a livery survives the trip to <code>project.json</code> and back (v0.3).</p>
             <ul>
-              <li>The project records the layers, with material <em>names</em> instead of ids.</li>
+              <li>The project records the layers, with material <em>names</em> instead of ids, including the parts' materials.</li>
               <li>Only pictures a sticker still uses are stored, plus the clean base textures.</li>
               <li>A <strong>round trip</strong> (build, then read back) gives exactly the same edit.</li>
-              <li>Damaged values fall back sensibly: unknown finish → original, unknown material → the guess, broken sticker → dropped.</li>
-              <li>Stickers from an older project file get the newer settings the way they looked before (<code>mirrorFlip</code>, <code>panelOnly</code> off; <code>fit</code> "project").</li>
+              <li>Damaged values fall back sensibly: unknown finish → original, unknown material → the guess, broken sticker → dropped, a part's colour "purple" → its default colour.</li>
+              <li>Stickers from an older project file get the newer settings the way they looked before (<code>mirrorFlip</code>, <code>panelOnly</code> off; <code>fit</code> "project"). A project from before parts existed gets the guessed parts, and a material already in the body isn't also a part.</li>
             </ul>
           </article>
 
@@ -1733,9 +1904,21 @@
             <header><h3>tests/stickerLibrary.test.js</h3><span class="badge tests">tests</span></header>
             <p class="summary">Checks the library's ready-made stickers.</p>
             <ul>
-              <li>Every shape is a complete white drawing with its size; ids are unique; a shape sticker starts in the chosen colour.</li>
+              <li>Every shape is a complete drawing with its size; ids are unique; a shape sticker is drawn in the chosen colour and remembers it.</li>
+              <li>The second colour: behind the shape for a number board (same size), an outline for a square (the picture grows from 100 to 114 so the outline isn't cut off). Damaged shape settings are repaired.</li>
               <li>There are more than 250 flags, sorted by name, each with a drawing; a flag sticker gets an explicit 640 × 480 size.</li>
               <li>Text settings: good ones are kept as they are; bad ones from a damaged project (100 letters, an unknown font, "red" as a colour) are repaired.</li>
+            </ul>
+          </article>
+
+          <article class="file" id="f-tests-paintParts-test-js" data-path="tests/paintParts.test.js">
+            <header><h3>tests/paintParts.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks the parts (rims, calipers, carbon) and the "Your car" colours.</p>
+            <ul>
+              <li>With 17 material names taken from real cars, the guess finds exactly the rims (including the "BLUR" ones), the calipers and the carbon, and nothing else: not the brake discs, tyres, rim logos and bolts, the interior's carbon, "trim" or the steering wheel.</li>
+              <li>Stickers stay off wheels and brakes, but not off trim or carbon.</li>
+              <li>Ticking a material moves it from wherever it was; unticking only removes it.</li>
+              <li><code>liveryColors</code> lists the body, the painted parts, sticker, text and shape colours and the picked ones, in that order, without repeats, skipping white tints and unpainted parts.</li>
             </ul>
           </article>
 

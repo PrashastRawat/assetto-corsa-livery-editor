@@ -1,8 +1,10 @@
 // Ready-made shapes for the sticker library: stripes, numbers boards, stars...
 //
-// Each shape is a tiny vector drawing (SVG), all in WHITE. A sticker's
-// "colour" (tint) multiplies its picture, so white becomes exactly the colour
-// you pick, and the same shape works in any colour. Vector drawings are
+// Each shape is a tiny vector drawing (SVG). It's drawn in the colours you
+// choose, and remembers them (its "spec"), so the sticker can be recoloured
+// later. Every shape has a SECOND colour too: a background part for shapes
+// that have one (the inside of a number board or roundel, the other squares
+// of a chequered flag), an outline for all others. Vector drawings are
 // redrawn sharp at any size (stickerTexture.js draws SVGs at 2048 pixels).
 //
 // Every shape here was drawn for EDITRace (no logos, no copyrighted art).
@@ -36,13 +38,13 @@ function hazard(w, h, step) {
   return `<clipPath id="band"><rect width="${w}" height="${h}"/></clipPath><g clip-path="url(#band)">${bars.join('')}</g>`
 }
 
-// [id, name, width, height, drawing (inside a white <g>)]
+// [id, name, width, height, drawing, background (optional: the second colour's part)]
 const DRAWINGS = [
   ['square', 'Square', 100, 100, '<rect width="100" height="100"/>'],
   ['rounded', 'Rounded square', 100, 100, '<rect width="100" height="100" rx="18"/>'],
   ['circle', 'Circle', 100, 100, '<circle cx="50" cy="50" r="50"/>'],
-  ['roundel', 'Roundel', 100, 100, '<path fill-rule="evenodd" d="M50 0a50 50 0 1 0 0.01 0zM50 14a36 36 0 1 1-0.01 0z"/>'],
-  ['number-board', 'Number board', 160, 120, '<path fill-rule="evenodd" d="M20 0h120a20 20 0 0 1 20 20v80a20 20 0 0 1-20 20H20a20 20 0 0 1-20-20V20A20 20 0 0 1 20 0zM24 12a12 12 0 0 0-12 12v72a12 12 0 0 0 12 12h112a12 12 0 0 0 12-12V24a12 12 0 0 0-12-12z"/>'],
+  ['roundel', 'Roundel', 100, 100, '<path fill-rule="evenodd" d="M50 0a50 50 0 1 0 0.01 0zM50 14a36 36 0 1 1-0.01 0z"/>', '<circle cx="50" cy="50" r="37"/>'],
+  ['number-board', 'Number board', 160, 120, '<path fill-rule="evenodd" d="M20 0h120a20 20 0 0 1 20 20v80a20 20 0 0 1-20 20H20a20 20 0 0 1-20-20V20A20 20 0 0 1 20 0zM24 12a12 12 0 0 0-12 12v72a12 12 0 0 0 12 12h112a12 12 0 0 0 12-12V24a12 12 0 0 0-12-12z"/>', '<rect x="11" y="11" width="138" height="98" rx="13"/>'],
   ['triangle', 'Triangle', 100, 90, '<polygon points="50,0 100,90 0,90"/>'],
   ['diamond', 'Diamond', 100, 100, '<polygon points="50,0 100,50 50,100 0,50"/>'],
   ['hexagon', 'Hexagon', 100, 88, '<polygon points="25,0 75,0 100,44 75,88 25,88 0,44"/>'],
@@ -55,29 +57,73 @@ const DRAWINGS = [
   ['speed-lines', 'Speed lines', 300, 100, '<rect x="60" y="0" width="240" height="20" rx="10"/><rect x="0" y="40" width="300" height="20" rx="10"/><rect x="120" y="80" width="180" height="20" rx="10"/>'],
   ['bolt', 'Lightning bolt', 70, 120, '<polygon points="40,0 0,70 32,70 22,120 70,46 38,46 52,0"/>'],
   ['flames', 'Flames', 300, 120, '<path d="M0 120C30 100 48 70 40 30C66 58 78 80 88 100C96 62 118 34 150 8C140 52 158 84 176 100C186 74 206 58 236 52C226 82 250 104 300 120Z"/>'],
-  ['chequered', 'Chequered', 160, 100, chequers(8, 5, 20)],
-  ['hazard', 'Hazard stripes', 300, 60, hazard(300, 60, 20)],
+  ['chequered', 'Chequered', 160, 100, chequers(8, 5, 20), '<rect width="160" height="100"/>'],
+  ['hazard', 'Hazard stripes', 300, 60, hazard(300, 60, 20), '<rect width="300" height="60"/>'],
   ['petals', 'Blossom', 100, 100, [0, 72, 144, 216, 288].map((a) => `<ellipse cx="50" cy="26" rx="15" ry="24" transform="rotate(${a} 50 50)"/>`).join('')]
 ]
 
 /**
- * @type {{ id: string, name: string, width: number, height: number, svg: string }[]}
- *   svg: the complete drawing, white, width x height
+ * @type {{ id: string, name: string, width: number, height: number, drawing: string,
+ *   background: string|null, secondLabel: string, svg: string }[]}
+ *   secondLabel: what the second colour is ("Background" or "Outline");
+ *   svg: the shape in white, one colour (used for tests and old stickers)
  */
-export const SHAPES = DRAWINGS.map(([id, name, width, height, drawing]) => ({
+export const SHAPES = DRAWINGS.map(([id, name, width, height, drawing, background = null]) => ({
   id,
   name,
   width,
   height,
-  svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><g fill="#fff">${drawing}</g></svg>`
+  drawing,
+  background,
+  secondLabel: background ? 'Background' : 'Outline',
+  svg: svgDocument(width, height, `<g fill="#fff">${drawing}</g>`)
 }))
 
-/** A shape as a sticker picture, starting in `color`. */
-export function shapeImage(shape, color) {
-  return { name: shape.name, mime: 'image/svg+xml', bytes: new TextEncoder().encode(shape.svg), tint: color }
+const BY_ID = new Map(SHAPES.map((shape) => [shape.id, shape]))
+export const shapeById = (id) => BY_ID.get(id) ?? null
+
+function svgDocument(width, height, body) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`
 }
 
-/** A data: URL for showing the shape in the library (in `color`, on screen only). */
-export function shapePreviewUrl(shape, color) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(shape.svg.replace('fill="#fff"', `fill="${color}"`))}`
+/**
+ * The shape drawn in `color`, with `color2` (or null for none) as its
+ * background part or outline. An outline grows the picture a little on
+ * every side, so it isn't cut off at the edges.
+ */
+export function shapeSvg(shape, { color = '#ffffff', color2 = null } = {}) {
+  if (!color2) return svgDocument(shape.width, shape.height, `<g fill="${color}">${shape.drawing}</g>`)
+  if (shape.background) {
+    return svgDocument(shape.width, shape.height, `<g fill="${color2}">${shape.background}</g><g fill="${color}">${shape.drawing}</g>`)
+  }
+  // The stroke is twice as wide as the visible outline; paint-order puts it
+  // under the fill, so only its outer half shows.
+  const line = Math.round(Math.min(shape.width, shape.height) * 0.07 * 10) / 10
+  return svgDocument(
+    shape.width + line * 2,
+    shape.height + line * 2,
+    `<g transform="translate(${line} ${line})" fill="${color}" stroke="${color2}" stroke-width="${line * 2}" stroke-linejoin="round" paint-order="stroke">${shape.drawing}</g>`
+  )
+}
+
+/** A shape as a sticker picture, remembering its colours so they can be changed later. */
+export function shapeImage(shape, { color, color2 = null }) {
+  return {
+    name: shape.name,
+    mime: 'image/svg+xml',
+    bytes: new TextEncoder().encode(shapeSvg(shape, { color, color2 })),
+    shape: { id: shape.id, color, color2 }
+  }
+}
+
+/** A data: URL to show the shape in the library. */
+export function shapePreviewUrl(shape, colors) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(shapeSvg(shape, colors))}`
+}
+
+/** A sane shape spec from anything (a saved project file can contain anything), or null. */
+export function cleanShapeSpec(spec) {
+  if (!shapeById(spec?.id)) return null
+  const color = (value) => (/^#[0-9a-f]{6}$/i.test(value ?? '') ? value : null)
+  return { id: spec.id, color: color(spec.color) ?? '#ffffff', color2: color(spec.color2) }
 }

@@ -1,8 +1,11 @@
 // The "Stickers" tab: add stickers (from the library or a file), list them
-// as layers, and adjust the selected one (size, rotation, colour, opacity,
+// as layers, and adjust the selected one (size, rotation, colours, opacity,
 // mirror to the other side, keep it on one panel, flip, edit its text).
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { shapeById, shapeImage } from '../stickers/shapes.js'
+import { renderTextSticker } from '../stickers/textSticker.js'
+import ColorField from './ColorField.jsx'
 import StickerLibrary from './StickerLibrary.jsx'
 
 function Slider({ label, value, min, max, step, unit, onChange, testId }) {
@@ -44,6 +47,101 @@ function Option({ label, checked, onChange, hint, testId, indent = false }) {
         {label}
       </label>
       {hint && <p className="pl-6 text-xs text-zinc-500">{hint}</p>}
+    </div>
+  )
+}
+
+/**
+ * Recolour a shape or text sticker: its picture is drawn again in the new
+ * colours. Drawing takes a moment, so quick changes (dragging in the colour
+ * picker) are gathered: the picture is redrawn 150 ms after the last one.
+ * Until then `shown` holds the colours being chosen.
+ * @returns {{ shown: object|null, redraw: (spec: object) => void }}
+ */
+function useRedraw(editor, decal, image, onError) {
+  const [draft, setDraft] = useState(null) // { imageId, spec }
+  const timer = useRef(null)
+  const latestRun = useRef(0)
+  // (No clean-up when another sticker is selected: a waiting redraw still
+  // finishes, it only needs `editor`, which outlives this panel.)
+
+  function redraw(spec) {
+    const run = ++latestRun.current
+    const decalId = decal.id
+    setDraft({ imageId: image.id, spec })
+    clearTimeout(timer.current)
+    timer.current = setTimeout(async () => {
+      try {
+        const picked = image.shape ? shapeImage(shapeById(spec.id), spec) : await renderTextSticker(spec)
+        if (run !== latestRun.current) return // a newer colour is on its way
+        await editor.replaceStickerImage(decalId, picked, `recolour:${decalId}`)
+      } catch (err) {
+        onError(err.message)
+      }
+    }, 150)
+  }
+
+  // The draft only counts for the picture it was made from.
+  return { shown: draft?.imageId === image?.id ? draft.spec : null, redraw }
+}
+
+/** The colours of the selected sticker: a shape's two colours, a text's
+ * fill and outline, or a colour wash for any other picture. */
+function StickerColors({ editor, decal, image, update, onError }) {
+  const { shown, redraw } = useRedraw(editor, decal, image, onError)
+
+  if (image?.shape && shapeById(image.shape.id)) {
+    const spec = shown ?? image.shape
+    const shape = shapeById(spec.id)
+    return (
+      <div className="space-y-2" data-testid="shape-colors">
+        <ColorField label="Colour" value={spec.color} onChange={(color) => redraw({ ...spec, color })} testId="sticker-color" />
+        <Option
+          label={`${shape.secondLabel} colour`}
+          checked={Boolean(spec.color2)}
+          onChange={(on) => redraw({ ...spec, color2: on ? '#111111' : null })}
+          testId="sticker-second"
+        />
+        {spec.color2 && (
+          <ColorField label={shape.secondLabel} value={spec.color2} onChange={(color2) => redraw({ ...spec, color2 })} testId="sticker-color2" />
+        )}
+      </div>
+    )
+  }
+
+  if (image?.text) {
+    const spec = shown ?? image.text
+    return (
+      <div className="space-y-2" data-testid="text-colors">
+        <ColorField label="Text" value={spec.color} onChange={(color) => redraw({ ...spec, color })} testId="sticker-color" />
+        <Option label="Outline" checked={spec.outline} onChange={(outline) => redraw({ ...spec, outline })} testId="sticker-second" />
+        {spec.outline && (
+          <ColorField
+            label="Outline"
+            value={spec.outlineColor}
+            onChange={(outlineColor) => redraw({ ...spec, outlineColor })}
+            testId="sticker-color2"
+          />
+        )}
+      </div>
+    )
+  }
+
+  // Any other picture (a flag, your own file): its colours can only be washed over.
+  const tint = decal.tint ?? '#ffffff'
+  return (
+    <div className="space-y-1">
+      <ColorField label="Colour" value={tint} onChange={(color) => update({ tint: color }, 'tint')} testId="sticker-tint" />
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-zinc-500">The picture’s white parts become exactly this colour.</p>
+        <button
+          onClick={() => update({ tint: '#ffffff' })}
+          disabled={tint === '#ffffff'}
+          className="shrink-0 rounded border border-zinc-700 px-2 py-0.5 text-xs hover:bg-zinc-800 disabled:opacity-40"
+        >
+          Original colours
+        </button>
+      </div>
     </div>
   )
 }
@@ -179,27 +277,7 @@ export default function StickerPanel({ editor, onError }) {
             onChange={(percent) => update({ opacity: percent / 100 }, 'opacity')}
           />
 
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-zinc-400">Colour</span>
-              <input
-                type="color"
-                value={selected.tint ?? '#ffffff'}
-                onChange={(e) => update({ tint: e.target.value }, 'tint')}
-                className="h-7 w-10 cursor-pointer rounded border border-zinc-700 bg-transparent"
-                aria-label="Sticker colour"
-                data-testid="sticker-tint"
-              />
-              <button
-                onClick={() => update({ tint: '#ffffff' })}
-                disabled={(selected.tint ?? '#ffffff') === '#ffffff'}
-                className="rounded border border-zinc-700 px-2 py-0.5 text-xs hover:bg-zinc-800 disabled:opacity-40"
-              >
-                Original colours
-              </button>
-            </div>
-            <p className="mt-1 text-xs text-zinc-500">Colours the picture: its white parts become exactly this colour.</p>
-          </div>
+          <StickerColors key={selected.id} editor={editor} decal={selected} image={selectedImage} update={update} onError={onError} />
           {selectedImage?.text && (
             <button
               onClick={() => setLibrary({ mode: 'edit', decalId: selected.id, text: selectedImage.text })}

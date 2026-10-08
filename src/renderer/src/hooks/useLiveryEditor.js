@@ -5,8 +5,11 @@
 //     paint:   { enabled, color: "#rrggbb", keepTexture },
 //     finish:  'original' | 'gloss' | 'satin' | 'matte',
 //     bodyIds: [material ids that count as paint],
+//     parts:   { rims, calipers, carbon }: each
+//              { enabled, color, keepTexture, finish, materialIds } (paintParts.js)
 //     decals:  [stickers, see decalMath.js for the fields]
 //   }
+// The body and the parts are "layers": a material is in at most one of them.
 // Because it's plain data it can be saved as JSON (editrace\project.json)
 // and every version can be kept for undo.
 //
@@ -15,6 +18,7 @@
 // picker) are merged into ONE undo step, using a "merge key".
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { defaultPart, PART_IDS, toggleMaterial } from '../three/paintParts.js'
 import { stickerAspect } from '../three/stickerTexture.js'
 
 const MERGE_WINDOW_MS = 800
@@ -22,8 +26,13 @@ const HISTORY_LIMIT = 200
 
 export const DEFAULT_PAINT = { enabled: false, color: '#c8102e', keepTexture: false }
 
-export function emptyEdit(bodyIds = []) {
-  return { paint: DEFAULT_PAINT, finish: 'original', bodyIds, decals: [] }
+/**
+ * @param {number[]} bodyIds  the paint materials
+ * @param {{[part: string]: number[]}} partIds  each part's materials (guessPartMaterialIds)
+ */
+export function emptyEdit(bodyIds = [], partIds = {}) {
+  const parts = Object.fromEntries(PART_IDS.map((id) => [id, defaultPart(id, partIds[id] ?? [])]))
+  return { paint: DEFAULT_PAINT, finish: 'original', bodyIds, parts, decals: [] }
 }
 
 function historyReducer(state, action) {
@@ -84,9 +93,10 @@ export function useLiveryEditor() {
   const [history, dispatch] = useReducer(historyReducer, null, () => historyReducer(null, { type: 'reset', edit: emptyEdit() }))
   const edit = history.present
 
-  // Sticker pictures: id -> { id, name, mime, bytes, aspect, url, tint?, text? }.
-  //   tint: the starting colour of stickers made from it (library shapes)
-  //   text: how a text sticker was made, so it can be edited (textSticker.js)
+  // Sticker pictures: id -> { id, name, mime, bytes, aspect, url, tint?, text?, shape? }.
+  //   tint:  the starting colour of stickers made from it
+  //   text:  how a text sticker was made, so it can be edited (textSticker.js)
+  //   shape: which library shape in which colours (shapes.js)
   // Not part of undo: a picture stays available even if its sticker is undone.
   const [images, setImages] = useState(() => new Map())
   const [selectedDecalId, setSelectedDecalId] = useState(null)
@@ -119,14 +129,16 @@ export function useLiveryEditor() {
 
   const setPaint = useCallback((paint) => change((e) => ({ ...e, paint }), 'paint'), [change])
   const setFinish = useCallback((finish) => change((e) => ({ ...e, finish })), [change])
-  const toggleBodyMaterial = useCallback(
-    (id) =>
-      change((e) => ({
-        ...e,
-        bodyIds: e.bodyIds.includes(id) ? e.bodyIds.filter((x) => x !== id) : [...e.bodyIds, id].sort((a, b) => a - b)
-      })),
+
+  /** Change a part (rims, calipers, carbon): colour, keepTexture, finish, enabled. */
+  const setPart = useCallback(
+    (id, changes, mergeKey) => change((e) => ({ ...e, parts: { ...e.parts, [id]: { ...e.parts[id], ...changes } } }), mergeKey),
     [change]
   )
+
+  /** Tick or untick a material for a layer ('body' or a part id), see paintParts.js. */
+  const toggleLayerMaterial = useCallback((layer, id) => change((e) => toggleMaterial(e, layer, id)), [change])
+  const toggleBodyMaterial = useCallback((id) => toggleLayerMaterial('body', id), [toggleLayerMaterial])
 
   // --- stickers -------------------------------------------------------------
 
@@ -159,14 +171,27 @@ export function useLiveryEditor() {
     if (res.data) await addStickerImage(res.data) // null = cancelled
   }, [addStickerImage])
 
-  /** Give a sticker a new picture (e.g. after editing its text); one undo step. */
+  /**
+   * Give a sticker a new picture (after editing its text, or recolouring a
+   * text or shape). mergeKey groups quick changes (dragging a colour) into
+   * one undo step. A stretch the user gave the sticker is kept.
+   */
   const replaceStickerImage = useCallback(
-    async (decalId, picked) => {
+    async (decalId, picked, mergeKey) => {
+      // The stretch = the sticker's proportions / its old picture's proportions.
+      // (Measured again: pictures of an opened skin don't know theirs.)
+      const decal = latest.current.edit.decals.find((d) => d.id === decalId)
+      const oldImage = decal && latest.current.images.get(decal.imageId)
+      const oldAspect = oldImage ? await stickerAspect(oldImage).catch(() => null) : null
+      const stretch = oldAspect ? decal.aspect / oldAspect : 1
       const { id, aspect } = await addImage(picked)
-      change((e) => ({
-        ...e,
-        decals: e.decals.map((d) => (d.id === decalId ? { ...d, imageId: id, aspect, name: picked.name } : d))
-      }))
+      change(
+        (e) => ({
+          ...e,
+          decals: e.decals.map((d) => (d.id === decalId ? { ...d, imageId: id, aspect: aspect * stretch, name: picked.name } : d))
+        }),
+        mergeKey
+      )
     },
     [addImage, change]
   )
@@ -267,6 +292,8 @@ export function useLiveryEditor() {
     markSaved: useCallback(() => setSavedEdit(latest.current.edit), []),
     setPaint,
     setFinish,
+    setPart,
+    toggleLayerMaterial,
     toggleBodyMaterial,
     addSticker,
     addStickerImage,

@@ -8,7 +8,7 @@
 // liveryCompositor.js.
 
 import { usedMaterialIds } from './buildCarObject.js'
-import { diffuseTextureName } from './kn5Materials.js'
+import { diffuseTextureName, slotTextureName } from './kn5Materials.js'
 
 // Kunos' own car-paint shader (paint with dirt and damage layers).
 const CAR_PAINT_SHADER = 'ksPerPixelMultiMap_damage_dirt'
@@ -38,6 +38,7 @@ export function describeMaterials(model) {
       name: m.name,
       shader: m.shader,
       diffuseTexture: diffuseTextureName(m),
+      hasFinishTexture: Boolean(slotTextureName(m, 'txMaps')), // can a finish be saved?
       meshCount: meshCounts.get(id) || 0
     }))
     .filter((m) => used.has(m.id))

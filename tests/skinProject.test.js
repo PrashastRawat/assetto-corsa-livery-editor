@@ -2,8 +2,9 @@
 
 import { describe, expect, it } from 'vitest'
 import { buildProject, editFromProject, PROJECT_FORMAT } from '../src/renderer/src/skinProject.js'
+import { defaultPart } from '../src/renderer/src/three/paintParts.js'
 
-const materials = [{ name: 'EXT_Carpaint' }, { name: 'EXT_Plastic' }, { name: 'Glass' }]
+const materials = [{ name: 'EXT_Carpaint' }, { name: 'EXT_Plastic' }, { name: 'Glass' }, { name: 'EXT_Rim' }]
 const decal = {
   id: 'd1', imageId: 'img1', name: 'logo.png',
   x: 0.8, y: 0.6, z: 0, nx: 1, ny: 0, nz: 0,
@@ -14,6 +15,11 @@ const edit = {
   paint: { enabled: true, color: '#1d4ed8', keepTexture: false },
   finish: 'matte',
   bodyIds: [0],
+  parts: {
+    rims: { enabled: true, color: '#7e22ce', keepTexture: false, finish: 'gloss', materialIds: [3] },
+    calipers: defaultPart('calipers'),
+    carbon: defaultPart('carbon')
+  },
   decals: [decal]
 }
 const images = new Map([
@@ -36,6 +42,7 @@ describe('buildProject', () => {
       bodyMaterials: ['EXT_Carpaint'],
       decals: [decal]
     })
+    expect(data.parts.rims).toEqual({ enabled: true, color: '#7e22ce', keepTexture: false, finish: 'gloss', materials: ['EXT_Rim'] })
   })
 
   it('stores only pictures that a sticker still uses, plus the clean base textures', () => {
@@ -60,6 +67,22 @@ describe('editFromProject', () => {
     expect(restored.bodyIds).toEqual([1])
     expect(restored.paint.enabled).toBe(false)
     expect(restored.decals.map((d) => d.id)).toEqual(['d1'])
+  })
+
+  it('a project from before parts existed gets the guessed parts, switched off', () => {
+    const { parts } = editFromProject({ bodyMaterials: ['EXT_Carpaint'] }, materials, [0], { rims: [3], carbon: [0] })
+    expect(parts.rims).toEqual(defaultPart('rims', [3]))
+    expect(parts.carbon.materialIds).toEqual([]) // material 0 is the body's: one material, one layer
+  })
+
+  it('repairs damaged part settings', () => {
+    const { parts } = editFromProject(
+      { parts: { rims: { enabled: 1, color: 'purple', keepTexture: 'no', finish: 'shiny', materials: ['EXT_Rim', 'Gone'] }, calipers: 'x' } },
+      materials,
+      [0]
+    )
+    expect(parts.rims).toEqual({ enabled: true, color: defaultPart('rims').color, keepTexture: true, finish: 'original', materialIds: [3] })
+    expect(parts.calipers).toEqual(defaultPart('calipers'))
   })
 
   it('gives stickers from older project files the newer settings, switched off', () => {

@@ -142,6 +142,7 @@ async function readProject(skinDir) {
     if (!bytes) continue
     const image = { id: entry.id, name: entry.name, mime: entry.mime, bytes }
     if (entry.text && typeof entry.text === 'object') image.text = entry.text // a text sticker's settings
+    if (entry.shape && typeof entry.shape === 'object') image.shape = entry.shape // a library shape's colours
     images.push(image)
   }
   return { data, base, images }

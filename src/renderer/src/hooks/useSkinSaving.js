@@ -1,6 +1,7 @@
 // Saving a skin, step by step:
 //   1. the 3D view's compositor hands over the painted textures (and the
 //      clean originals, for re-editing later)            -> exportSkin
+//      plus originals of textures no longer painted
 //   2. a livery.png icon in the body colour              -> makeLiveryIcon
 //      and a preview.jpg photo for the game's menu        -> viewRef.capture
 //   3. the editable layers                               -> buildProject
@@ -32,6 +33,14 @@ export function useSkinSaving({ car, loaded, skin, editor, liveryRef, viewRef })
           skinFiles: skin.skinData?.textures ?? null,
           edit
         })
+        // A texture this skin's project painted before (say the rims) but
+        // not any more: write its clean original back, or the old paint
+        // would stay in the skin folder.
+        for (const base of skin.skinData?.project?.base ?? []) {
+          if (files.some((f) => f.name.toLowerCase() === base.name.toLowerCase())) continue
+          files.push({ name: base.name, bytes: base.bytes })
+          bases.push({ name: base.name, bytes: base.bytes })
+        }
         const icon = edit.paint.enabled ? await makeLiveryIcon(edit.paint.color) : null
         // The picture the game shows in its skin list: the car from the front ¾, like Kunos' previews.
         const preview = viewRef?.current

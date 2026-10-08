@@ -10,12 +10,16 @@
 // The shader still knows each pixel's real 3D position, which is how a
 // sticker can be projected onto the curved body (like a slide projector).
 //
-// One "group" per paint texture (most cars have one, e.g. "Skin_00.dds"):
+// What gets painted comes in "layers": the body, and the parts (rims,
+// calipers, carbon: paintParts.js), each a set of materials with its own
+// colour and finish. One "group" per texture those materials use (most
+// cars: one livery texture, e.g. "Skin_00.dds", plus one per part):
 //   1. copy    base texture (skin's or kn5's)           -> colour target
-//   2. paint   the PAINT materials' triangles: solid colour or tint
+//   2. paint   each layer's triangles: solid colour, tint, or "keep details"
 //   3. decals  each sticker (and mirrored twin), blended, on EVERY part that
-//              uses this texture: paint, but also e.g. carbon parts, which
+//              uses a body texture: paint, but also e.g. carbon parts, which
 //              keep their own look but can carry stickers like the real car
+//              (never wheels and brakes, though: paintParts.js)
 //              ("only on this panel" stickers skip other panels, carParts.js;
 //              "wrap like vinyl" stickers bend with the surface, vinylWrap.js,
 //              and are projected only onto what the wrap couldn't reach)
@@ -34,6 +38,7 @@ import { labelParts, partAtHit } from './carParts.js'
 import { decalBasis, decalInverseMatrix, expandMirrors, wrapToPicture } from './decalMath.js'
 import { applyFinishPreview, FINISHES } from './finishes.js'
 import { createTexture } from './kn5Textures.js'
+import { PARTS } from './paintParts.js'
 import { setMaterialMap } from './skinTextures.js'
 import { encodeTexture } from './textureImage.js'
 import { buildSurface, pieceSeeds, unfoldAround, wrapRadius } from './vinylWrap.js'
@@ -81,19 +86,48 @@ uniform sampler2D src;
 out highp vec4 outColor;
 void main() { outColor = texelFetch(src, ivec2(gl_FragCoord.xy), 0); }`
 
-// solid: the colour (alpha 1 for colour textures, so the game shows exactly
-// this colour, see the detail rule in kn5Materials.js); tint: base x colour.
+// mode 0, solid: the colour (alpha 1 for the body, so the game shows exactly
+//   this colour, see the detail rule in kn5Materials.js);
+// mode 1, tint: base x colour;
+// mode 2, keep details: the colour, with the original's light and shade
+//   (spokes, edges, baked shadows), so a silver rim becomes a purple rim.
 const PAINT_FRAGMENT = /* glsl */ `
 uniform sampler2D baseMap;
 uniform vec3 paintColor;
-uniform bool solid;
+uniform int mode;
 uniform bool keepAlpha;
 out highp vec4 outColor;
 void main() {
   vec4 base = texelFetch(baseMap, ivec2(gl_FragCoord.xy), 0);
   float alpha = keepAlpha ? base.a : 1.0;
-  outColor = solid ? vec4(paintColor, alpha) : vec4(base.rgb * paintColor, base.a);
+  if (mode == 1) {
+    outColor = vec4(base.rgb * paintColor, base.a);
+  } else if (mode == 2) {
+    float light = dot(base.rgb, vec3(0.2126, 0.7152, 0.0722)); // brightness (linear light)
+    float shade = clamp(pow(light, 0.4545) * 1.25, 0.0, 1.0); // as the eye sees it, light parts = full colour
+    outColor = vec4(paintColor * shade, alpha);
+  } else {
+    outColor = vec4(paintColor, alpha);
+  }
 }`
+
+const PAINT_MODES = { solid: 0, tint: 1, details: 2 }
+
+/** A layer's paint, as composite() wants it. */
+function layerPaint(edit, layerId) {
+  if (layerId === 'body') {
+    const { enabled, color, keepTexture } = edit.paint
+    return { enabled, color, mode: keepTexture ? 'tint' : 'solid', keepAlpha: false }
+  }
+  const part = edit.parts?.[layerId]
+  // Parts keep their alpha: on see-through materials (the spinning-rim blur) it's the see-through.
+  return { enabled: Boolean(part?.enabled), color: part?.color ?? '#ffffff', mode: part?.keepTexture ? 'details' : 'solid', keepAlpha: true }
+}
+
+/** A layer's finish (FINISHES key). */
+function layerFinish(edit, layerId) {
+  return (layerId === 'body' ? edit.finish : edit.parts?.[layerId]?.finish) ?? 'original'
+}
 
 // A sticker: find where this pixel's 3D point falls in the sticker's box.
 // Outside the box, or on a surface facing away from the sticker: nothing.
@@ -316,17 +350,20 @@ function maskTarget(width, height) {
 /**
  * Every mesh that can carry stickers: all meshes whose colour texture is the
  * colour texture of a paint material (so carbon parts sharing the livery
- * image too). Used here and by StickerTool for mouse hits.
+ * image too), except wheels and brakes. Used here and by StickerTool for
+ * mouse hits.
  * @param {object} built        from buildCarObject
  * @param {Iterable<number>} bodyIds paint material ids
+ * @param {Set<number>} [noStickerIds] materials that never get stickers (noStickerMaterialIds)
  */
-export function liveryMeshes(built, bodyIds) {
+export function liveryMeshes(built, bodyIds, noStickerIds = new Set()) {
   const ids = new Set(bodyIds)
   const keyOf = (material) => material?.userData.diffuseName?.toLowerCase()
-  const keys = new Set(built.materials.filter((_m, id) => ids.has(id)).map(keyOf).filter(Boolean))
-  return carMeshes(built.object).filter(
-    (m) => ids.has(m.userData.materialId) || keys.has(keyOf(built.materials[m.userData.materialId]))
-  )
+  const keys = new Set(built.materials.filter((_m, id) => ids.has(id) && !noStickerIds.has(id)).map(keyOf).filter(Boolean))
+  return carMeshes(built.object).filter((m) => {
+    const id = m.userData.materialId
+    return !noStickerIds.has(id) && (ids.has(id) || keys.has(keyOf(built.materials[id])))
+  })
 }
 
 /** A small scene of triangles that only carry UVs (and flat sticker positions), or null if none. */
@@ -353,7 +390,7 @@ export class LiveryCompositor {
     this.renderer = renderer
     this.camera = new THREE.Camera() // unused by our shaders, but render() needs one
     this.groups = []
-    this.bodyMaterials = []
+    this.layers = [] // the body and the parts being painted (setup)
     this.stickerTextures = new Map() // image id -> THREE.Texture
     this.targets = [] // shown sticker-able meshes with their boxes, for surfaceAt()
     this.surfaceCache = new Map() // sticker position -> what's under it
@@ -369,7 +406,7 @@ export class LiveryCompositor {
     this.paintMaterial = shaderMaterial(UNWRAP_VERTEX, PAINT_FRAGMENT, {
       baseMap: { value: null },
       paintColor: { value: new THREE.Color() },
-      solid: { value: true },
+      mode: { value: 0 },
       keepAlpha: { value: false }
     })
     this.decalMaterial = shaderMaterial(
@@ -424,54 +461,71 @@ export class LiveryCompositor {
   }
 
   /**
-   * Decide which textures are livery textures: the colour textures of the
-   * paint materials. Call again when the car or the paint materials change.
+   * Decide which textures get painted, and where stickers can go. Call again
+   * when the car, the paint materials or the parts' materials change (not
+   * for colours: those only need render()).
    * @param {object} built        from buildCarObject
-   * @param {Set<number>} bodyIds paint material ids
+   * @param {object} layers
+   * @param {Set<number>} layers.bodyIds        paint material ids
+   * @param {{id: string, materialIds: Set<number>}[]} [layers.parts]  rims, calipers... (paintParts.js)
+   * @param {Set<number>} [layers.noStickerIds] materials that never get stickers
    */
-  setup(built, bodyIds) {
+  setup(built, { bodyIds, parts = [], noStickerIds = new Set() }) {
     this.restoreMaterials()
     this.disposeGroups()
-    this.built = built
     built.object.updateMatrixWorld(true)
     const meshes = carMeshes(built.object)
-    const diffuseKey = (m) => m.userData.diffuseName?.toLowerCase()
+    const diffuseKey = (m) => m?.userData.diffuseName?.toLowerCase()
 
     // Everything a sticker can go on. Panels are numbered before the proxies
-    // are made, so copies of the geometry carry the numbers too.
-    const stickerMeshes = liveryMeshes(built, bodyIds)
-    labelParts(built, stickerMeshes)
-    for (const mesh of stickerMeshes) mesh.userData.uvWraps = uvOutsideImage(mesh.geometry)
-    this.targets = stickerMeshes
-      .filter(isShown)
-      .map((mesh) => ({ mesh, box: new THREE.Box3().setFromObject(mesh) }))
-    this.surfaceCache = new Map()
-    this.stickerMeshes = stickerMeshes
-    this.clearWrapCache()
-    this.wrapSurface = null
+    // are made, so copies of the geometry carry the numbers too. Kept if only
+    // the parts changed: then the wrap surface needn't be built again.
+    const stickerKey = `${[...bodyIds].sort()}|${[...noStickerIds].sort()}`
+    if (this.built !== built || this.stickerKey !== stickerKey) {
+      const stickerMeshes = liveryMeshes(built, bodyIds, noStickerIds)
+      labelParts(built, stickerMeshes)
+      for (const mesh of stickerMeshes) mesh.userData.uvWraps = uvOutsideImage(mesh.geometry)
+      this.targets = stickerMeshes
+        .filter(isShown)
+        .map((mesh) => ({ mesh, box: new THREE.Box3().setFromObject(mesh) }))
+      this.surfaceCache = new Map()
+      this.stickerMeshes = stickerMeshes
+      this.clearWrapCache()
+      this.wrapSurface = null
+      this.stickerKey = stickerKey
+    }
+    this.built = built
 
+    // The layers, and one group per texture they use.
+    this.layers = [{ id: 'body', materialIds: bodyIds }, ...parts.filter((part) => part.materialIds.size > 0)]
+    const stickerSet = new Set(this.stickerMeshes)
     const byKey = new Map()
-    built.materials.forEach((material, id) => {
-      const key = diffuseKey(material)
-      if (!bodyIds.has(id) || !key) return
-      if (!byKey.has(key)) byKey.set(key, { key, name: material.userData.diffuseName, bodyIds: new Set() })
-      byKey.get(key).bodyIds.add(id)
-    })
+    for (const layer of this.layers) {
+      for (const id of layer.materialIds) {
+        const key = diffuseKey(built.materials[id])
+        if (key && !byKey.has(key)) byKey.set(key, { key, name: built.materials[id].userData.diffuseName })
+      }
+    }
     for (const group of byKey.values()) {
       // Every material showing this texture uses the painted result in the preview.
       group.materials = built.materials.filter((m) => diffuseKey(m) === group.key)
-      const bodyMeshes = meshes.filter((m) => group.bodyIds.has(m.userData.materialId))
-      const otherMeshes = meshes.filter(
-        (m) => !group.bodyIds.has(m.userData.materialId) && diffuseKey(built.materials[m.userData.materialId]) === group.key
-      )
-      group.meshes = [...bodyMeshes, ...otherMeshes]
-      group.bodyScene = makeScene(bodyMeshes)
-      group.otherScene = makeScene(otherMeshes)
+      const all = meshes.filter((m) => diffuseKey(built.materials[m.userData.materialId]) === group.key)
+      group.allScene = makeScene(all) // which pixels are used at all (the mask)
+      group.layerScenes = this.layers
+        .map((layer) => ({ id: layer.id, meshes: all.filter((m) => layer.materialIds.has(m.userData.materialId)) }))
+        .filter((layer) => layer.meshes.length > 0)
+        .map((layer) => ({ id: layer.id, scene: makeScene(layer.meshes) }))
+      group.stickerMeshes = all.filter((m) => stickerSet.has(m))
+      group.stickerScene = group.stickerMeshes.length > 0 ? makeScene(group.stickerMeshes) : null
+      group.hasBody = group.layerScenes.some((layer) => layer.id === 'body')
     }
     this.groups = [...byKey.values()]
-    this.bodyIds = bodyIds
-    this.bodyMaterials = built.materials.filter((_m, id) => bodyIds.has(id))
     this.meshes = meshes
+  }
+
+  /** The three.js materials of a layer. */
+  layerMaterials(layer) {
+    return [...layer.materialIds].map((id) => this.built.materials[id]).filter(Boolean)
   }
 
   /**
@@ -571,7 +625,7 @@ export class LiveryCompositor {
     const reached = { uvs: [], flat: [] }
     const keepClean = { uvs: [], flat: [] }
     const corner = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()]
-    for (const mesh of group.meshes) {
+    for (const mesh of group.stickerMeshes) {
       const m = surface.meshIndex.get(mesh)
       if (m === undefined || surface.boxes[m].distanceToPoint(center) > radius) continue
       const nodeOf = surface.vertexNode[m]
@@ -665,8 +719,7 @@ export class LiveryCompositor {
     r.setClearColor(0x000000, 0)
     r.clear(true, false, false)
     this.maskMaterial.uniforms.value.value = 1 // used by some part
-    this.draw(group.otherScene, this.maskMaterial, group.maskStatic)
-    this.draw(group.bodyScene, this.maskMaterial, group.maskStatic)
+    this.draw(group.allScene, this.maskMaterial, group.maskStatic)
     group.maskReady = true
   }
 
@@ -689,10 +742,11 @@ export class LiveryCompositor {
 
   /**
    * One full composite into group.colorA.
-   * @param {object} paint   { enabled, color ("#rrggbb" or [r,g,b]), keepTexture, keepAlpha }
+   * @param {{scene: THREE.Scene, paint: object}[]} layers  what to paint where; paint =
+   *   { enabled, color ("#rrggbb" or [r,g,b]), mode ('solid'|'tint'|'details'), keepAlpha }
    * @param {object[]} decals stickers to draw (already including mirrored twins)
    */
-  composite(group, base, paint, decals) {
+  composite(group, base, layers, decals) {
     const { width, height } = textureSize(base)
     const srgb = isSrgb(base)
     this.ensureTargets(group, width, height, srgb)
@@ -701,13 +755,14 @@ export class LiveryCompositor {
     this.copyMaterial.uniforms.src.value = base
     this.draw(this.quadScene, this.copyMaterial, group.colorA)
 
-    if (paint.enabled) {
+    for (const { scene, paint } of layers) {
+      if (!paint.enabled) continue
       const u = this.paintMaterial.uniforms
       u.baseMap.value = base
       u.paintColor.value.copy(shaderColor(paint.color, srgb))
-      u.solid.value = !paint.keepTexture
+      u.mode.value = PAINT_MODES[paint.mode] ?? 0
       u.keepAlpha.value = Boolean(paint.keepAlpha)
-      this.draw(group.bodyScene, this.paintMaterial, group.colorA)
+      this.draw(scene, this.paintMaterial, group.colorA)
     }
 
     for (const decal of decals) {
@@ -736,8 +791,7 @@ export class LiveryCompositor {
     u.decalPart.value = decal.panelOnly ? (this.surfaceAt(decal)?.part ?? 0) : 0
     u.coverMap.value = cover
     u.useCover.value = Boolean(cover)
-    this.draw(group.bodyScene, this.decalMaterial, group.colorA)
-    this.draw(group.otherScene, this.decalMaterial, group.colorA)
+    this.draw(group.stickerScene, this.decalMaterial, group.colorA)
   }
 
   /**
@@ -775,7 +829,7 @@ export class LiveryCompositor {
 
   /**
    * Repaint every livery texture for the current edit and show the result.
-   * @param {{paint: object, finish: string, decals: object[]}} edit
+   * @param {{paint: object, finish: string, parts: object, decals: object[]}} edit
    */
   render(edit) {
     if (!this.built) return
@@ -783,22 +837,32 @@ export class LiveryCompositor {
     this.withRenderer(() => {
       for (const group of this.groups) {
         const base = group.materials[0]?.userData.baseMap
-        group.ready = Boolean(base)
-        if (base) this.composite(group, base, edit.paint, decals)
+        const layers = group.layerScenes.map(({ id, scene }) => ({ scene, paint: layerPaint(edit, id) }))
+        // A texture with only parts that show their original colour (and no
+        // stickers) stays untouched: shown as it is, and not saved.
+        group.wanted = group.hasBody || Boolean(group.stickerScene) || layers.some((l) => l.paint.enabled)
+        group.ready = Boolean(base) && group.wanted
+        if (!group.ready) continue
+        // Unchanged since last time (e.g. the rims while a sticker is dragged): nothing to do.
+        const key = group.stickerScene ? null : JSON.stringify([base.uuid, layers.map((l) => l.paint)])
+        if (key && key === group.lastKey) continue
+        this.composite(group, base, layers, group.stickerScene ? decals : [])
+        group.lastKey = key
       }
     })
 
-    // Preview: the painted images, the finish, and a plain colour for paint
+    // Preview: the painted images, the finishes, and a plain colour for paint
     // materials that have no texture at all (rare; that colour can't be saved).
     for (const group of this.groups) {
-      if (!group.ready) continue
       for (const material of group.materials) {
-        setMaterialMap(material, group.colorA.texture)
-        material.color.set(0xffffff)
+        setMaterialMap(material, group.ready ? group.colorA.texture : material.userData.baseMap)
+        if (group.ready) material.color.set(0xffffff)
       }
     }
-    for (const material of this.bodyMaterials) {
-      applyFinishPreview(material, edit.finish)
+    for (const layer of this.layers) {
+      for (const material of this.layerMaterials(layer)) applyFinishPreview(material, layerFinish(edit, layer.id))
+    }
+    for (const material of this.layerMaterials(this.layers[0])) {
       if (!material.userData.diffuseName && edit.paint.enabled) material.color.set(edit.paint.color)
     }
   }
@@ -808,7 +872,9 @@ export class LiveryCompositor {
     for (const group of this.groups) {
       for (const material of group.materials) setMaterialMap(material, material.userData.baseMap)
     }
-    for (const material of this.bodyMaterials) applyFinishPreview(material, 'original')
+    for (const layer of this.layers ?? []) {
+      for (const material of this.layerMaterials(layer)) applyFinishPreview(material, 'original')
+    }
   }
 
   // -- saving ----------------------------------------------------------------
@@ -843,7 +909,8 @@ export class LiveryCompositor {
     // 1. Colour textures: already painted for the preview, just read them back.
     for (const group of this.groups) {
       if (!group.ready) {
-        warnings.push(`"${group.name}" couldn't be loaded, so it wasn't saved.`)
+        // (A texture with only parts in their original colours isn't needed at all.)
+        if (group.wanted) warnings.push(`"${group.name}" couldn't be loaded, so it wasn't saved.`)
         continue
       }
       const rgba = this.withRenderer(() => this.readPixels(group.colorA, group.width, group.height))
@@ -851,22 +918,29 @@ export class LiveryCompositor {
       const source = sourceOf(group.name)
       if (source) bases.push({ name: group.name, bytes: source.bytes })
     }
-    for (const material of this.bodyMaterials) {
-      if (!material.userData.diffuseName) {
-        warnings.push(`"${material.name}" has no colour texture, so its colour can't be saved in a skin.`)
+    for (const layer of this.layers) {
+      if (!layerPaint(edit, layer.id).enabled && layer.id !== 'body') continue
+      for (const material of this.layerMaterials(layer)) {
+        if (!material.userData.diffuseName) {
+          warnings.push(`"${material.name}" has no colour texture, so its colour can't be saved in a skin.`)
+        }
       }
     }
 
-    // 2. Finish textures (txMaps). Always written, so re-saving after going
-    //    back to "Original" really restores the original shine.
-    const finishValues = FINISHES[edit.finish]?.maps ?? null
+    // 2. Finish textures (txMaps). The body's are always written, so
+    //    re-saving after going back to "Original" really restores the
+    //    original shine (for parts, useSkinSaving puts the originals back).
+    const finishValues = (layer) => FINISHES[layerFinish(edit, layer.id)]?.maps ?? null
     const mapsKey = (m) => m.userData.mapsName?.toLowerCase()
     const mapsNames = new Map()
-    for (const material of this.bodyMaterials) {
-      if (material.userData.mapsName) mapsNames.set(mapsKey(material), material.userData.mapsName)
-    }
-    if (finishValues && mapsNames.size === 0) {
-      warnings.push("This car's paint has no finish texture (txMaps), so the finish can't be saved.")
+    for (const layer of this.layers) {
+      if (layer.id !== 'body' && !finishValues(layer)) continue
+      const named = this.layerMaterials(layer).filter((material) => material.userData.mapsName)
+      for (const material of named) mapsNames.set(mapsKey(material), material.userData.mapsName)
+      if (finishValues(layer) && named.length === 0) {
+        const what = layer.id === 'body' ? "This car's paint has" : `The ${PARTS.find((p) => p.id === layer.id)?.label.toLowerCase()} have`
+        warnings.push(`${what} no finish texture (txMaps), so the finish can't be saved.`)
+      }
     }
     for (const [key, name] of mapsNames) {
       const source = sourceOf(name)
@@ -881,23 +955,25 @@ export class LiveryCompositor {
         warnings.push(`The finish texture "${name}" can't be read (${err.message}).`)
         continue
       }
-      const bodyMeshes = this.meshes.filter((m) => this.bodyIds.has(m.userData.materialId) && mapsKey(this.built.materials[m.userData.materialId]) === key)
-      const otherMeshes = this.meshes.filter(
-        (m) => !this.bodyIds.has(m.userData.materialId) && mapsKey(this.built.materials[m.userData.materialId]) === key
-      )
-      const group = { bodyScene: makeScene(bodyMeshes), otherScene: makeScene(otherMeshes) }
+      const usesThis = (m) => mapsKey(this.built.materials[m.userData.materialId]) === key
+      const group = { allScene: makeScene(this.meshes.filter(usesThis)) }
+      // Each layer's finish values, painted like a solid colour on its own triangles.
+      const layers = this.layers.map((layer) => {
+        const values = finishValues(layer)
+        const meshes = this.meshes.filter((m) => layer.materialIds.has(m.userData.materialId) && usesThis(m))
+        return { scene: makeScene(meshes), paint: { enabled: Boolean(values), color: values ?? [0, 0, 0], mode: 'solid', keepAlpha: true } }
+      })
       try {
         const rgba = this.withRenderer(() => {
-          const paint = { enabled: Boolean(finishValues), color: finishValues ?? [0, 0, 0], keepTexture: false, keepAlpha: true }
-          this.composite(group, texture, paint, [])
+          this.composite(group, texture, layers, [])
           return this.readPixels(group.colorA, group.width, group.height)
         })
         files.push({ name, bytes: await encodeTexture(name, { width: group.width, height: group.height, rgba }) })
         bases.push({ name, bytes: source.bytes })
       } finally {
         this.disposeTargets(group)
-        disposeScene(group.bodyScene)
-        disposeScene(group.otherScene)
+        disposeScene(group.allScene)
+        layers.forEach((layer) => disposeScene(layer.scene))
         texture.dispose()
       }
     }
@@ -911,13 +987,15 @@ export class LiveryCompositor {
       group[key]?.dispose()
       group[key] = null
     }
+    group.lastKey = null
   }
 
   disposeGroups() {
     for (const group of this.groups) {
       this.disposeTargets(group)
-      disposeScene(group.bodyScene)
-      disposeScene(group.otherScene)
+      disposeScene(group.allScene)
+      group.layerScenes.forEach((layer) => disposeScene(layer.scene))
+      disposeScene(group.stickerScene)
     }
     this.groups = []
   }
