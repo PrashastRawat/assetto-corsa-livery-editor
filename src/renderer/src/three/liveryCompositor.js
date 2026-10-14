@@ -92,7 +92,9 @@ void main() { outColor = texelFetch(src, ivec2(gl_FragCoord.xy), 0); }`
 // mode 2, keep details: the colour, with the original's light and shade
 //   (spokes, edges, baked shadows), so a silver rim becomes a purple rim;
 // mode 3, glass: the colour, with `glassAlpha` as its see-through-ness
-//   (window tint: alpha 0 = clear, 1 = blacked out).
+//   (window tint: alpha 0 = clear, 1 = blacked out);
+// mode 4, smoke: the original mixed with the colour by `glassAlpha`, and
+//   at least that see-through (smoked light covers).
 const PAINT_FRAGMENT = /* glsl */ `
 uniform sampler2D baseMap;
 uniform vec3 paintColor;
@@ -107,6 +109,8 @@ void main() {
     outColor = vec4(base.rgb * paintColor, base.a);
   } else if (mode == 3) {
     outColor = vec4(paintColor, glassAlpha);
+  } else if (mode == 4) {
+    outColor = vec4(mix(base.rgb, paintColor, glassAlpha), max(base.a, glassAlpha));
   } else if (mode == 2) {
     float light = dot(base.rgb, vec3(0.2126, 0.7152, 0.0722)); // brightness (linear light)
     float shade = clamp(pow(light, 0.4545) * 1.25, 0.0, 1.0); // as the eye sees it, light parts = full colour
@@ -116,7 +120,7 @@ void main() {
   }
 }`
 
-const PAINT_MODES = { solid: 0, tint: 1, details: 2, glass: 3 }
+const PAINT_MODES = { solid: 0, tint: 1, details: 2, glass: 3, smoke: 4 }
 
 /** A layer's paint, as composite() wants it. */
 function layerPaint(edit, layerId) {
@@ -125,8 +129,9 @@ function layerPaint(edit, layerId) {
     return { enabled, color, mode: keepTexture ? 'tint' : 'solid', keepAlpha: false }
   }
   const part = edit.parts?.[layerId]
-  if (layerId === 'windows') {
-    return { enabled: Boolean(part?.enabled), color: part?.color ?? '#000000', mode: 'glass', alpha: part?.darkness ?? 0.5, keepAlpha: true }
+  if (layerId === 'windows' || layerId === 'lights') {
+    const mode = layerId === 'windows' ? 'glass' : 'smoke'
+    return { enabled: Boolean(part?.enabled), color: part?.color ?? '#000000', mode, alpha: part?.darkness ?? 0.5, keepAlpha: true }
   }
   // Parts keep their alpha: on see-through materials (the spinning-rim blur) it's the see-through.
   return { enabled: Boolean(part?.enabled), color: part?.color ?? '#ffffff', mode: part?.keepTexture ? 'details' : 'solid', keepAlpha: true }

@@ -26,20 +26,22 @@ const NAMES = [
   ['EXT_Glass', 'ksPerPixel'], // 17 window (see-through)
   ['CAR_Vetri', 'ksPerPixel'], // 18 window (Italian)
   ['EXT_Lights_glass', 'ksPerPixel'], // 19 light cover: not a window
-  ['Glass_opaque_frame', 'ksPerPixel'] // 20 not see-through: not a window
+  ['Glass_opaque_frame', 'ksPerPixel'], // 20 not see-through: not a window
+  ['CAR_Brake_Light', 'ksPerPixel'] // 21 a light cover, not a caliper
 ]
-const SEE_THROUGH = new Set([17, 18, 19])
+const SEE_THROUGH = new Set([17, 18, 19, 21])
 const infos = NAMES.map(([name, shader], id) => ({ id, name, shader, diffuseTexture: id === 16 ? null : `${name}.dds`, seeThrough: SEE_THROUGH.has(id) }))
 
 describe('guessPartMaterialIds', () => {
   it('finds rims, calipers and carbon by name, and nothing else', () => {
-    expect(guessPartMaterialIds(infos, [0])).toEqual({ rims: [1, 2, 3], calipers: [4, 5, 14], carbon: [11], windows: [17, 18] })
+    expect(guessPartMaterialIds(infos, [0])).toEqual({ rims: [1, 2, 3], calipers: [4, 5, 14], carbon: [11], windows: [17, 18], lights: [19, 21] })
   })
 
   it('windows: only see-through glass, never light covers', () => {
     expect(guessPartMaterialIds(infos).windows).toEqual([17, 18])
     expect(defaultPart('windows').darkness).toBe(0.55)
     expect('darkness' in defaultPart('rims')).toBe(false)
+    expect(defaultPart('lights').darkness).toBe(0.4)
   })
 
   it('never takes a body material', () => {

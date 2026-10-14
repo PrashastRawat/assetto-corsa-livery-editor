@@ -99,6 +99,77 @@ export const DESIGNS = [
   }
 ]
 
+DESIGNS.push(
+  {
+    id: 'two-tone-roof',
+    name: 'Two-tone roof',
+    hint: 'The roof in your colour',
+    preview: 'rounded',
+    async make({ surface, accent }) {
+      const { box } = surface
+      // Look down at 41 spots from the nose to the tail; the roof is the
+      // highest run of spots that face up.
+      const steps = 40
+      const step = size(box, 'z') / steps
+      const tops = []
+      for (let i = 0; i <= steps; i++) {
+        const hit = topHit(surface, box.min.z + i * step)
+        tops.push(hit && hit.normal.y > 0.8 ? hit.point : null)
+      }
+      const found = tops.filter(Boolean)
+      if (found.length === 0) return []
+      const highest = Math.max(...found.map((p) => p.y))
+      let first = tops.findIndex((p) => p && p.y === highest)
+      let last = first
+      const onRoof = (p) => p && p.y > highest - 0.06
+      while (first > 0 && onRoof(tops[first - 1])) first--
+      while (last < steps && onRoof(tops[last + 1])) last++
+      const length = (last - first + 1) * step
+      if (length < 0.4) return [] // no real roof (an open car)
+      const width = size(box, 'x')
+      // Projected straight down, only as long as the roof: the sides curve
+      // away, so the colour stops where the roof bends down.
+      return [{
+        picked: shapeImage(shapeById('square'), { color: accent }),
+        x: 0, y: highest, z: box.min.z + ((first + last) / 2) * step, nx: 0, ny: 1, nz: 0,
+        width, aspect: length / width, fit: 'project'
+      }]
+    }
+  },
+  {
+    id: 'bonnet-flames',
+    name: 'Bonnet flames',
+    hint: 'Hot-rod flames over the bonnet',
+    preview: 'flames',
+    async make({ surface, accent }) {
+      const { box } = surface
+      const hit = topHit(surface, box.max.z - size(box, 'z') * 0.2)
+      if (!hit || hit.normal.y < 0.5) return []
+      // rotation 180: the flames start at the front and lick backwards.
+      return [{
+        picked: shapeImage(shapeById('flames'), { color: accent }),
+        x: 0, y: hit.point.y, z: hit.point.z, nx: 0, ny: 1, nz: 0,
+        width: size(box, 'x') * 0.85, rotation: 180, fit: 'project'
+      }]
+    }
+  },
+  {
+    id: 'chequered',
+    name: 'Chequered',
+    hint: 'A chequered flag on the rear sides',
+    preview: 'chequered',
+    async make({ surface }) {
+      const { box } = surface
+      const hit = sideHit(surface, box.min.y + size(box, 'y') * 0.36, box.min.z + size(box, 'z') * 0.18) // below the windows
+      if (!hit) return []
+      return [{
+        picked: shapeImage(shapeById('chequered'), { color: '#111111', color2: '#ffffff' }),
+        ...at(hit), width: clamp(size(box, 'z') * 0.22, 0.4, 0.9), mirror: true, mirrorFlip: true
+      }]
+    }
+  }
+)
+
 export const designById = (id) => DESIGNS.find((d) => d.id === id) ?? null
 
 // Body colours for "Surprise me", and what makes a good accent on them.
@@ -121,7 +192,10 @@ export async function surprise({ surface, random = Math.random }) {
   const accents = BODY_COLOURS.filter((c) => Math.abs(brightness(c) - brightness(body)) > 0.35)
   const accent = pick(accents.length ? accents : ['#ffffff'])
   const number = String(1 + Math.floor(random() * 99))
-  const designs = [pick(['racing-stripes', 'side-stripe']), pick(['door-numbers', 'bonnet-roundel', null])].filter(Boolean)
+  const designs = [
+    pick(['racing-stripes', 'side-stripe', 'two-tone-roof']),
+    pick(['door-numbers', 'bonnet-roundel', 'bonnet-flames', 'chequered', null])
+  ].filter(Boolean)
   const items = []
   for (const id of designs) items.push(...(await designById(id).make({ surface, accent, number })))
   return { body, accent, number, designs, items }

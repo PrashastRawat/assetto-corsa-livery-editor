@@ -172,7 +172,9 @@ function PartPanel({ editor, materials, part }) {
               className="mt-1 w-full accent-rose-500"
               data-testid="part-darkness"
             />
-            <span className="text-zinc-500">0 % is clear glass, 100 % is blacked out.</span>
+            <span className="text-zinc-500">
+              {part.id === 'lights' ? '0 % is the original cover, 100 % is fully smoked.' : '0 % is clear glass, 100 % is blacked out.'}
+            </span>
           </label>
         ) : (
         <label className="flex items-start gap-2 text-sm text-zinc-300">
@@ -221,7 +223,7 @@ export default function PaintPanel({ editor, materials }) {
 
   return (
     <div className="space-y-5 p-4" data-testid="paint-panel">
-      <div className="grid grid-cols-5 gap-1 rounded-md bg-zinc-900 p-1" role="tablist" aria-label="Part of the car">
+      <div className="grid grid-cols-3 gap-1 rounded-md bg-zinc-900 p-1" role="tablist" aria-label="Part of the car">
         {LAYERS.map(({ id, label }) => (
           <button
             key={id}
@@ -229,7 +231,7 @@ export default function PaintPanel({ editor, materials }) {
             aria-selected={layer === id}
             onClick={() => setLayer(id)}
             data-layer={id}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded px-0.5 py-1.5 text-[11px] ${
+            className={`flex items-center justify-center gap-1 rounded px-1 py-2 text-xs ${
               layer === id ? 'bg-rose-600 text-white' : 'text-zinc-300 hover:bg-zinc-800'
             }`}
           >

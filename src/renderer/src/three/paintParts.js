@@ -14,6 +14,8 @@
 //   windows   "EXT_Glass", "CAR_Vetri" (Italian: glass), "Windscreen": only
 //             see-through materials, and never light covers or mirrors.
 //             Their tint is a colour plus a darkness (the glass's alpha).
+//   lights    see-through light covers ("EXT_Lights_glass", "CAR_Fari"
+//             (Italian: headlights)): "smoked" by mixing in a colour.
 // Never a part: tyres, brake DISCS (their own shader, which glows when hot),
 // logos and bolts on the rims, and anything in the interior.
 // The user can fix every guess with checkboxes in the Paint tab.
@@ -23,18 +25,21 @@ export const PARTS = [
   { id: 'rims', label: 'Rims', color: '#c0c0c0' },
   { id: 'calipers', label: 'Calipers', color: '#d4001c' },
   { id: 'carbon', label: 'Carbon', color: '#1f1f22' },
-  { id: 'windows', label: 'Windows', color: '#141a22' }
+  { id: 'windows', label: 'Windows', color: '#141a22' },
+  { id: 'lights', label: 'Lights', color: '#111111' }
 ]
 
 export const PART_IDS = PARTS.map((part) => part.id)
 
+const LIGHT_WORDS = /light|lamp|faro|fari|fanal|lens|scheinwerfer/i
 // "rim" only at the start of a word: "trim" and "primer" are not rims.
 const RIM = /(^|[^a-z])rim|cerchi|felge|jante|(^|[^a-z])wheel/i
 const PART_WORDS = {
   rims: RIM,
   calipers: /caliper|pinza|bremssattel|etrier|(^|[^a-z])brakes?([^a-z]|$)/i,
   carbon: /carbon|(^|[^a-z])carb([^a-z]|$)|(^|[^a-z])cf([^a-z]|$)/i,
-  windows: /glass|window|windscreen|windshield|vetr|cristal|scheibe|vitre/i
+  windows: /glass|window|windscreen|windshield|vetr|cristal|scheibe|vitre/i,
+  lights: LIGHT_WORDS
 }
 // Glass that isn't a window: light covers, mirrors, displays.
 const NOT_A_WINDOW = /light|lamp|faro|fari|fanal|lens|mirror|specchi|lcd|display|gauge/i
@@ -52,13 +57,17 @@ const WHEEL_WORDS = new RegExp(`${RIM.source}|tyre|tire|gomma|brake|disc|disk|ca
 export function defaultPart(id, materialIds = []) {
   const color = PARTS.find((part) => part.id === id)?.color ?? '#ffffff'
   const part = { enabled: false, color, keepTexture: true, finish: 'original', materialIds }
-  return id === 'windows' ? { ...part, darkness: 0.55 } : part
+  if (id === 'windows') return { ...part, darkness: 0.55 }
+  if (id === 'lights') return { ...part, darkness: 0.4 }
+  return part
 }
 
 /** Does material info `m` look like part `id`? */
 function looksLike(id, m) {
   if (!PART_WORDS[id].test(m.name)) return false
-  return id !== 'windows' || (m.seeThrough && !NOT_A_WINDOW.test(m.name))
+  if (id === 'windows') return m.seeThrough && !NOT_A_WINDOW.test(m.name)
+  if (id === 'lights') return m.seeThrough // the cover, not the bulb behind it
+  return !LIGHT_WORDS.test(m.name) // "CAR_Brake_Light" is a light, not a caliper
 }
 
 /**

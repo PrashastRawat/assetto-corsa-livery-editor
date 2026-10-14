@@ -967,8 +967,8 @@
 
           <article class="file" id="f-src-renderer-src-components-PaintPanel-jsx" data-path="src/renderer/src/components/PaintPanel.jsx">
             <header><h3>components/PaintPanel.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The "Paint" tab: pick a part of the car (Body, Rims, Calipers, Carbon, Windows), then its colour, finish and materials.</p>
-            <p><strong>Windows</strong> have a <em>Darkness</em> slider instead of "Keep details", and no finish: window tint, like a racing game's.</p>
+            <p class="summary">The "Paint" tab: pick a part of the car (Body, Rims, Calipers, Carbon, Windows, Lights), then its colour, finish and materials.</p>
+            <p><strong>Windows</strong> and <strong>Lights</strong> have a <em>Darkness</em> slider instead of "Keep details", and no finish: window tint and smoked lights, like a racing game's.</p>
             <p>
               Like the paint shop of a racing game: one part at a time. The four buttons at the top are a tab list
               (<code>role="tab"</code>); a small dot shows each part's colour once it's painted. The chosen part is local state
@@ -1416,6 +1416,9 @@
               <li><strong>Side stripe</strong>: a ray from the side at 42 % of the car's height finds the door; the stripe is projected sideways and mirrored to the other side (flipped, like an arrow).</li>
               <li><strong>Door numbers</strong>: a number board and a number wrapped onto the door, mirrored but readable on both sides.</li>
               <li><strong>Bonnet roundel</strong>: a ray from above finds the bonnet (it must face up), and the number is turned 180° so it reads from in front of the car.</li>
+              <li><strong>Two-tone roof</strong>: 41 rays from above, nose to tail; the roof is the highest run of spots facing up. One square is projected down over just that length, so the colour stops where the roof bends down at the sides. No real roof (an open car): nothing.</li>
+              <li><strong>Bonnet flames</strong>: the flames shape projected down onto the bonnet, turned 180° so the flames start at the front and lick backwards.</li>
+              <li><strong>Chequered</strong>: a chequered flag on the rear sides, below the windows, mirrored.</li>
             </ul>
             <p>
               <code>surprise()</code> picks a body colour, an accent whose <code>brightness()</code> differs enough to stand out,
@@ -1571,6 +1574,7 @@
               <li><code>toggleMaterial(edit, layer, id)</code>: ticks or unticks a material for the body or a part. Ticking moves it out of any other layer: one material, one colour. It's a plain function (edit in, new edit out), so it's easy to test.</li>
               <li><code>layerOf(edit, id)</code>: which layer a material is in, for the little tags in the Paint panel.</li>
               <li><strong>Windows</strong> (<code>looksLike</code>): glass names (<code>EXT_Glass</code>, the Italian <code>CAR_Vetri</code>) that are see-through (<code>seeThrough</code> from <a href="#f-src-renderer-src-three-bodyPaint-js">describeMaterials</a>), never light covers or mirrors (<code>NOT_A_WINDOW</code>). Their tint is a colour plus a <code>darkness</code>.</li>
+              <li><strong>Lights</strong>: see-through light covers (<code>LIGHT_WORDS</code>: light, lamp, the Italian <em>fari</em>…), "smoked" with a darkness too. Light names never count as other parts, so "CAR_Brake_Light" is a light, not a caliper.</li>
             </ul>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-skinProject-js">skinProject.js</a> <a href="#f-tests-paintParts-test-js">paintParts.test.js</a></p>
             <p class="try"><strong>Try it:</strong> open a car in the app, click <em>Rims</em> in the Paint tab and open "Rims materials" to see what was found. If a car's rims weren't found, add their naming pattern to <code>PART_WORDS.rims</code>.</p>
@@ -1611,7 +1615,7 @@
             </p>
             <ol>
               <li><strong>copy</strong>: the base texture (the skin's or the kn5's) into the colour target, pixel for pixel (<code>texelFetch</code>).</li>
-              <li><strong>paint</strong>: each layer's meshes, unwrapped, in one of three modes (<code>PAINT_FRAGMENT</code>): <em>solid</em> colour, <em>tint</em> (base × colour), or <em>keep details</em>: the colour, darkened where the original is dark, so a silver rim becomes a purple rim with its spokes and shadows. Parts keep the texture's alpha, because on the see-through "blur" rims it <em>is</em> the see-through. A fourth mode, <em>glass</em>, is window tint: the colour, with the window's darkness as its alpha. Hidden stickers are left out before drawing.</li>
+              <li><strong>paint</strong>: each layer's meshes, unwrapped, in one of three modes (<code>PAINT_FRAGMENT</code>): <em>solid</em> colour, <em>tint</em> (base × colour), or <em>keep details</em>: the colour, darkened where the original is dark, so a silver rim becomes a purple rim with its spokes and shadows. Parts keep the texture's alpha, because on the see-through "blur" rims it <em>is</em> the see-through. A fourth mode, <em>glass</em>, is window tint: the colour, with the window's darkness as its alpha. A fifth, <em>smoke</em>, is for light covers: the original mixed with the colour by the darkness, and at least that see-through. Hidden stickers are left out before drawing.</li>
               <li><strong>decals</strong>: each sticker and mirrored twin, on every mesh of <code>stickerScene</code>: the paint, but also e.g. carbon parts that share the livery image (on F1 cars, the area behind the seat often does), never wheels and brakes. The picture is blended "over" what's there, with premultiplied colours. Two ways, chosen per sticker; both multiply the picture by the sticker's colour (<code>tint</code>, white = unchanged):
                 <ul>
                   <li><strong>Projected</strong> (<code>drawProjectedDecal</code>): <code>DECAL_FRAGMENT</code> turns the pixel's 3D point into the sticker's box (<a href="#f-src-renderer-src-three-decalMath-js">decalInverseMatrix</a>); outside the box, or on a surface turned away more than ~70°, it draws nothing.</li>
@@ -1975,7 +1979,7 @@
               <li>With 17 material names taken from real cars, the guess finds exactly the rims (including the "BLUR" ones), the calipers and the carbon, and nothing else: not the brake discs, tyres, rim logos and bolts, the interior's carbon, "trim" or the steering wheel.</li>
               <li>Stickers stay off wheels and brakes, but not off trim or carbon.</li>
               <li>Ticking a material moves it from wherever it was; unticking only removes it.</li>
-              <li>Windows: only see-through glass is found, never light covers; only windows have a darkness.</li>
+              <li>Windows: only see-through glass is found, never light covers. Lights: see-through covers, and "CAR_Brake_Light" is a light, not a caliper. Only windows and lights have a darkness.</li>
               <li><code>liveryColors</code> lists the body, the painted parts, sticker, text and shape colours and the picked ones, in that order, without repeats, skipping white tints and unpainted parts.</li>
             </ul>
           </article>
@@ -1985,7 +1989,7 @@
             <p class="summary">Checks the ready-made designs on a fake car: a box whose sides and top answer every ray.</p>
             <ul>
               <li>Racing stripes: one sticker from above, as long as the car. Side stripe: found from the side and mirrored.</li>
-              <li>Door numbers without a number: just the board. No paint found: no stickers.</li>
+              <li>Door numbers without a number: just the board. Two-tone roof: only as long as the highest part. No paint found: no stickers.</li>
               <li>"Surprise me" with a fixed <code>random</code>: the expected colours and designs, and an accent different from the body.</li>
             </ul>
           </article>

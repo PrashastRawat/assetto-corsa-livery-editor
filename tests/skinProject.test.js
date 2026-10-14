@@ -21,7 +21,8 @@ const edit = {
     rims: { enabled: true, color: '#7e22ce', keepTexture: false, finish: 'gloss', materialIds: [3] },
     calipers: defaultPart('calipers'),
     carbon: defaultPart('carbon'),
-    windows: { ...defaultPart('windows'), enabled: true, darkness: 0.8 }
+    windows: { ...defaultPart('windows'), enabled: true, darkness: 0.8 },
+    lights: defaultPart('lights')
   },
   decals: [decal]
 }

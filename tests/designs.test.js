@@ -38,6 +38,18 @@ describe('designs', () => {
     expect(items[0]).toMatchObject({ mirror: true, fit: 'wrap', picked: { shape: { id: 'number-board' } } })
   })
 
+  it('two-tone roof: only as long as the highest part of the car', async () => {
+    const roofCar = {
+      box,
+      probe: (origin) => ({ point: { x: 0, y: Math.abs(origin[2]) < 0.8 ? 1.4 : 1.0, z: origin[2] }, normal: { x: 0, y: 1, z: 0 } })
+    }
+    const [roof] = await designById('two-tone-roof').make({ surface: roofCar, accent: '#111111', number: '' })
+    expect(roof).toMatchObject({ x: 0, y: 1.4, ny: 1, fit: 'project' })
+    expect(roof.z).toBeCloseTo(0)
+    expect(roof.width * roof.aspect).toBeGreaterThan(1.5)
+    expect(roof.width * roof.aspect).toBeLessThan(1.9)
+  })
+
   it('no paint found: no stickers', async () => {
     const nothing = { box, probe: () => null }
     expect(await designById('side-stripe').make({ surface: nothing, accent: '#fff', number: '' })).toEqual([])
@@ -47,7 +59,7 @@ describe('designs', () => {
     const result = await surprise({ surface, random: () => 0.99 }) // always the last choice
     expect(result.body).toBe('#e11d48')
     expect(result.accent).not.toBe(result.body)
-    expect(result.designs).toEqual(['side-stripe'])
+    expect(result.designs).toEqual(['two-tone-roof'])
     expect(result.items).toHaveLength(1)
   })
 })
