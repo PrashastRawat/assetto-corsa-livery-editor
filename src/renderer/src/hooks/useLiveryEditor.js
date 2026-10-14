@@ -79,6 +79,28 @@ function newId() {
   return crypto.randomUUID().slice(0, 8)
 }
 
+/** A new sticker showing `image` ({ id, name, aspect, tint? }), with every setting at its default. */
+function newDecal(image, placement) {
+  return {
+    id: newId(),
+    imageId: image.id,
+    name: image.name,
+    rotation: 0,
+    width: 0.4, // metres
+    aspect: image.aspect,
+    opacity: 1,
+    mirror: false,
+    mirrorFlip: false, // twin shows the picture flipped
+    flip: false,
+    panelOnly: false, // cut off at the edges of its panel (door, bonnet...)
+    fit: 'wrap', // bends with the surface like vinyl; or 'project' (slide projector)
+    tint: image.tint ?? '#ffffff', // recolour; white = the picture's own colours
+    hidden: false, // layer switched off: not drawn, not saved into the textures
+    locked: false, // can't be moved with the mouse
+    ...placement // where it goes (x, y, z, nx, ny, nz) and anything set differently
+  }
+}
+
 const EXTENSIONS = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -198,29 +220,33 @@ export function useLiveryEditor() {
 
   const cancelPlacing = useCallback(() => setPlacingImageId(null), [])
 
+  /**
+   * Add a whole ready-made design (stickers/designs.js) as ONE undo step:
+   * every picture is stored, every sticker created. `extra(edit)` may also
+   * change other things in the same step (the paint, for "Surprise me").
+   * @param {{ picked: object, x, y, z, nx, ny, nz, rotation?, width?, aspect?, ... }[]} items
+   */
+  const addDesign = useCallback(
+    async (items, extra = (e) => e) => {
+      const decals = []
+      for (const { picked, ...placement } of items) {
+        const { id, aspect } = await addImage(picked)
+        decals.push(newDecal({ id, name: picked.name, aspect, tint: picked.tint }, placement))
+      }
+      change((e) => ({ ...extra(e), decals: [...e.decals, ...decals] }))
+      setSelectedDecalId(null)
+      return decals.length
+    },
+    [addImage, change]
+  )
+
   /** The user clicked on the car while placing: create the sticker there. */
   const placeSticker = useCallback(
     ({ point, normal, rotation = 0 }) => {
-      const imageId = placingImageId
-      const image = latest.current.images.get(imageId)
+      const image = latest.current.images.get(placingImageId)
       if (!image) return
-      const decal = {
-        id: newId(),
-        imageId,
-        name: image.name,
-        x: point.x, y: point.y, z: point.z,
-        nx: normal.x, ny: normal.y, nz: normal.z,
-        rotation, // upright as seen on screen when placed (see StickerTool)
-        width: 0.4, // metres
-        aspect: image.aspect,
-        opacity: 1,
-        mirror: false,
-        mirrorFlip: false, // twin shows the picture flipped
-        flip: false,
-        panelOnly: false, // cut off at the edges of its panel (door, bonnet...)
-        fit: 'wrap', // bends with the surface like vinyl; or 'project' (slide projector)
-        tint: image.tint ?? '#ffffff' // recolour; white = the picture's own colours
-      }
+      // upright as seen on screen when placed (see StickerTool)
+      const decal = newDecal(image, { x: point.x, y: point.y, z: point.z, nx: normal.x, ny: normal.y, nz: normal.z, rotation })
       change((e) => ({ ...e, decals: [...e.decals, decal] }))
       setPlacingImageId(null)
       setSelectedDecalId(decal.id)
@@ -298,6 +324,7 @@ export function useLiveryEditor() {
     addSticker,
     addStickerImage,
     replaceStickerImage,
+    addDesign,
     cancelPlacing,
     placeSticker,
     selectSticker: setSelectedDecalId,

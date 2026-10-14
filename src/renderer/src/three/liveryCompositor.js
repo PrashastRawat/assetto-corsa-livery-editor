@@ -90,18 +90,23 @@ void main() { outColor = texelFetch(src, ivec2(gl_FragCoord.xy), 0); }`
 //   this colour, see the detail rule in kn5Materials.js);
 // mode 1, tint: base x colour;
 // mode 2, keep details: the colour, with the original's light and shade
-//   (spokes, edges, baked shadows), so a silver rim becomes a purple rim.
+//   (spokes, edges, baked shadows), so a silver rim becomes a purple rim;
+// mode 3, glass: the colour, with `glassAlpha` as its see-through-ness
+//   (window tint: alpha 0 = clear, 1 = blacked out).
 const PAINT_FRAGMENT = /* glsl */ `
 uniform sampler2D baseMap;
 uniform vec3 paintColor;
 uniform int mode;
 uniform bool keepAlpha;
+uniform float glassAlpha;
 out highp vec4 outColor;
 void main() {
   vec4 base = texelFetch(baseMap, ivec2(gl_FragCoord.xy), 0);
   float alpha = keepAlpha ? base.a : 1.0;
   if (mode == 1) {
     outColor = vec4(base.rgb * paintColor, base.a);
+  } else if (mode == 3) {
+    outColor = vec4(paintColor, glassAlpha);
   } else if (mode == 2) {
     float light = dot(base.rgb, vec3(0.2126, 0.7152, 0.0722)); // brightness (linear light)
     float shade = clamp(pow(light, 0.4545) * 1.25, 0.0, 1.0); // as the eye sees it, light parts = full colour
@@ -111,7 +116,7 @@ void main() {
   }
 }`
 
-const PAINT_MODES = { solid: 0, tint: 1, details: 2 }
+const PAINT_MODES = { solid: 0, tint: 1, details: 2, glass: 3 }
 
 /** A layer's paint, as composite() wants it. */
 function layerPaint(edit, layerId) {
@@ -120,6 +125,9 @@ function layerPaint(edit, layerId) {
     return { enabled, color, mode: keepTexture ? 'tint' : 'solid', keepAlpha: false }
   }
   const part = edit.parts?.[layerId]
+  if (layerId === 'windows') {
+    return { enabled: Boolean(part?.enabled), color: part?.color ?? '#000000', mode: 'glass', alpha: part?.darkness ?? 0.5, keepAlpha: true }
+  }
   // Parts keep their alpha: on see-through materials (the spinning-rim blur) it's the see-through.
   return { enabled: Boolean(part?.enabled), color: part?.color ?? '#ffffff', mode: part?.keepTexture ? 'details' : 'solid', keepAlpha: true }
 }
@@ -407,7 +415,8 @@ export class LiveryCompositor {
       baseMap: { value: null },
       paintColor: { value: new THREE.Color() },
       mode: { value: 0 },
-      keepAlpha: { value: false }
+      keepAlpha: { value: false },
+      glassAlpha: { value: 0.5 }
     })
     this.decalMaterial = shaderMaterial(
       DECAL_VERTEX,
@@ -762,6 +771,7 @@ export class LiveryCompositor {
       u.paintColor.value.copy(shaderColor(paint.color, srgb))
       u.mode.value = PAINT_MODES[paint.mode] ?? 0
       u.keepAlpha.value = Boolean(paint.keepAlpha)
+      u.glassAlpha.value = paint.alpha ?? 0.5
       this.draw(scene, this.paintMaterial, group.colorA)
     }
 
@@ -833,7 +843,7 @@ export class LiveryCompositor {
    */
   render(edit) {
     if (!this.built) return
-    const decals = expandMirrors(edit.decals)
+    const decals = expandMirrors(edit.decals.filter((d) => !d.hidden)) // hidden layers aren't drawn (or saved)
     this.withRenderer(() => {
       for (const group of this.groups) {
         const base = group.materials[0]?.userData.baseMap

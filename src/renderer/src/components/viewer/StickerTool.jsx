@@ -103,6 +103,7 @@ export default function StickerTool({ built, decals, bodyIds, noStickerIds, sele
       const ordered = [...decals].reverse() // last drawn = on top
       ordered.sort((a, b) => (b.id === selectedId) - (a.id === selectedId))
       for (const decal of ordered) {
+        if (decal.hidden) continue // hidden layers can't be clicked
         if (isOnDecal(decal, point)) return { id: decal.id, twin: false }
         if (decal.mirror && isOnDecal(mirrorDecal(decal), point)) return { id: decal.id, twin: true }
       }
@@ -142,6 +143,7 @@ export default function StickerTool({ built, decals, bodyIds, noStickerIds, sele
       ours(event)
       onSelect(found.id)
       const decal = latest.current.decals.find((d) => d.id === found.id)
+      if (decal.locked) return // locked: it can be selected, never moved by the mouse
       drag = { ...found, screenAngle: screenAngleOf(found.twin ? mirrorDecal(decal) : decal) }
       target.setPointerCapture(event.pointerId)
       canvas.style.cursor = 'grabbing'
@@ -190,8 +192,9 @@ export default function StickerTool({ built, decals, bodyIds, noStickerIds, sele
     }
 
     function onWheel(event) {
-      const { selectedId, onTransform } = latest.current
-      if (!selectedId || !(event.shiftKey || event.altKey)) return
+      const { selectedId, onTransform, decals } = latest.current
+      const selected = decals.find((d) => d.id === selectedId)
+      if (!selected || selected.locked || !(event.shiftKey || event.altKey)) return
       ours(event)
       const up = event.deltaY < 0
       if (event.shiftKey) {
@@ -253,7 +256,7 @@ export default function StickerTool({ built, decals, bodyIds, noStickerIds, sele
     [outline]
   )
 
-  const selected = decals.find((d) => d.id === selectedId)
+  const selected = decals.find((d) => d.id === selectedId && !d.hidden)
   useEffect(() => {
     const shapes = selected ? [selected, selected.mirror ? mirrorDecal(selected) : null] : [null, null]
     outline.children.forEach((line, i) => {

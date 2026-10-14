@@ -9,7 +9,9 @@ const decal = {
   id: 'd1', imageId: 'img1', name: 'logo.png',
   x: 0.8, y: 0.6, z: 0, nx: 1, ny: 0, nz: 0,
   rotation: 10, width: 0.3, aspect: 0.5, opacity: 1, mirror: true, mirrorFlip: true, flip: false, panelOnly: true, fit: 'wrap',
-  tint: '#c8102e'
+  tint: '#c8102e',
+  hidden: false,
+  locked: true
 }
 const edit = {
   paint: { enabled: true, color: '#1d4ed8', keepTexture: false },
@@ -18,7 +20,8 @@ const edit = {
   parts: {
     rims: { enabled: true, color: '#7e22ce', keepTexture: false, finish: 'gloss', materialIds: [3] },
     calipers: defaultPart('calipers'),
-    carbon: defaultPart('carbon')
+    carbon: defaultPart('carbon'),
+    windows: { ...defaultPart('windows'), enabled: true, darkness: 0.8 }
   },
   decals: [decal]
 }
@@ -83,6 +86,17 @@ describe('editFromProject', () => {
     )
     expect(parts.rims).toEqual({ enabled: true, color: defaultPart('rims').color, keepTexture: true, finish: 'original', materialIds: [3] })
     expect(parts.calipers).toEqual(defaultPart('calipers'))
+  })
+
+  it('keeps window darkness between 0 and 1', () => {
+    const darkness = (value) => editFromProject({ parts: { windows: { darkness: value } } }, materials, [0]).parts.windows.darkness
+    expect([darkness(0.3), darkness(7), darkness('x')]).toEqual([0.3, 1, defaultPart('windows').darkness])
+  })
+
+  it('new sticker settings start off in older projects: hidden, locked', () => {
+    const { hidden, locked, ...older } = decal
+    const [restored] = editFromProject({ decals: [older] }, materials, [0]).decals
+    expect([restored.hidden, restored.locked]).toEqual([false, false])
   })
 
   it('gives stickers from older project files the newer settings, switched off', () => {

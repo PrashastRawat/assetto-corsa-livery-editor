@@ -112,7 +112,8 @@ function partsFromProject(saved, idsOf, fallbackPartIds, taken) {
           enabled: Boolean(entry.enabled),
           color: HEX.test(entry.color ?? '') ? entry.color : part.color,
           keepTexture: entry.keepTexture !== false,
-          finish: FINISHES[entry.finish] ? entry.finish : 'original'
+          finish: FINISHES[entry.finish] ? entry.finish : 'original',
+          ...('darkness' in part ? { darkness: Number.isFinite(entry.darkness) ? Math.min(1, Math.max(0, entry.darkness)) : part.darkness } : {})
         }
       ]
     })
@@ -150,6 +151,8 @@ export function editFromProject(data, materials, fallbackBodyIds, fallbackPartId
             mirrorFlip: false,
             flip: false,
             panelOnly: false,
+            hidden: false,
+            locked: false,
             ...d,
             fit: d.fit === 'wrap' ? 'wrap' : 'project',
             tint: /^#[0-9a-f]{6}$/i.test(d.tint ?? '') ? d.tint : '#ffffff'

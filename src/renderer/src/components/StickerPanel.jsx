@@ -146,6 +146,22 @@ function StickerColors({ editor, decal, image, update, onError }) {
   )
 }
 
+/** A small on/off button in a layer row (hide, lock). */
+function LayerToggle({ on, onClick, title, testId, children }) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      aria-pressed={on}
+      data-testid={testId}
+      className={`h-7 w-7 shrink-0 rounded text-sm hover:bg-zinc-800 ${on ? 'opacity-100' : 'opacity-50'}`}
+    >
+      {children}
+    </button>
+  )
+}
+
 export default function StickerPanel({ editor, onError }) {
   const { decals } = editor.edit
   const selected = decals.find((d) => d.id === editor.selectedDecalId)
@@ -212,11 +228,11 @@ export default function StickerPanel({ editor, onError }) {
             const image = editor.images.get(decal.imageId)
             const isSelected = decal.id === editor.selectedDecalId
             return (
-              <li key={decal.id}>
+              <li key={decal.id} className="flex items-center gap-1">
                 <button
                   onClick={() => editor.selectSticker(decal.id)}
                   data-sticker-id={decal.id}
-                  className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left ${
+                  className={`flex min-w-0 flex-1 items-center gap-2 rounded px-2 py-1 text-left ${
                     isSelected ? 'bg-zinc-800 ring-1 ring-rose-500' : 'hover:bg-zinc-900'
                   }`}
                 >
@@ -225,9 +241,25 @@ export default function StickerPanel({ editor, onError }) {
                   ) : (
                     <span className="h-8 w-8 shrink-0 rounded bg-zinc-700" />
                   )}
-                  <span className="min-w-0 flex-1 truncate text-sm">{decal.name}</span>
+                  <span className={`min-w-0 flex-1 truncate text-sm ${decal.hidden ? 'text-zinc-500 line-through' : ''}`}>{decal.name}</span>
                   {decal.mirror && <span className="text-xs text-zinc-500" title="On both sides">⇋</span>}
                 </button>
+                <LayerToggle
+                  on={!decal.hidden}
+                  onClick={() => editor.updateSticker(decal.id, { hidden: !decal.hidden })}
+                  title={decal.hidden ? 'Show this sticker' : 'Hide this sticker'}
+                  testId="layer-hide"
+                >
+                  {decal.hidden ? '◌' : '👁'}
+                </LayerToggle>
+                <LayerToggle
+                  on={decal.locked}
+                  onClick={() => editor.updateSticker(decal.id, { locked: !decal.locked })}
+                  title={decal.locked ? 'Unlock: can be moved again' : 'Lock: can’t be moved by accident'}
+                  testId="layer-lock"
+                >
+                  {decal.locked ? '🔒' : '🔓'}
+                </LayerToggle>
               </li>
             )
           })}

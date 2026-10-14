@@ -22,13 +22,24 @@ const NAMES = [
   ['EXT_Trim_Black', 'ksPerPixel'], // 13 "trim" is not a rim
   ['CAR_brakes', 'ksPerPixelNM'], // 14 caliper
   ['Material_INT_leather_steerwheel', 'ksPerPixelNM'], // 15 steering wheel: not a rim
-  ['CAR_RIM_notexture', 'ksPerPixel'] // 16 no texture: can't be painted
+  ['CAR_RIM_notexture', 'ksPerPixel'], // 16 no texture: can't be painted
+  ['EXT_Glass', 'ksPerPixel'], // 17 window (see-through)
+  ['CAR_Vetri', 'ksPerPixel'], // 18 window (Italian)
+  ['EXT_Lights_glass', 'ksPerPixel'], // 19 light cover: not a window
+  ['Glass_opaque_frame', 'ksPerPixel'] // 20 not see-through: not a window
 ]
-const infos = NAMES.map(([name, shader], id) => ({ id, name, shader, diffuseTexture: id === 16 ? null : `${name}.dds` }))
+const SEE_THROUGH = new Set([17, 18, 19])
+const infos = NAMES.map(([name, shader], id) => ({ id, name, shader, diffuseTexture: id === 16 ? null : `${name}.dds`, seeThrough: SEE_THROUGH.has(id) }))
 
 describe('guessPartMaterialIds', () => {
   it('finds rims, calipers and carbon by name, and nothing else', () => {
-    expect(guessPartMaterialIds(infos, [0])).toEqual({ rims: [1, 2, 3], calipers: [4, 5, 14], carbon: [11] })
+    expect(guessPartMaterialIds(infos, [0])).toEqual({ rims: [1, 2, 3], calipers: [4, 5, 14], carbon: [11], windows: [17, 18] })
+  })
+
+  it('windows: only see-through glass, never light covers', () => {
+    expect(guessPartMaterialIds(infos).windows).toEqual([17, 18])
+    expect(defaultPart('windows').darkness).toBe(0.55)
+    expect('darkness' in defaultPart('rims')).toBe(false)
   })
 
   it('never takes a body material', () => {

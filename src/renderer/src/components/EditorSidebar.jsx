@@ -1,9 +1,11 @@
-// The right-hand side: the skin list, then three tabs.
+// The right-hand side: the skin list, then four tabs.
 //   Paint     body and parts (rims...): colour, finish, materials (PaintPanel)
+//   Designs   ready-made looks, one click each   (DesignsPanel)
 //   Stickers  add / adjust stickers             (StickerPanel)
 //   Model     facts about the kn5 file          (ModelInfo)
 
 import { useEffect, useState } from 'react'
+import DesignsPanel from './DesignsPanel.jsx'
 import ModelInfo from './ModelInfo.jsx'
 import PaintPanel from './PaintPanel.jsx'
 import SkinPicker from './SkinPicker.jsx'
@@ -11,6 +13,7 @@ import StickerPanel from './StickerPanel.jsx'
 
 const TABS = [
   ['paint', 'Paint'],
+  ['designs', 'Designs'],
   ['stickers', 'Stickers'],
   ['model', 'Model']
 ]
@@ -57,6 +60,7 @@ export default function EditorSidebar({ skin, loadingSkinId, skinProblems, onSel
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === 'paint' && <PaintPanel editor={editor} materials={materials} />}
+        {tab === 'designs' && <DesignsPanel editor={editor} built={built} />}
         {tab === 'stickers' && <StickerPanel editor={editor} onError={onError} />}
         {tab === 'model' && <ModelInfo loaded={loaded} built={built} skinFiles={skin.skinData?.textures} />}
       </div>

@@ -7,6 +7,7 @@
 // checkboxes in the Paint panel. The painting itself happens in
 // liveryCompositor.js.
 
+import { BLEND_MODE } from '@shared/kn5Model.js'
 import { usedMaterialIds } from './buildCarObject.js'
 import { diffuseTextureName, slotTextureName } from './kn5Materials.js'
 
@@ -39,6 +40,7 @@ export function describeMaterials(model) {
       shader: m.shader,
       diffuseTexture: diffuseTextureName(m),
       hasFinishTexture: Boolean(slotTextureName(m, 'txMaps')), // can a finish be saved?
+      seeThrough: m.blendMode === BLEND_MODE.ALPHA_BLEND, // glass (windows) is see-through
       meshCount: meshCounts.get(id) || 0
     }))
     .filter((m) => used.has(m.id))

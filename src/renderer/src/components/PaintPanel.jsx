@@ -157,6 +157,24 @@ function PartPanel({ editor, materials, part }) {
           </p>
         )}
         <ColorField label="Colour" value={settings.color} onChange={(color) => set({ color, enabled: true }, 'part-color')} testId="part-color" />
+        {'darkness' in settings ? (
+          <label className="block text-xs text-zinc-400">
+            <span className="flex justify-between">
+              <span>Darkness</span>
+              <span className="text-zinc-200">{Math.round(settings.darkness * 100)} %</span>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(settings.darkness * 100)}
+              onChange={(e) => set({ darkness: Number(e.target.value) / 100, enabled: true }, 'part-darkness')}
+              className="mt-1 w-full accent-rose-500"
+              data-testid="part-darkness"
+            />
+            <span className="text-zinc-500">0 % is clear glass, 100 % is blacked out.</span>
+          </label>
+        ) : (
         <label className="flex items-start gap-2 text-sm text-zinc-300">
           <input type="checkbox" className="mt-1" checked={settings.keepTexture} onChange={(e) => set({ keepTexture: e.target.checked })} data-testid="part-keep" />
           <span>
@@ -166,6 +184,7 @@ function PartPanel({ editor, materials, part }) {
             </span>
           </span>
         </label>
+        )}
         <button
           onClick={() => set({ enabled: false, finish: 'original' })}
           disabled={!settings.enabled && settings.finish === 'original'}
@@ -176,7 +195,7 @@ function PartPanel({ editor, materials, part }) {
         </button>
       </section>
 
-      <FinishPicker value={settings.finish} onChange={(finish) => set({ finish })} supported={supported} />
+      {!('darkness' in settings) && <FinishPicker value={settings.finish} onChange={(finish) => set({ finish })} supported={supported} />}
 
       <section>
         <MaterialList
@@ -202,7 +221,7 @@ export default function PaintPanel({ editor, materials }) {
 
   return (
     <div className="space-y-5 p-4" data-testid="paint-panel">
-      <div className="grid grid-cols-4 gap-1 rounded-md bg-zinc-900 p-1" role="tablist" aria-label="Part of the car">
+      <div className="grid grid-cols-5 gap-1 rounded-md bg-zinc-900 p-1" role="tablist" aria-label="Part of the car">
         {LAYERS.map(({ id, label }) => (
           <button
             key={id}
@@ -210,7 +229,7 @@ export default function PaintPanel({ editor, materials }) {
             aria-selected={layer === id}
             onClick={() => setLayer(id)}
             data-layer={id}
-            className={`flex items-center justify-center gap-1 rounded px-1 py-1.5 text-xs ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded px-0.5 py-1.5 text-[11px] ${
               layer === id ? 'bg-rose-600 text-white' : 'text-zinc-300 hover:bg-zinc-800'
             }`}
           >

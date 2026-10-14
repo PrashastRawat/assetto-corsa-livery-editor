@@ -11,6 +11,9 @@
 //             to the rims, so the colour doesn't change when you drive off.
 //   calipers  "EXT_caliper", "CAR_PinzaFreni" (Italian: brake caliper), "CAR_brakes"
 //   carbon    "Carbon", "CAR_carb", "Material_CAR__body_carbon"
+//   windows   "EXT_Glass", "CAR_Vetri" (Italian: glass), "Windscreen": only
+//             see-through materials, and never light covers or mirrors.
+//             Their tint is a colour plus a darkness (the glass's alpha).
 // Never a part: tyres, brake DISCS (their own shader, which glows when hot),
 // logos and bolts on the rims, and anything in the interior.
 // The user can fix every guess with checkboxes in the Paint tab.
@@ -19,7 +22,8 @@
 export const PARTS = [
   { id: 'rims', label: 'Rims', color: '#c0c0c0' },
   { id: 'calipers', label: 'Calipers', color: '#d4001c' },
-  { id: 'carbon', label: 'Carbon', color: '#1f1f22' }
+  { id: 'carbon', label: 'Carbon', color: '#1f1f22' },
+  { id: 'windows', label: 'Windows', color: '#141a22' }
 ]
 
 export const PART_IDS = PARTS.map((part) => part.id)
@@ -29,8 +33,11 @@ const RIM = /(^|[^a-z])rim|cerchi|felge|jante|(^|[^a-z])wheel/i
 const PART_WORDS = {
   rims: RIM,
   calipers: /caliper|pinza|bremssattel|etrier|(^|[^a-z])brakes?([^a-z]|$)/i,
-  carbon: /carbon|(^|[^a-z])carb([^a-z]|$)|(^|[^a-z])cf([^a-z]|$)/i
+  carbon: /carbon|(^|[^a-z])carb([^a-z]|$)|(^|[^a-z])cf([^a-z]|$)/i,
+  windows: /glass|window|windscreen|windshield|vetr|cristal|scheibe|vitre/i
 }
+// Glass that isn't a window: light covers, mirrors, displays.
+const NOT_A_WINDOW = /light|lamp|faro|fari|fanal|lens|mirror|specchi|lcd|display|gauge/i
 const NOT_A_PART = /tyre|tire|gomma|disc|disk|logo|loghi|badge|bolt|(^|[^a-z])int([^a-z]|$)|interior|cockpit|steer|seat|sedile|dash/i
 const WHEEL_SHADERS = /ksTyres|ksBrakeDisc/i
 
@@ -38,10 +45,20 @@ const WHEEL_SHADERS = /ksTyres|ksBrakeDisc/i
 // land on a tyre that happens to share its texture).
 const WHEEL_WORDS = new RegExp(`${RIM.source}|tyre|tire|gomma|brake|disc|disk|caliper|pinza`, 'i')
 
-/** A default part setting. keepTexture: keep the shading and details of the original. */
+/**
+ * A default part setting. keepTexture: keep the shading and details of the
+ * original. Windows also have a darkness (0 = clear, 1 = blacked out).
+ */
 export function defaultPart(id, materialIds = []) {
   const color = PARTS.find((part) => part.id === id)?.color ?? '#ffffff'
-  return { enabled: false, color, keepTexture: true, finish: 'original', materialIds }
+  const part = { enabled: false, color, keepTexture: true, finish: 'original', materialIds }
+  return id === 'windows' ? { ...part, darkness: 0.55 } : part
+}
+
+/** Does material info `m` look like part `id`? */
+function looksLike(id, m) {
+  if (!PART_WORDS[id].test(m.name)) return false
+  return id !== 'windows' || (m.seeThrough && !NOT_A_WINDOW.test(m.name))
 }
 
 /**
@@ -52,12 +69,13 @@ export function defaultPart(id, materialIds = []) {
  * @returns {{ rims: number[], calipers: number[], carbon: number[] }}
  */
 export function guessPartMaterialIds(materialInfos, bodyIds = []) {
+  // (materialInfos also carry seeThrough: windows must be see-through)
   const body = new Set(bodyIds)
   const found = Object.fromEntries(PART_IDS.map((id) => [id, []]))
   for (const m of materialInfos) {
     // Only materials with a colour texture can be painted: a skin can only replace textures.
     if (body.has(m.id) || !m.diffuseTexture || NOT_A_PART.test(m.name) || WHEEL_SHADERS.test(m.shader)) continue
-    const part = PART_IDS.find((id) => PART_WORDS[id].test(m.name)) // first match wins
+    const part = PART_IDS.find((id) => looksLike(id, m)) // first match wins
     if (part) found[part].push(m.id)
   }
   return found
