@@ -242,6 +242,21 @@ export function useLiveryEditor() {
     [addImage, change]
   )
 
+  /** Change every sticker of one design (e.g. hide them all): see DesignsPanel's "On your car". */
+  const updateDesign = useCallback(
+    (tag, changes) => change((e) => ({ ...e, decals: e.decals.map((d) => (d.design === tag ? { ...d, ...changes } : d)) })),
+    [change]
+  )
+
+  /** Remove every sticker of one design, as one undo step. */
+  const removeDesign = useCallback(
+    (tag) => {
+      change((e) => ({ ...e, decals: e.decals.filter((d) => d.design !== tag) }))
+      setSelectedDecalId(null)
+    },
+    [change]
+  )
+
   /** The user clicked on the car while placing: create the sticker there. */
   const placeSticker = useCallback(
     ({ point, normal, rotation = 0 }) => {
@@ -327,6 +342,8 @@ export function useLiveryEditor() {
     addStickerImage,
     replaceStickerImage,
     addDesign,
+    updateDesign,
+    removeDesign,
     cancelPlacing,
     placeSticker,
     selectSticker: setSelectedDecalId,

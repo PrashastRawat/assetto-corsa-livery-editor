@@ -242,9 +242,10 @@ function brightness(hex) {
 }
 
 /**
- * "Surprise me": a random body colour, an accent that stands out on it, and
- * one or two random designs. `random` can be replaced for testing.
- * @returns {Promise<{ body: string, accent: string, number: string, designs: string[], items: object[] }>}
+ * "Surprise me": a random body colour, an accent that stands out on it (also
+ * for the rims and calipers), and one or two random designs. `random` can be
+ * replaced for testing.
+ * @returns {Promise<{ body: string, accent: string, number: string, designs: string[], parts: object, items: object[] }>}
  */
 export async function surprise({ surface, random = Math.random }) {
   const pick = (list) => list[Math.floor(random() * list.length)]
@@ -258,5 +259,6 @@ export async function surprise({ surface, random = Math.random }) {
   ].filter(Boolean)
   const items = []
   for (const id of designs) items.push(...(await designById(id).make({ surface, accent, number })))
-  return { body, accent, number, designs, items }
+  // Shaped like a complete look (looks.js), so it's applied the same way.
+  return { body, accent, number, designs, parts: { rims: accent, calipers: accent }, items }
 }

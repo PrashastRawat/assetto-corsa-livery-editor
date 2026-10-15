@@ -23,7 +23,7 @@ import { applySkinTextures, createSkinTextureSet } from '../../three/skinTexture
 import { createStickerTexture } from '../../three/stickerTexture.js'
 import StickerTool from './StickerTool.jsx'
 
-export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, viewRef, colorPick, onBuilt, onBuildError, onSkinApplied }) {
+export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, viewRef, colorPick, showOriginal, onBuilt, onBuildError, onSkinApplied }) {
   const gl = useThree((state) => state.gl)
   const camera = useThree((state) => state.camera)
   const controls = useThree((state) => state.controls)
@@ -127,13 +127,18 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
   )
 
   // 4. Sticker pictures -> GPU textures, created once per picture.
+  //    A picture that is still loading when the list changes again (a design
+  //    adds several pictures quickly) must still arrive: whether it's wanted
+  //    is checked against the NEWEST list, not the one it started with.
   const stickerTextures = useRef(new Map())
+  const latestImages = useRef(images)
+  latestImages.current = images
+  const mounted = useRef(true)
   useEffect(() => {
-    let cancelled = false
     const cache = stickerTextures.current
     for (const [id, texture] of cache) {
       if (!images.has(id)) {
-        texture.dispose()
+        texture?.dispose() // (null while still loading)
         cache.delete(id)
       }
     }
@@ -142,17 +147,22 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
       cache.set(image.id, null) // "loading"
       createStickerTexture(image)
         .then((texture) => {
-          if (cancelled || !images.has(image.id)) return texture.dispose()
+          const wanted = mounted.current && latestImages.current.has(image.id) && cache.has(image.id)
+          if (!wanted) return texture.dispose()
           cache.set(image.id, texture)
           setStickerVersion((v) => v + 1)
         })
         .catch(() => cache.delete(image.id))
     }
-    return () => {
-      cancelled = true
-    }
   }, [images])
-  useEffect(() => () => stickerTextures.current.forEach((t) => t?.dispose()), [])
+  useEffect(() => {
+    mounted.current = true // (again after React's test unmount in development)
+    return () => {
+      mounted.current = false
+      stickerTextures.current.forEach((t) => t?.dispose())
+      stickerTextures.current.clear()
+    }
+  }, [])
 
   // 5. Repaint the livery whenever anything that affects it changes.
   //    Which materials are body or parts changes rarely (a checkbox); only
@@ -174,11 +184,15 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
       })
       setupFor.current = { built, layersKey }
     }
-    const ready = new Map([...stickerTextures.current].filter(([, t]) => t))
-    compositor.setStickerTextures(ready)
-    compositor.render(edit)
+    if (showOriginal) {
+      compositor.restoreMaterials() // "Before": the skin as it was, while the button is held
+    } else {
+      const ready = new Map([...stickerTextures.current].filter(([, t]) => t))
+      compositor.setStickerTextures(ready)
+      compositor.render(edit)
+    }
     invalidate()
-  }, [built, shown, edit, layersKey, noStickerIds, skinVersion, stickerVersion, compositor, invalidate])
+  }, [built, shown, edit, layersKey, noStickerIds, skinVersion, stickerVersion, compositor, invalidate, showOriginal])
 
   // Hand App what it needs to save, once the car is on screen.
   useEffect(() => {

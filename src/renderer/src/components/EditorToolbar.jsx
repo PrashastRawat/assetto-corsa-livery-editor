@@ -3,7 +3,7 @@
 // "Save" updates the current skin when EDITRace made it; otherwise it works
 // like "Save as new skin…" (existing Kunos/mod skins are never overwritten).
 
-export default function EditorToolbar({ editor, canUpdate, saving, onSave, onSaveAs, onPhoto }) {
+export default function EditorToolbar({ editor, canUpdate, saving, onSave, onSaveAs, onPhoto, onCompare }) {
   const button = 'rounded px-2.5 py-1 text-sm disabled:opacity-35'
   return (
     <div className="pointer-events-auto flex items-center gap-1 rounded-md bg-zinc-950/80 p-1 backdrop-blur" data-testid="editor-toolbar">
@@ -12,6 +12,17 @@ export default function EditorToolbar({ editor, canUpdate, saving, onSave, onSav
       </button>
       <button onClick={editor.redo} disabled={!editor.canRedo || saving} className={`${button} hover:bg-zinc-800`} title="Redo (Ctrl+Y)">
         ↷ Redo
+      </button>
+      {/* Hold to see the car as it was before your changes. */}
+      <button
+        onPointerDown={() => onCompare(true)}
+        onPointerUp={() => onCompare(false)}
+        onPointerLeave={() => onCompare(false)}
+        className={`${button} select-none hover:bg-zinc-800`}
+        title="Hold to see the car before your changes (or hold B)"
+        data-testid="compare"
+      >
+        ◐ Before
       </button>
       <button onClick={onPhoto} className={`${button} hover:bg-zinc-800`} title="Camera angles, backgrounds and a 4K photo" data-testid="photo-mode">
         📷 Photo

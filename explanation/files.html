@@ -766,6 +766,7 @@
               <li><code>cars</code>, <code>carsStatus</code>, <code>hiddenWithoutModel</code>, <code>selectedCarId</code>, <code>selectedKn5</code>: the car list and what you clicked.</li>
               <li><code>applied</code>: which loaded model the 3D view is <em>actually showing</em> (reported by <code>onSkinApplied</code>). <code>carShown</code> compares it with the loaded model. The toolbar, the sidebar and the shortcuts only appear once the car is really on screen, wearing its skin.</li>
               <li><code>message</code> (saved / errors over the 3D view), <code>saveAsOpen</code>, <code>saveAsError</code>, <code>skinProblems</code>, <code>error</code>.</li>
+              <li><code>showOriginal</code>: true while "Before" is held (the toolbar button, or the B key: a <code>keydown</code>/<code>keyup</code> pair that ignores typing in text boxes). A banner says what you're looking at.</li>
             </ul>
             <h4>Starting an edit</h4>
             <p>
@@ -945,6 +946,7 @@
               <li>The <strong>Save</strong> button changes with the skin: on a skin EDITRace made it says "Save" and rewrites that skin (disabled when nothing changed); on any other skin it says "Save as new skin…", because Kunos' and other people's skins are never overwritten.</li>
               <li>"Save as…" appears next to "Save" to make a copy of an EDITRace skin under a new name.</li>
             </ul>
+            <p><strong>◐ Before</strong> (v0.3+): hold it, or hold the B key, to see the car without your changes; let go to see them again. It works with <code>onPointerDown</code> / <code>onPointerUp</code> (and <code>onPointerLeave</code>, in case the mouse slides off while held), not <code>onClick</code>.</p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a></p>
           </article>
 
@@ -1014,7 +1016,9 @@
             <p class="summary">The "Designs" tab: ready-made looks, one click each, like the wraps in a racing game.</p>
             <ul>
               <li><strong>🎲 Surprise me</strong>: a random body colour, an accent colour that stands out on it (also used for the rims and calipers, if the car has them), and one or two random designs.</li>
-              <li><strong>Pick a design</strong>: racing stripes, side stripe, door numbers, bonnet roundel, in the chosen colour and with the chosen number. The previews show the shapes in your colour.</li>
+              <li><strong>Complete looks</strong>: a gallery of whole liveries (<a href="#f-src-renderer-src-stickers-looks-js">looks.js</a>), each button with a little car drawn in its colours. A new look, or another "Surprise me", replaces the last one (they share the tag <code>look</code>).</li>
+              <li><strong>Add a design</strong>: racing stripes, side stripe, door numbers, bonnet roundel and more, in the chosen colour and with the chosen number. The previews show the shapes in your colour.</li>
+              <li><strong>On your car</strong>: the designs on the car as groups (counted from the stickers' <code>design</code> tags), each with 👁 to hide or show all its stickers at once and 🗑 to remove them (<code>editor.updateDesign</code>, <code>editor.removeDesign</code>; Ctrl+Z brings them back).</li>
             </ul>
             <p>
               Every click goes through <code>run()</code>: measure the car (<a href="#f-src-renderer-src-three-carSurface-js">carSurface</a>),
@@ -1189,8 +1193,8 @@
               <li>(Also: <code>viewRef</code> gets <code>{ setAngle, capture }</code> for photo mode and the skin preview, see <a href="#f-src-renderer-src-three-photo-js">photo.js</a>.)</li>
               <li><strong>Frame</strong> (when a new car is built): puts the camera at a 3/4 front view, far enough to fit the whole car (a little trigonometry with the camera's field of view).</li>
               <li><strong>Skin</strong>: while <code>skinPending</code> is true (the skin's files are still being read) it does nothing, so the old skin stays, or on first load the car stays hidden. Then <a href="#f-src-renderer-src-three-skinTextures-js">createSkinTextureSet()</a> makes GPU textures, <code>applySkinTextures()</code> swaps them in, the previous skin's textures are freed, and only then <code>setShown(true)</code>. That's why there's never a bare car "in between" two skins.</li>
-              <li><strong>Sticker pictures</strong> (when the picture list changes): <a href="#f-src-renderer-src-three-stickerTexture-js">createStickerTexture()</a> once per picture, kept in a cache; pictures no longer in the list are freed.</li>
-              <li><strong>Paint</strong> (when the edit, skin or pictures change): the <a href="#f-src-renderer-src-three-liveryCompositor-js">LiveryCompositor</a> repaints the livery textures, then <code>invalidate()</code> asks for one new frame. <code>compositor.setup()</code> only re-runs when the car or <em>which materials</em> are body or parts change (<code>layersKey</code>), because it prepares a lot; a new colour just repaints.</li>
+              <li><strong>Sticker pictures</strong> (when the picture list changes): <a href="#f-src-renderer-src-three-stickerTexture-js">createStickerTexture()</a> once per picture, kept in a cache; pictures no longer in the list are freed. A picture that finishes loading checks the <em>newest</em> list (<code>latestImages</code>) to see if it's still wanted. An earlier version checked the list it started with, so when a design added several pictures quickly, the first one could be thrown away and its sticker never appeared.</li>
+              <li><strong>Paint</strong> (when the edit, skin or pictures change): the <a href="#f-src-renderer-src-three-liveryCompositor-js">LiveryCompositor</a> repaints the livery textures, then <code>invalidate()</code> asks for one new frame. <code>compositor.setup()</code> only re-runs when the car or <em>which materials</em> are body or parts change (<code>layersKey</code>), because it prepares a lot; a new colour just repaints. While <code>showOriginal</code> is true ("Before"), it shows the plain textures instead (<code>restoreMaterials</code>).</li>
             </ol>
             <p>
               <code>noStickerIds</code> (<a href="#f-src-renderer-src-three-paintParts-js">noStickerMaterialIds</a>: wheels, brakes,
@@ -1329,7 +1333,7 @@
               other: <a href="#f-src-renderer-src-three-paintParts-js">toggleMaterial</a>). For stickers <code>addSticker</code>
               (asks main for a picture, then waits for a click: <code>placingImageId</code>), <code>placeSticker</code> (40 cm wide and wrapped like vinyl to
               start with), <code>selectSticker</code>, <code>updateSticker</code>, <code>removeSticker</code>, <code>duplicateSticker</code>,
-              <code>moveStickerLayer</code>. <code>addDesign(items, extra, tag)</code> adds a whole ready-made design as one undo step, replacing an earlier copy of the same design (<a href="#f-src-renderer-src-stickers-designs-js">withDesign</a>). Every new sticker gets its defaults from <code>newDecal()</code>, including <code>hidden</code> and <code>locked</code> (both off). <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
+              <code>moveStickerLayer</code>. <code>addDesign(items, extra, tag)</code> adds a whole ready-made design as one undo step, replacing an earlier copy of the same design (<a href="#f-src-renderer-src-stickers-designs-js">withDesign</a>); <code>updateDesign(tag, changes)</code> and <code>removeDesign(tag)</code> change or remove all of one design's stickers at once. Every new sticker gets its defaults from <code>newDecal()</code>, including <code>hidden</code> and <code>locked</code> (both off). <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
               <code>markSaved</code>.
             </p>
             <p>
@@ -1440,6 +1444,23 @@
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-DesignsPanel-jsx">DesignsPanel.jsx</a> <a href="#f-src-renderer-src-three-carSurface-js">carSurface.js</a> <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a> <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a> <a href="#f-tests-designs-test-js">designs.test.js</a></p>
             <p class="try"><strong>Try it:</strong> add a design: copy "Side stripe", change the height from <code>0.42</code> to <code>0.2</code> and the shape to <code>speed-lines</code>: a low "speed lines" design.</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-stickers-looks-js" data-path="src/renderer/src/stickers/looks.js">
+            <header><h3>stickers/looks.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Complete looks: a whole livery in one click, like the ready-made liveries of a racing game.</p>
+            <p>
+              A look is plain data: a body colour, an accent, a number, the <a href="#f-src-renderer-src-stickers-designs-js">designs</a>
+              it uses, and its parts (a colour for rims, calipers and carbon; a darkness for windows and lights). The names
+              (Classic racer, Midnight, Rally, Retro, Neon street, Pastel) are made up: no real team's colours.
+            </p>
+            <ul>
+              <li><code>makeLook(look, surface)</code>: the stickers, made by the look's designs in its colours.</li>
+              <li><code>lookEdit(look)</code>: a function that paints an edit in the look: the body, and only the parts this car has. It's passed to <code>editor.addDesign</code> as <code>extra</code>, so stickers and paint are one undo step. "Surprise me" returns the same shape, so it's applied the same way.</li>
+              <li><code>lookPreviewUrl(look)</code>: a small side view of a car in the look's colours, drawn as an SVG (body, tinted windows, wheels with the rim colour, and a hint of each design), for the gallery buttons.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-DesignsPanel-jsx">DesignsPanel.jsx</a> <a href="#f-src-renderer-src-stickers-designs-js">designs.js</a> <a href="#f-tests-designs-test-js">designs.test.js</a></p>
+            <p class="try"><strong>Try it:</strong> add your own look to <code>LOOKS</code>: copy "Rally", give it a new id, name and colours, and find it in the Designs tab.</p>
           </article>
         </section>
 
@@ -2006,6 +2027,7 @@
               <li>Racing stripes: one sticker from above, as long as the car. Side stripe: found from the side and mirrored.</li>
               <li>Door numbers without a number: just the board. Two-tone roof: only as long as the highest part. Centre stripe, roof number and speed lines land where they should. No paint found: no stickers.</li>
               <li>Adding a design again replaces only its own earlier copy.</li>
+              <li>Complete looks: every design they use exists; a look paints the body and only the parts the car has; "Surprise me" is shaped like a look.</li>
               <li>"Surprise me" with a fixed <code>random</code>: the expected colours and designs, and an accent different from the body.</li>
             </ul>
           </article>

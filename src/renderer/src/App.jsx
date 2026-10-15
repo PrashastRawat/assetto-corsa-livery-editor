@@ -58,6 +58,7 @@ export default function App() {
   const [photoMode, setPhotoMode] = useState(false)
   const [photoSaving, setPhotoSaving] = useState(false)
   const [background, setBackground] = useState('#16181d')
+  const [showOriginal, setShowOriginal] = useState(false) // "Before": held button or B key
 
   const loaded = car.loaded ?? null
   const selectedCar = cars.find((c) => c.id === selectedCarId) || null
@@ -169,6 +170,25 @@ export default function App() {
     }),
     [editor.edit, editor.images, recentColors, pickFromCar, pickRequest]
   )
+
+  // Hold B to see the car before your changes (not while typing in a text box).
+  useEffect(() => {
+    const typing = (event) => event.target.closest?.('input[type=text], input[type=search], input:not([type]), textarea')
+    const down = (event) => {
+      if (event.key.toLowerCase() === 'b' && !event.repeat && !event.ctrlKey && !typing(event)) setShowOriginal(true)
+    }
+    const up = (event) => {
+      if (event.key.toLowerCase() === 'b') setShowOriginal(false)
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', up)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', up)
+    }
+  }, [])
 
   // Main asks this before the window closes (see src/main/index.js).
   const dirty = editor.dirty
@@ -320,6 +340,7 @@ export default function App() {
                 liveryRef={liveryRef}
                 viewRef={viewRef}
                 colorPick={pickRequest ? finishPick : null}
+                showOriginal={showOriginal}
                 background={background}
                 onBuilt={car.markBuilt}
                 onBuildError={car.markBuildFailed}
@@ -358,6 +379,7 @@ export default function App() {
                     onSave={saveUpdate}
                     onSaveAs={openSaveAs}
                     onPhoto={() => setPhotoMode((on) => !on)}
+                    onCompare={setShowOriginal}
                   />
                 )}
               </div>
@@ -374,6 +396,14 @@ export default function App() {
                       totalBytes={car.totalBytes}
                     />
                   )}
+                </div>
+              )}
+
+              {showOriginal && (
+                <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center">
+                  <span className="rounded-full bg-zinc-100 px-4 py-1.5 text-sm font-medium text-zinc-900 shadow-lg" data-testid="before-banner">
+                    Before: the car without your changes
+                  </span>
                 </div>
               )}
 

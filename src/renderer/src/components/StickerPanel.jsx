@@ -153,7 +153,7 @@ function StickerColors({ editor, decal, image, update, onError }) {
  */
 function LayerName({ decal, onRename }) {
   const [draft, setDraft] = useState(null) // the name being typed, or null
-  const design = decal.design === 'surprise' ? 'Surprise me' : designById(decal.design)?.name
+  const design = decal.design === 'look' || decal.design === 'surprise' ? 'Complete look' : designById(decal.design)?.name
   if (draft !== null) {
     const done = (keep) => {
       if (keep && draft.trim()) onRename(draft.trim().slice(0, 60))

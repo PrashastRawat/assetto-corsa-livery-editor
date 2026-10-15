@@ -79,3 +79,32 @@ describe('designs', () => {
     expect(result.items).toHaveLength(1)
   })
 })
+
+describe('complete looks', () => {
+  it('every look uses designs that exist, and valid colours', async () => {
+    const { LOOKS } = await import('../src/renderer/src/stickers/looks.js')
+    for (const look of LOOKS) {
+      for (const id of look.designs) expect(designById(id), `${look.id}: ${id}`).toBeTruthy()
+      for (const c of [look.body, look.accent]) expect(c).toMatch(/^#[0-9a-f]{6}$/)
+    }
+  })
+
+  it('a look places its designs, and paints the body and only the parts the car has', async () => {
+    const { lookById, lookEdit, makeLook, lookPreviewUrl } = await import('../src/renderer/src/stickers/looks.js')
+    const look = lookById('midnight') // speed lines; rims, calipers, windows, lights
+    expect(await makeLook(look, surface)).toHaveLength(1)
+    const part = (ids) => ({ enabled: false, color: '#ffffff', materialIds: ids, darkness: 0.5 })
+    const edit = { paint: { enabled: false, color: '#ffffff', keepTexture: true }, parts: { rims: part([3]), calipers: part([]), windows: part([7]) } }
+    const painted = lookEdit(look)(edit)
+    expect(painted.paint).toEqual({ enabled: true, color: '#0b0b0d', keepTexture: false })
+    expect(painted.parts.rims).toMatchObject({ enabled: true, color: '#111111' })
+    expect(painted.parts.calipers.enabled).toBe(false) // this car has no calipers
+    expect(painted.parts.windows).toMatchObject({ enabled: true, darkness: 0.85 })
+    expect(decodeURIComponent(lookPreviewUrl(look))).toContain('#0b0b0d')
+  })
+
+  it('surprise is shaped like a look: its rims and calipers take the accent', async () => {
+    const result = await surprise({ surface, random: () => 0.5 })
+    expect(result.parts).toEqual({ rims: result.accent, calipers: result.accent })
+  })
+})
