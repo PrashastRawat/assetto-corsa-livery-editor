@@ -1,8 +1,14 @@
 // Tests for the ready-made designs: placed from the car's size and the paint
 // found by rays (a fake car here: a box with flat sides and a flat top).
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { designById, DESIGNS, surprise, withDesign } from '../src/renderer/src/stickers/designs.js'
+
+// Drawing a sponsor needs a browser canvas: here it just hands back its settings.
+vi.mock('../src/renderer/src/stickers/sponsors.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  renderSponsor: async (spec) => ({ name: 'Sponsor', mime: 'image/png', bytes: new Uint8Array(), sponsor: spec })
+}))
 
 const box = { min: { x: -0.9, y: 0.1, z: -2.1 }, max: { x: 0.9, y: 1.4, z: 2.1 } }
 const rays = []
@@ -106,5 +112,64 @@ describe('complete looks', () => {
   it('surprise is shaped like a look: its rims and calipers take the accent', async () => {
     const result = await surprise({ surface, random: () => 0.5 })
     expect(result.parts).toEqual({ rims: result.accent, calipers: result.accent })
+  })
+})
+
+describe('batch 5: sponsors, new colours, matching colours', () => {
+  it('sponsors are made-up names with known fonts and badges; bad specs are repaired', async () => {
+    const { SPONSORS, cleanSponsorSpec } = await import('../src/renderer/src/stickers/sponsors.js')
+    const { FONTS } = await import('../src/renderer/src/stickers/textSticker.js')
+    expect(SPONSORS).toHaveLength(8)
+    for (const s of SPONSORS) {
+      expect(FONTS.map((f) => f.family)).toContain(s.font)
+      expect(['slant', 'oval', 'box', 'plain']).toContain(s.style)
+    }
+    expect(cleanSponsorSpec({ id: 'veloxa', color: 'red' })).toEqual({ id: 'veloxa', color: '#ffffff', color2: '#111111' })
+    expect(cleanSponsorSpec({ id: 'real-brand' })).toBe(null)
+  })
+
+  it('new colours: the main design colour and the body change, black and white details stay', async () => {
+    const { remixColours } = await import('../src/renderer/src/stickers/looks.js')
+    const images = new Map([
+      ['s', { shape: { id: 'twin-stripes', color: '#1d4ed8', color2: null } }],
+      ['b', { shape: { id: 'number-board', color: '#111111', color2: '#ffffff' } }],
+      ['p', { sponsor: { id: 'veloxa', color: '#ffffff', color2: '#1d4ed8' } }],
+      ['mine', { shape: { id: 'star', color: '#1d4ed8', color2: null } }]
+    ])
+    const edit = {
+      paint: { color: '#f4f4f5' },
+      decals: [{ id: '1', imageId: 's', design: 'look' }, { id: '2', imageId: 'b', design: 'look' }, { id: '3', imageId: 'p', design: 'sponsor-pack' }, { id: '4', imageId: 'mine' }]
+    }
+    const result = remixColours({ edit, images, random: () => 0 })
+    expect(result.body).not.toBe('#f4f4f5')
+    const spec = (id) => result.pictures.find((p) => p.decalId === id).spec
+    expect(spec('1').color).toBe(result.accent)
+    expect(spec('2')).toMatchObject({ color: '#111111', color2: '#ffffff' })
+    expect(spec('3').color2).toBe(result.accent)
+    expect(result.pictures.map((p) => p.decalId)).toEqual(['1', '2', '3']) // not my own sticker
+  })
+
+  it('matching colours: the opposite colour first; greys get classics', async () => {
+    const { matchingColours } = await import('../src/renderer/src/liveryColors.js')
+    expect(matchingColours('#ff0000')[0]).toBe('#00ffff')
+    expect(matchingColours('#ff0000')).toHaveLength(5)
+    expect(matchingColours('#808080')).toContain('#ffffff')
+  })
+})
+
+describe('sponsor pack colours', () => {
+  const badge = async (accent, body) => {
+    const items = await designById('sponsor-pack').make({ surface, accent, number: '', body })
+    return items.map((item) => item.picked.sponsor)
+  }
+
+  it('uses the chosen colour for the badges, with a name that reads on it', async () => {
+    const [door] = await badge('#1d4ed8', '#f4f4f5')
+    expect(door).toMatchObject({ id: 'veloxa', color2: '#1d4ed8', color: '#ffffff' })
+  })
+
+  it('a badge in the body colour would vanish, so it turns dark (or light) instead', async () => {
+    expect((await badge('#ffffff', '#f4f4f5'))[0].color2).toBe('#111111')
+    expect((await badge('#111111', '#0b0b0d'))[0].color2).toBe('#ffffff')
   })
 })

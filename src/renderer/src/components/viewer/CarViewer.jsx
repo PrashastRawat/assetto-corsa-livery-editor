@@ -14,7 +14,7 @@ import * as THREE from 'three'
 import CarModel from './CarModel.jsx'
 import StudioEnvironment from './StudioEnvironment.jsx'
 
-export default function CarViewer({ model, skinData, skinPending, editor, liveryRef, viewRef, colorPick, showOriginal = false, background = '#16181d', onBuilt, onBuildError, onSkinApplied }) {
+export default function CarViewer({ model, skinData, skinPending, editor, liveryRef, viewRef, colorPick, showOriginal = false, spin = false, background = '#16181d', onBuilt, onBuildError, onSkinApplied }) {
   const [groundSize, setGroundSize] = useState(10)
 
   const handleBuilt = useCallback(
@@ -27,7 +27,7 @@ export default function CarViewer({ model, skinData, skinPending, editor, livery
 
   return (
     <Canvas
-      frameloop="demand"
+      frameloop={spin ? 'always' : 'demand'} // spinning needs a new frame all the time
       dpr={[1, 2]}
       // "Tone mapping" squeezes bright 3D lighting into screen colours. The
       // default (ACES) looks filmic but washes out saturated paint; Neutral
@@ -67,6 +67,8 @@ export default function CarViewer({ model, skinData, skinPending, editor, livery
         minDistance={0.5}
         maxDistance={60}
         maxPolarAngle={Math.PI * 0.49}
+        autoRotate={spin}
+        autoRotateSpeed={1.5}
       />
     </Canvas>
   )

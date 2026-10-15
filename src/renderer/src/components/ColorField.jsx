@@ -9,7 +9,7 @@
 // The palette and the picking come from ColorContext, provided by App.
 
 import { createContext, useContext, useEffect, useState } from 'react'
-import { COLOUR_PRESETS, hexToHsv, hsvToHex } from '../liveryColors.js'
+import { COLOUR_PRESETS, hexToHsv, hsvToHex, matchingColours } from '../liveryColors.js'
 
 /** { palette: string[], pickFromCar: () => Promise<string|null>, picking: boolean } */
 export const ColorContext = createContext({ palette: [], pickFromCar: null, picking: false })
@@ -96,6 +96,10 @@ function MoreColours({ value, onChange, testId }) {
         onChange={(v) => set({ v: v / 100 })}
         testId={id('brightness')}
       />
+      <div>
+        <p className="mb-0.5 text-[11px] text-zinc-500">Goes with this colour</p>
+        <Swatches colors={matchingColours(value)} value={value} onChange={onChange} />
+      </div>
       {COLOUR_PRESETS.map(({ name, colors }) => (
         <div key={name}>
           <p className="mb-0.5 text-[11px] text-zinc-500">{name}</p>

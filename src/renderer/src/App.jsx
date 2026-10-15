@@ -31,6 +31,7 @@ import { useSkins } from './hooks/useSkins.js'
 import { liveryColors } from './liveryColors.js'
 import { editFromProject } from './skinProject.js'
 import { cleanShapeSpec } from './stickers/shapes.js'
+import { cleanSponsorSpec } from './stickers/sponsors.js'
 import { cleanTextSpec } from './stickers/textSticker.js'
 import { describeMaterials, guessBodyMaterialIds } from './three/bodyPaint.js'
 import { guessPartMaterialIds } from './three/paintParts.js'
@@ -59,6 +60,7 @@ export default function App() {
   const [photoSaving, setPhotoSaving] = useState(false)
   const [background, setBackground] = useState('#16181d')
   const [showOriginal, setShowOriginal] = useState(false) // "Before": held button or B key
+  const [spin, setSpin] = useState(false) // showroom turntable
 
   const loaded = car.loaded ?? null
   const selectedCar = cars.find((c) => c.id === selectedCarId) || null
@@ -114,12 +116,13 @@ export default function App() {
     if (project) {
       editor.reset(
         editFromProject(project.data, loaded.model.materials, guess, partGuess),
-        project.images.map(({ text, shape, ...image }) => ({
+        project.images.map(({ text, shape, sponsor, ...image }) => ({
           ...image,
           aspect: 1,
           // How a text or shape sticker was made, checked (the file could contain anything).
           ...(text ? { text: cleanTextSpec(text) } : {}),
-          ...(cleanShapeSpec(shape) ? { shape: cleanShapeSpec(shape) } : {})
+          ...(cleanShapeSpec(shape) ? { shape: cleanShapeSpec(shape) } : {}),
+          ...(cleanSponsorSpec(sponsor) ? { sponsor: cleanSponsorSpec(sponsor) } : {})
         }))
       )
     } else {
@@ -341,6 +344,7 @@ export default function App() {
                 viewRef={viewRef}
                 colorPick={pickRequest ? finishPick : null}
                 showOriginal={showOriginal}
+                spin={spin}
                 background={background}
                 onBuilt={car.markBuilt}
                 onBuildError={car.markBuildFailed}
@@ -380,6 +384,8 @@ export default function App() {
                     onSaveAs={openSaveAs}
                     onPhoto={() => setPhotoMode((on) => !on)}
                     onCompare={setShowOriginal}
+                    spin={spin}
+                    onSpin={() => setSpin((on) => !on)}
                   />
                 )}
               </div>

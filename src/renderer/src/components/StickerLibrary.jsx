@@ -11,6 +11,7 @@
 
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { SHAPES, shapeImage, shapePreviewUrl } from '../stickers/shapes.js'
+import { renderSponsor, SPONSORS } from '../stickers/sponsors.js'
 import ColorField, { ColorContext } from './ColorField.jsx'
 import { DEFAULT_TEXT, FONTS, cleanTextSpec, renderTextSticker } from '../stickers/textSticker.js'
 import Notice from './Notice.jsx'
@@ -19,6 +20,7 @@ const TABS = [
   ['shapes', 'Shapes'],
   ['text', 'Text & numbers'],
   ['flags', 'Flags'],
+  ['sponsors', 'Sponsors'],
   ['mine', 'My stickers']
 ]
 
@@ -207,6 +209,61 @@ function MineItem({ item, onPick }) {
   )
 }
 
+// ---------------------------------------------------------------- Sponsors --
+
+/** Made-up sponsors (sponsors.js), drawn in the two chosen colours. */
+function SponsorsTab({ onPick }) {
+  const [color, setColor] = useState('#ffffff')
+  const [color2, setColor2] = useState('#c8102e')
+  const [previews, setPreviews] = useState({}) // sponsor id -> blob: URL of its picture
+  // Draw the previews again 150 ms after the colours stop changing.
+  useEffect(() => {
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      const next = {}
+      for (const sponsor of SPONSORS) {
+        const picked = await renderSponsor({ id: sponsor.id, color, color2 })
+        next[sponsor.id] = URL.createObjectURL(new Blob([picked.bytes], { type: picked.mime }))
+      }
+      if (cancelled) Object.values(next).forEach((url) => URL.revokeObjectURL(url))
+      else setPreviews(next)
+    }, 150)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [color, color2])
+  // Free the old previews when new ones arrive (and when the tab closes).
+  useEffect(() => () => Object.values(previews).forEach((url) => URL.revokeObjectURL(url)), [previews])
+
+  return (
+    <div className="space-y-3">
+      <ColorField label="Name" value={color} onChange={setColor} testId="sponsor-color" />
+      <ColorField label="Badge" value={color2} onChange={setColor2} testId="sponsor-color2" />
+      <p className="text-xs text-zinc-500">
+        Made-up brands, drawn for EDITRace. Real logos belong to their companies: put your own in “My stickers”.
+      </p>
+      <div className="grid grid-cols-4 gap-2">
+        {SPONSORS.map((sponsor) => (
+          <button
+            key={sponsor.id}
+            onClick={() => onPick(async () => renderSponsor({ id: sponsor.id, color, color2 }))}
+            className="flex h-20 items-center justify-center rounded border border-zinc-800 bg-zinc-900 p-2 hover:border-rose-500"
+            title={sponsor.name}
+            data-sponsor={sponsor.id}
+          >
+            {previews[sponsor.id] ? (
+              <img src={previews[sponsor.id]} alt={sponsor.name} className="max-h-full max-w-full object-contain" />
+            ) : (
+              <span className="text-xs text-zinc-500">{sponsor.name}</span>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function MineTab({ onPick, onError }) {
   const [library, setLibrary] = useState(null)
   const load = (request) =>
@@ -313,6 +370,7 @@ export default function StickerLibrary({ editText = null, onPick, onPickFile, on
           {tab === 'shapes' && <ShapesTab onPick={pick} />}
           {tab === 'text' && <TextTab editText={editText} onPick={pick} />}
           {tab === 'flags' && <FlagsTab onPick={pick} />}
+          {tab === 'sponsors' && <SponsorsTab onPick={pick} />}
           {tab === 'mine' && <MineTab onPick={pick} onError={setError} />}
         </div>
         {!editText && (

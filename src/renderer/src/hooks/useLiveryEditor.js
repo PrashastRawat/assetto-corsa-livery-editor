@@ -242,6 +242,23 @@ export function useLiveryEditor() {
     [addImage, change]
   )
 
+  /**
+   * Give several stickers new pictures at once (e.g. "New colours"), as ONE
+   * undo step together with `extra(edit)`. Their size and stretch stay.
+   * @param {{ decalId: string, picked: object }[]} list
+   */
+  const recolourStickers = useCallback(
+    async (list, extra = (e) => e) => {
+      const swaps = new Map()
+      for (const { decalId, picked } of list) swaps.set(decalId, { ...(await addImage(picked)), name: picked.name })
+      change((e) => {
+        const next = extra(e)
+        return { ...next, decals: next.decals.map((d) => (swaps.has(d.id) ? { ...d, imageId: swaps.get(d.id).id, name: swaps.get(d.id).name } : d)) }
+      })
+    },
+    [addImage, change]
+  )
+
   /** Change every sticker of one design (e.g. hide them all): see DesignsPanel's "On your car". */
   const updateDesign = useCallback(
     (tag, changes) => change((e) => ({ ...e, decals: e.decals.map((d) => (d.design === tag ? { ...d, ...changes } : d)) })),
@@ -342,6 +359,7 @@ export function useLiveryEditor() {
     addStickerImage,
     replaceStickerImage,
     addDesign,
+    recolourStickers,
     updateDesign,
     removeDesign,
     cancelPlacing,

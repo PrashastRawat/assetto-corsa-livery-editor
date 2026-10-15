@@ -8,8 +8,9 @@
 
 import { useState } from 'react'
 import { DESIGNS, designById, surprise } from '../stickers/designs.js'
-import { LOOKS, lookEdit, lookPreviewUrl, makeLook } from '../stickers/looks.js'
-import { shapeById, shapePreviewUrl } from '../stickers/shapes.js'
+import { LOOKS, lookEdit, lookPreviewUrl, makeLook, remixColours } from '../stickers/looks.js'
+import { shapeById, shapeImage, shapePreviewUrl } from '../stickers/shapes.js'
+import { renderSponsor } from '../stickers/sponsors.js'
 import { carSurface } from '../three/carSurface.js'
 import ColorField from './ColorField.jsx'
 
@@ -38,7 +39,8 @@ export default function DesignsPanel({ editor, built }) {
     }
   }
 
-  const addDesign = (design) => run(design.name, design.id, async (surface) => ({ items: await design.make({ surface, accent, number }) }))
+  const body = editor.edit.paint.enabled ? editor.edit.paint.color : null
+  const addDesign = (design) => run(design.name, design.id, async (surface) => ({ items: await design.make({ surface, accent, number, body }) }))
 
   // A whole livery: the stickers, and (in the same undo step) the body and
   // parts painted by lookEdit. Tag 'look': a new look replaces the last one.
@@ -50,8 +52,39 @@ export default function DesignsPanel({ editor, built }) {
       return { items: result.items, extra: lookEdit(result) }
     })
 
+  /** "New colours": same stickers, same places, a new colour combination (one undo step). */
+  async function newColours() {
+    if (busy) return
+    setBusy('New colours')
+    setNote(null)
+    try {
+      const { body, accent, pictures } = remixColours({ edit: editor.edit, images: editor.images })
+      const list = []
+      for (const { decalId, kind, spec } of pictures) {
+        list.push({ decalId, picked: kind === 'shape' ? shapeImage(shapeById(spec.id), spec) : await renderSponsor(spec) })
+      }
+      await editor.recolourStickers(list, (e) => ({
+        ...e,
+        paint: { ...e.paint, enabled: true, color: body },
+        parts: Object.fromEntries(
+          Object.entries(e.parts).map(([id, part]) => [id, part.enabled && (id === 'rims' || id === 'calipers') ? { ...part, color: accent } : part])
+        )
+      }))
+      setAccent(accent)
+      setNote({ kind: 'ok', text: `New colours: ${body.toUpperCase()} with ${accent.toUpperCase()}. Press again for another combination; Ctrl+Z goes back.` })
+    } catch (err) {
+      setNote({ kind: 'error', text: err.message })
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const applyLook = (look) =>
-    run(look.name, 'look', async (surface) => ({ items: await makeLook(look, surface), extra: lookEdit(look) }))
+    run(look.name, 'look', async (surface) => {
+      setAccent(look.accent) // designs added next match the look
+      if (look.number) setNumber(look.number)
+      return { items: await makeLook(look, surface), extra: lookEdit(look) }
+    })
 
   // The designs on the car now, as groups: { tag, name, count, hidden }.
   const groups = []
@@ -78,6 +111,15 @@ export default function DesignsPanel({ editor, built }) {
         🎲 Surprise me
       </button>
       <p className="-mt-2 text-xs text-zinc-500">A random paint job: body colour, accent colour, and one or two designs. Press again for another one.</p>
+      <button
+        onClick={newColours}
+        disabled={Boolean(busy)}
+        className="w-full rounded-md border border-zinc-700 px-3 py-2 text-sm text-zinc-100 hover:bg-zinc-800 disabled:opacity-50"
+        data-testid="new-colours"
+        title="Keep your design, try a new colour combination"
+      >
+        🎨 New colours, same design
+      </button>
 
       <section className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Complete looks</h3>

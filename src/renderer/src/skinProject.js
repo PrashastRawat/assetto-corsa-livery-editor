@@ -65,7 +65,8 @@ export function buildProject({ carId, edit, materials, images, bases, baseSkinId
       mime: image.mime,
       file: imageFile(image),
       ...(image.text ? { text: image.text } : {}), // a text sticker: how to make it again
-      ...(image.shape ? { shape: image.shape } : {}) // a library shape and its colours
+      ...(image.shape ? { shape: image.shape } : {}), // a library shape and its colours
+      ...(image.sponsor ? { sponsor: image.sponsor } : {}) // a made-up sponsor and its colours
     })),
     baseTextures: bases.map((b) => ({ name: b.name, file: `base/${b.name}` }))
   }

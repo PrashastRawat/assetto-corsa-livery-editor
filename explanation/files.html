@@ -460,7 +460,7 @@
             <h4>Key parts</h4>
             <ul>
               <li><code>listSkins(acRoot, carId)</code>: one entry per folder, with the name from <code>ui_skin.json</code> (or the folder name), number, driver, texture file names, the icon bytes, and <code>editable</code> (it has <code>editrace\project.json</code>). Sorted with <code>numeric: true</code>, so "skin_2" comes before "skin_10". Leftover <code>.editrace-saving</code>/<code>.editrace-old</code> folders (see below) are never listed.</li>
-              <li><code>loadSkinTextures(acRoot, carId, skinId)</code>: the bytes of every car texture in one skin (menu pictures left out), plus <code>project</code>: the parsed <code>project.json</code> with its base textures and pictures (a text sticker's picture keeps its settings, for <em>Edit text…</em>, and a library shape its colours), or <code>null</code>.</li>
+              <li><code>loadSkinTextures(acRoot, carId, skinId)</code>: the bytes of every car texture in one skin (menu pictures left out), plus <code>project</code>: the parsed <code>project.json</code> with its base textures and pictures (a text sticker's picture keeps its settings, for <em>Edit text…</em>, and a library shape or sponsor its colours), or <code>null</code>.</li>
               <li><code>assertProjectPath()</code>: project files may only be called <code>base/&lt;name&gt;</code> or <code>images/&lt;name&gt;</code>. A regular expression checks the shape and <a href="#f-src-main-safeName-js">assertPlainName</a> the name, so neither a project file nor a request from the UI can point outside the project folder.</li>
               <li><code>skinFolderName("My Blue Skin!")</code> → <code>"my_blue_skin"</code>: accents removed, only letters, digits and <code>_</code>.</li>
               <li><code>writeSkinFolder(target, sourceDir, content)</code>: fills an empty folder. It copies the source skin's files except the ones being replaced, its <code>ui_skin.json</code>, its <code>preview.jpg</code> (which shows the old paint) and sub-folders, then writes the new textures, icon, a new <code>preview.jpg</code> (a photo of your livery), a new <code>ui_skin.json</code> (keeping driver/number/team) and the project.</li>
@@ -766,6 +766,7 @@
               <li><code>cars</code>, <code>carsStatus</code>, <code>hiddenWithoutModel</code>, <code>selectedCarId</code>, <code>selectedKn5</code>: the car list and what you clicked.</li>
               <li><code>applied</code>: which loaded model the 3D view is <em>actually showing</em> (reported by <code>onSkinApplied</code>). <code>carShown</code> compares it with the loaded model. The toolbar, the sidebar and the shortcuts only appear once the car is really on screen, wearing its skin.</li>
               <li><code>message</code> (saved / errors over the 3D view), <code>saveAsOpen</code>, <code>saveAsError</code>, <code>skinProblems</code>, <code>error</code>.</li>
+              <li><code>spin</code>: the showroom turntable is on.</li>
               <li><code>showOriginal</code>: true while "Before" is held (the toolbar button, or the B key: a <code>keydown</code>/<code>keyup</code> pair that ignores typing in text boxes). A banner says what you're looking at.</li>
             </ul>
             <h4>Starting an edit</h4>
@@ -828,7 +829,7 @@
             <header><h3>src/renderer/src/skinProject.js</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">Converts the editor's state to <code>editrace\project.json</code> and back (v0.3).</p>
             <ul>
-              <li><code>buildProject({ carId, edit, materials, images, bases, baseSkinId, appVersion })</code> returns the JSON text plus the files to store next to it: <code>base/…</code> (the clean textures) and <code>images/…</code> (sticker pictures). Only pictures a sticker still uses are saved, so deleted stickers don't leave their pictures behind. A text sticker's picture also stores how it was made (its <code>text</code> settings), a library shape its id and colours (<code>shape</code>), so both can be changed after reopening.</li>
+              <li><code>buildProject({ carId, edit, materials, images, bases, baseSkinId, appVersion })</code> returns the JSON text plus the files to store next to it: <code>base/…</code> (the clean textures) and <code>images/…</code> (sticker pictures). Only pictures a sticker still uses are saved, so deleted stickers don't leave their pictures behind. A text sticker's picture also stores how it was made (its <code>text</code> settings), a library shape its id and colours (<code>shape</code>), a sponsor its id and colours (<code>sponsor</code>), so both can be changed after reopening.</li>
               <li>Paint materials are saved by <strong>name</strong> (<code>"CAR_Livrea"</code>), not by number, and so are the materials of each part (<code>"parts": { "rims": { "enabled", "color", "keepTexture", "finish", "materials": ["CAR_Cerchione"] } }</code>). If a car mod is updated and its materials end up in a different order, the names still match.</li>
               <li><code>editFromProject(data, materials, fallbackBodyIds, fallbackPartIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, settings added in later versions start the way those older stickers looked (<code>mirrorFlip</code>, <code>panelOnly</code>, <code>hidden</code> and <code>locked</code> off, <code>fit</code> "project", <code>tint</code> white), and missing material names fall back to the guess. A hand-edited or damaged file can't crash the editor.</li>
               <li><code>partsFromProject()</code> does the same for the parts. A project from before parts existed gets the guessed parts, switched off. A material is only used once: one already in the body (or an earlier part) is skipped, because a material can only have one colour.</li>
@@ -862,7 +863,7 @@
               For the "More colours" panel: <code>hexToHsv()</code> and <code>hsvToHex()</code> convert between
               <code>#rrggbb</code> and <strong>hue</strong> (0–360° around the colour wheel), <strong>saturation</strong> (grey to
               full colour) and <strong>brightness</strong>, which are easier for people to think in than red, green and blue.
-              <code>COLOUR_PRESETS</code> are the ready-made palettes.
+              <code>COLOUR_PRESETS</code> are the ready-made palettes. <code>matchingColours(hex)</code> turns around the colour wheel for colours that go with it: the opposite (180°), two neighbours (±30°) and a triad (±120°); a grey gets a few classics.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-tests-paintParts-test-js">paintParts.test.js</a></p>
           </article>
@@ -946,6 +947,7 @@
               <li>The <strong>Save</strong> button changes with the skin: on a skin EDITRace made it says "Save" and rewrites that skin (disabled when nothing changed); on any other skin it says "Save as new skin…", because Kunos' and other people's skins are never overwritten.</li>
               <li>"Save as…" appears next to "Save" to make a copy of an EDITRace skin under a new name.</li>
             </ul>
+            <p><strong>⟳ Spin</strong>: a showroom turntable; the camera turns slowly around the car until clicked again (<code>autoRotate</code> in <a href="#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer</a>).</p>
             <p><strong>◐ Before</strong> (v0.3+): hold it, or hold the B key, to see the car without your changes; let go to see them again. It works with <code>onPointerDown</code> / <code>onPointerUp</code> (and <code>onPointerLeave</code>, in case the mouse slides off while held), not <code>onClick</code>.</p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a></p>
           </article>
@@ -1016,6 +1018,7 @@
             <p class="summary">The "Designs" tab: ready-made looks, one click each, like the wraps in a racing game.</p>
             <ul>
               <li><strong>🎲 Surprise me</strong>: a random body colour, an accent colour that stands out on it (also used for the rims and calipers, if the car has them), and one or two random designs.</li>
+              <li><strong>🎨 New colours, same design</strong>: <a href="#f-src-renderer-src-stickers-looks-js">remixColours</a> picks a new combination, the design stickers are drawn again in it and the body and painted rims and calipers recoloured, all in one undo step (<code>editor.recolourStickers</code>). Press again for another.</li>
               <li><strong>Complete looks</strong>: a gallery of whole liveries (<a href="#f-src-renderer-src-stickers-looks-js">looks.js</a>), each button with a little car drawn in its colours. A new look, or another "Surprise me", replaces the last one (they share the tag <code>look</code>).</li>
               <li><strong>Add a design</strong>: racing stripes, side stripe, door numbers, bonnet roundel and more, in the chosen colour and with the chosen number. The previews show the shapes in your colour.</li>
               <li><strong>On your car</strong>: the designs on the car as groups (counted from the stickers' <code>design</code> tags), each with 👁 to hide or show all its stickers at once and 🗑 to remove them (<code>editor.updateDesign</code>, <code>editor.removeDesign</code>; Ctrl+Z brings them back).</li>
@@ -1041,6 +1044,7 @@
                 <ul>
                   <li>a library <strong>shape</strong>: its colour and its second colour (the background of a number board or roundel, or an outline for the others), each with "Pick from car" and "Your car";</li>
                   <li>a <strong>text or number</strong>: the text colour and the outline (on/off and its colour);</li>
+                  <li>a <strong>sponsor</strong>: the name's colour and the badge's colour;</li>
                   <li>any other picture (a flag, your own file): one colour that is washed over it (<code>tint</code>: white parts become exactly this colour), and "Original colours".</li>
                 </ul>
               </li>
@@ -1074,6 +1078,7 @@
             <ul>
               <li><strong>Shapes</strong> (<code>ShapesTab</code>): pick a colour and, if you like, a <em>second colour</em>, then a shape from <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a>. The previews are drawn in those colours.</li>
               <li><strong>Text &amp; numbers</strong> (<code>TextTab</code>): type the text, pick one of six racing fonts (each button shows your text in that font), text and outline colours, slanted. A live preview is redrawn 120 ms after you stop typing (a "debounce": <code>setTimeout</code>, cancelled by the next change). Drawing happens in <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a>.</li>
+              <li><strong>Sponsors</strong> (<code>SponsorsTab</code>): <a href="#f-src-renderer-src-stickers-sponsors-js">made-up brands</a> in two chosen colours. The previews are drawn again 150 ms after the colours stop changing; old preview URLs are freed when new ones arrive.</li>
               <li><strong>Flags</strong> (<code>FlagsTab</code>): <code>import('../stickers/flags.js')</code> with brackets is a <em>dynamic import</em>: the 2 MB of flag drawings are loaded only when this tab is opened. A search box filters by country name.</li>
               <li><strong>My stickers</strong> (<code>MineTab</code>): your pictures from <a href="#f-src-main-stickerLibrary-js">Documents\EDITRace\Stickers</a>, with <em>Add pictures…</em>, <em>Open folder</em> and <em>Refresh</em>.</li>
             </ul>
@@ -1101,7 +1106,7 @@
               <li><strong>⌖ Pick from car</strong>: click any spot on the car to take its exact colour. The button calls <code>pickFromCar()</code>, waits (<code>await</code>) for the click, and passes the colour on, unless you pressed Esc (then it gets <code>null</code>).</li>
               <li><strong>Your car</strong>: round swatches with every colour the livery already uses (<a href="#f-src-renderer-src-liveryColors-js">liveryColors.js</a>).</li>
               <li>Eight basic colours. The swatch matching the current colour gets a ring.</li>
-              <li><strong>▾ More</strong> opens <code>MoreColours</code>, like a racing game's paint shop: three colour bars (hue, saturation, brightness) whose tracks show the colours they go through, and preset palettes (Racing, Neon, Pastel, Dark). A grey has no hue of its own, so the panel remembers the last hue (<code>hue</code> state) and the bar doesn't jump. The bars' look (a gradient track and a white dot) is the <code>.color-bar</code> style in <a href="#f-src-renderer-src-index-css">index.css</a>.</li>
+              <li><strong>▾ More</strong> opens <code>MoreColours</code>, like a racing game's paint shop: three colour bars (hue, saturation, brightness) whose tracks show the colours they go through, a "Goes with this colour" row (<a href="#f-src-renderer-src-liveryColors-js">matchingColours</a>), and preset palettes (Racing, Neon, Pastel, Dark). A grey has no hue of its own, so the panel remembers the last hue (<code>hue</code> state) and the bar doesn't jump. The bars' look (a gradient track and a white dot) is the <code>.color-bar</code> style in <a href="#f-src-renderer-src-index-css">index.css</a>.</li>
             </ul>
             <h4>Context</h4>
             <p>
@@ -1174,7 +1179,7 @@
             <header><h3>viewer/CarViewer.jsx</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">The <code>&lt;Canvas&gt;</code>: background, lighting, the car, a ground shadow and orbit controls.</p>
             <ul>
-              <li><code>frameloop="demand"</code>: draw only when something changes, not 60 times a second.</li>
+              <li><code>frameloop="demand"</code>: draw only when something changes, not 60 times a second. While <strong>Spin</strong> is on it's <code>"always"</code>, because a turning camera needs a new frame every time; <code>OrbitControls</code>' <code>autoRotate</code> does the turning.</li>
               <li><code>gl={{ toneMapping: THREE.NeutralToneMapping }}</code>: tone mapping converts bright 3D light into screen colours. The default (ACES) made the picked blue look pale; Neutral keeps colours true.</li>
               <li>The skin, the editor, <code>liveryRef</code>, <code>viewRef</code> and <code>colorPick</code> (set while "Pick from car" waits for a click) are simply passed on to <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel</a>, which does the real work.</li>
               <li><code>&lt;ContactShadows&gt;</code> (from drei) draws a soft shadow under the car, sized to the car.</li>
@@ -1333,7 +1338,7 @@
               other: <a href="#f-src-renderer-src-three-paintParts-js">toggleMaterial</a>). For stickers <code>addSticker</code>
               (asks main for a picture, then waits for a click: <code>placingImageId</code>), <code>placeSticker</code> (40 cm wide and wrapped like vinyl to
               start with), <code>selectSticker</code>, <code>updateSticker</code>, <code>removeSticker</code>, <code>duplicateSticker</code>,
-              <code>moveStickerLayer</code>. <code>addDesign(items, extra, tag)</code> adds a whole ready-made design as one undo step, replacing an earlier copy of the same design (<a href="#f-src-renderer-src-stickers-designs-js">withDesign</a>); <code>updateDesign(tag, changes)</code> and <code>removeDesign(tag)</code> change or remove all of one design's stickers at once. Every new sticker gets its defaults from <code>newDecal()</code>, including <code>hidden</code> and <code>locked</code> (both off). <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
+              <code>moveStickerLayer</code>. <code>addDesign(items, extra, tag)</code> adds a whole ready-made design as one undo step, replacing an earlier copy of the same design (<a href="#f-src-renderer-src-stickers-designs-js">withDesign</a>); <code>recolourStickers(list, extra)</code> gives several stickers new pictures in one undo step (🎨 New colours); <code>updateDesign(tag, changes)</code> and <code>removeDesign(tag)</code> change or remove all of one design's stickers at once. Every new sticker gets its defaults from <code>newDecal()</code>, including <code>hidden</code> and <code>locked</code> (both off). <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
               <code>markSaved</code>.
             </p>
             <p>
@@ -1431,10 +1436,11 @@
               <li><strong>Two-tone roof</strong>: 41 rays from above, nose to tail; the roof is the highest run of spots facing up. One square is projected down over just that length, so the colour stops where the roof bends down at the sides. No real roof (an open car): nothing.</li>
               <li><strong>Bonnet flames</strong>: the flames shape projected down onto the bonnet, turned 180° so the flames start at the front and lick backwards.</li>
               <li><strong>Chequered</strong>: a chequered flag on the rear sides, below the windows, mirrored.</li>
+              <li><strong>Sponsor pack</strong>: three <a href="#f-src-renderer-src-stickers-sponsors-js">made-up sponsors</a> on the doors, rear sides and bonnet. Its <code>make</code> also gets the body colour, so a badge that would vanish on the car (white on white) turns dark or light instead.</li>
               <li><strong>Centre stripe</strong> (one wide band from above, like the racing stripes), <strong>speed lines</strong> (low on both sides) and <strong>roof number</strong> (a big number board on the roof, readable from above).</li>
             </ul>
             <p>
-              <code>surprise()</code> picks a body colour, an accent whose <code>brightness()</code> differs enough to stand out,
+              <code>surprise()</code> picks a body colour and an accent whose <code>brightness()</code> differs enough to stand out (<code>colourScheme()</code>),
               a number, and designs. Its <code>random</code> function can be swapped, which is how the test makes it predictable.
             </p>
             <p>
@@ -1457,10 +1463,24 @@
             <ul>
               <li><code>makeLook(look, surface)</code>: the stickers, made by the look's designs in its colours.</li>
               <li><code>lookEdit(look)</code>: a function that paints an edit in the look: the body, and only the parts this car has. It's passed to <code>editor.addDesign</code> as <code>extra</code>, so stickers and paint are one undo step. "Surprise me" returns the same shape, so it's applied the same way.</li>
+              <li><code>remixColours({ edit, images })</code>, for <strong>🎨 New colours</strong>: a new body and accent colour (<code>colourScheme</code>), and for every design sticker drawn in colours its spec in the new colours. The colour the design stickers use most (not black or white) becomes the new accent; black and white details, like number boards, stay; your own stickers aren't touched.</li>
               <li><code>lookPreviewUrl(look)</code>: a small side view of a car in the look's colours, drawn as an SVG (body, tinted windows, wheels with the rim colour, and a hint of each design), for the gallery buttons.</li>
             </ul>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-DesignsPanel-jsx">DesignsPanel.jsx</a> <a href="#f-src-renderer-src-stickers-designs-js">designs.js</a> <a href="#f-tests-designs-test-js">designs.test.js</a></p>
             <p class="try"><strong>Try it:</strong> add your own look to <code>LOOKS</code>: copy "Rally", give it a new id, name and colours, and find it in the Designs tab.</p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-stickers-sponsors-js" data-path="src/renderer/src/stickers/sponsors.js">
+            <header><h3>stickers/sponsors.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Sponsor stickers for eight made-up brands, drawn for EDITRace in two colours.</p>
+            <ul>
+              <li><code>SPONSORS</code>: VELOXA, TURBINO, NOVAGRIP, KRONOIL, ZEPHYRA, GRIDFORGE, HEXAWATT, APEXLINE: invented names, each with one of the racing fonts, an optional small tagline ("TYRES", "MOTOR OIL"…) and a badge style.</li>
+              <li><code>renderSponsor({ id, color, color2 })</code> draws it on a canvas, like a <a href="#f-src-renderer-src-stickers-textSticker-js">text sticker</a>: it measures the name, sizes the canvas around it, draws the badge (<code>badge()</code>: a slanted parallelogram, an oval with <code>ellipse</code>, a rounded box with <code>roundRect</code>, or a swoosh made of two curves) in <code>color2</code>, then the name and tagline in <code>color</code>.</li>
+              <li>The picture remembers its <code>sponsor</code> spec, so both colours can be changed later in the sidebar; <code>cleanSponsorSpec()</code> repairs it when read from a project file.</li>
+            </ul>
+            <p>Why made-up? Real logos belong to their companies (trademarks), so the library can't hand them out. People's own logos go in "My stickers".</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-stickers-designs-js">designs.js</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-tests-designs-test-js">designs.test.js</a></p>
+            <p class="try"><strong>Try it:</strong> invent your own brand: add a line to <code>SPONSORS</code> with a name, a font from <code>FONTS</code> and a style.</p>
           </article>
         </section>
 
@@ -2027,6 +2047,8 @@
               <li>Racing stripes: one sticker from above, as long as the car. Side stripe: found from the side and mirrored.</li>
               <li>Door numbers without a number: just the board. Two-tone roof: only as long as the highest part. Centre stripe, roof number and speed lines land where they should. No paint found: no stickers.</li>
               <li>Adding a design again replaces only its own earlier copy.</li>
+              <li>Sponsors: eight made-up names with known fonts and badges; bad specs repaired. The sponsor pack's badges stand out from the body (drawing is replaced by a stand-in with <code>vi.mock</code>, because it needs a browser canvas).</li>
+              <li>New colours: the design's main colour and the body change; black and white details and your own stickers stay. Matching colours: the opposite colour comes first.</li>
               <li>Complete looks: every design they use exists; a look paints the body and only the parts the car has; "Surprise me" is shaped like a look.</li>
               <li>"Surprise me" with a fixed <code>random</code>: the expected colours and designs, and an accent different from the body.</li>
             </ul>

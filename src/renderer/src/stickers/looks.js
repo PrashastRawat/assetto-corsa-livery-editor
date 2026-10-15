@@ -6,7 +6,8 @@
 // same designs as the Designs tab), lookEdit() paints the body and parts,
 // and lookPreviewUrl() draws a small side view of a car in its colours.
 
-import { designById } from './designs.js'
+import { normalizeHex } from '../liveryColors.js'
+import { brightness, colourScheme, designById } from './designs.js'
 
 /**
  * parts: rims / calipers / carbon get a colour; windows / lights get a darkness (0..1).
@@ -26,7 +27,7 @@ export const lookById = (id) => LOOKS.find((look) => look.id === id) ?? null
 /** The look's stickers, placed on this car. */
 export async function makeLook(look, surface) {
   const items = []
-  for (const id of look.designs) items.push(...(await designById(id).make({ surface, accent: look.accent, number: look.number })))
+  for (const id of look.designs) items.push(...(await designById(id).make({ surface, accent: look.accent, number: look.number, body: look.body })))
   return items
 }
 
@@ -70,4 +71,47 @@ export function lookPreviewUrl(look) {
     '</svg>'
   ].join('')
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+/**
+ * "New colours": the same design in a new colour combination. The design
+ * stickers' main colour (the one they use most, other than black and white)
+ * becomes the new accent, the body colour the new body colour; black and
+ * white details (number boards, numbers) stay.
+ * @returns {{ body: string, accent: string,
+ *   pictures: { decalId: string, kind: 'shape'|'sponsor', spec: object }[] }}
+ *   pictures: the design stickers to draw again, with their new specs
+ */
+export function remixColours({ edit, images, random = Math.random }) {
+  const designDecals = edit.decals.filter((d) => d.design)
+  const counts = new Map()
+  const count = (c) => {
+    const hex = normalizeHex(c)
+    if (hex && hex !== '#ffffff' && hex !== '#111111') counts.set(hex, (counts.get(hex) ?? 0) + 1)
+  }
+  for (const decal of designDecals) {
+    const image = images.get(decal.imageId)
+    if (image?.shape) [image.shape.color, image.shape.color2].forEach(count)
+    if (image?.sponsor) count(image.sponsor.color2)
+  }
+  const oldAccent = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+  const oldBody = normalizeHex(edit.paint.color)
+  const { body, accent } = colourScheme(random, oldBody)
+  const swap = (c) => {
+    const hex = normalizeHex(c)
+    if (hex && hex === oldAccent) return accent
+    if (hex && hex === oldBody) return body
+    return c
+  }
+  const pictures = []
+  for (const decal of designDecals) {
+    const image = images.get(decal.imageId)
+    if (image?.shape) {
+      pictures.push({ decalId: decal.id, kind: 'shape', spec: { ...image.shape, color: swap(image.shape.color), color2: image.shape.color2 && swap(image.shape.color2) } })
+    } else if (image?.sponsor) {
+      const color2 = swap(image.sponsor.color2)
+      pictures.push({ decalId: decal.id, kind: 'sponsor', spec: { ...image.sponsor, color2, color: brightness(color2) < 0.6 ? '#ffffff' : '#111111' } })
+    }
+  }
+  return { body, accent, pictures }
 }

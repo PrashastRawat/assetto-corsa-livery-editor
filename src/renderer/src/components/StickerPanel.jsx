@@ -5,6 +5,7 @@
 import { useRef, useState } from 'react'
 import { designById } from '../stickers/designs.js'
 import { shapeById, shapeImage } from '../stickers/shapes.js'
+import { renderSponsor, sponsorById } from '../stickers/sponsors.js'
 import { renderTextSticker } from '../stickers/textSticker.js'
 import ColorField from './ColorField.jsx'
 import StickerLibrary from './StickerLibrary.jsx'
@@ -73,7 +74,11 @@ function useRedraw(editor, decal, image, onError) {
     clearTimeout(timer.current)
     timer.current = setTimeout(async () => {
       try {
-        const picked = image.shape ? shapeImage(shapeById(spec.id), spec) : await renderTextSticker(spec)
+        const picked = image.shape
+          ? shapeImage(shapeById(spec.id), spec)
+          : image.sponsor
+            ? await renderSponsor(spec)
+            : await renderTextSticker(spec)
         if (run !== latestRun.current) return // a newer colour is on its way
         await editor.replaceStickerImage(decalId, picked, `recolour:${decalId}`)
       } catch (err) {
@@ -106,6 +111,16 @@ function StickerColors({ editor, decal, image, update, onError }) {
         {spec.color2 && (
           <ColorField label={shape.secondLabel} value={spec.color2} onChange={(color2) => redraw({ ...spec, color2 })} testId="sticker-color2" />
         )}
+      </div>
+    )
+  }
+
+  if (image?.sponsor && sponsorById(image.sponsor.id)) {
+    const spec = shown ?? image.sponsor
+    return (
+      <div className="space-y-2" data-testid="sponsor-colors">
+        <ColorField label="Name" value={spec.color} onChange={(color) => redraw({ ...spec, color })} testId="sticker-color" />
+        <ColorField label="Badge" value={spec.color2} onChange={(color2) => redraw({ ...spec, color2 })} testId="sticker-color2" />
       </div>
     )
   }

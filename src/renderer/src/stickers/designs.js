@@ -7,6 +7,7 @@
 // like any other. Directions are CAR space: X across, Y up, Z forward.
 
 import { shapeById, shapeImage } from './shapes.js'
+import { renderSponsor } from './sponsors.js'
 import { renderTextSticker } from './textSticker.js'
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
@@ -25,7 +26,8 @@ const topHit = ({ box, probe }, z) => probe([0, box.max.y + 1, z], [0, -1, 0])
 const numberPicture = (number) => renderTextSticker({ text: number, font: 'Racing Sans One', color: '#111111', outline: false })
 
 /**
- * The designs. make({ surface, accent, number }) returns the stickers:
+ * The designs. make({ surface, accent, number, body }) returns the stickers
+ * (body: the car's colour if it's painted, for designs that must stand out):
  * { picked (the picture), x, y, z, nx, ny, nz, and any other sticker setting }.
  * An empty list means the design found no good spot on this car.
  */
@@ -221,6 +223,31 @@ DESIGNS.push(
   }
 )
 
+DESIGNS.push({
+  id: 'sponsor-pack',
+  name: 'Sponsor pack',
+  hint: 'Made-up sponsors on the doors, sides and bonnet',
+  preview: 'rounded',
+  async make({ surface, accent, body = null }) {
+    const { box } = surface
+    // The badge must stand out from the body (white badges on a white car vanish).
+    let badge = accent
+    if (body && Math.abs(brightness(badge) - brightness(body)) < 0.25) badge = brightness(body) > 0.5 ? '#111111' : '#ffffff'
+    // White names on a dark badge, black on a light one.
+    const colors = { color: brightness(badge) < 0.6 ? '#ffffff' : '#111111', color2: badge }
+    const items = []
+    const door = sideHit(surface, box.min.y + size(box, 'y') * 0.3, middle(box, 'z') + size(box, 'z') * 0.05)
+    if (door) items.push({ picked: await renderSponsor({ id: 'veloxa', ...colors }), ...at(door), width: clamp(size(box, 'z') * 0.16, 0.35, 0.7), mirror: true })
+    const rear = sideHit(surface, box.min.y + size(box, 'y') * 0.42, box.min.z + size(box, 'z') * 0.2)
+    if (rear) items.push({ picked: await renderSponsor({ id: 'novagrip', ...colors }), ...at(rear), width: clamp(size(box, 'z') * 0.1, 0.25, 0.45), mirror: true })
+    const bonnet = topHit(surface, box.max.z - size(box, 'z') * 0.12)
+    if (bonnet && bonnet.normal.y > 0.5) {
+      items.push({ picked: await renderSponsor({ id: 'kronoil', ...colors }), ...at(bonnet), width: clamp(size(box, 'x') * 0.3, 0.3, 0.55), rotation: 180 })
+    }
+    return items
+  }
+})
+
 /**
  * The stickers after adding a design: stickers from an earlier copy of the
  * same design (same `tag`) are taken out first, so clicking a design again,
@@ -233,10 +260,10 @@ export function withDesign(decals, tag, added) {
 export const designById = (id) => DESIGNS.find((d) => d.id === id) ?? null
 
 // Body colours for "Surprise me", and what makes a good accent on them.
-const BODY_COLOURS = ['#c8102e', '#1d4ed8', '#111111', '#f4f4f5', '#facc15', '#15803d', '#f97316', '#7e22ce', '#0ea5e9', '#e11d48']
+export const BODY_COLOURS = ['#c8102e', '#1d4ed8', '#111111', '#f4f4f5', '#facc15', '#15803d', '#f97316', '#7e22ce', '#0ea5e9', '#e11d48']
 
 /** Brightness of a colour, 0 (black) to 1 (white). */
-function brightness(hex) {
+export function brightness(hex) {
   const n = parseInt(hex.slice(1), 16)
   return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
 }
@@ -249,16 +276,26 @@ function brightness(hex) {
  */
 export async function surprise({ surface, random = Math.random }) {
   const pick = (list) => list[Math.floor(random() * list.length)]
-  const body = pick(BODY_COLOURS)
-  const accents = BODY_COLOURS.filter((c) => Math.abs(brightness(c) - brightness(body)) > 0.35)
-  const accent = pick(accents.length ? accents : ['#ffffff'])
+  const { body, accent } = colourScheme(random)
   const number = String(1 + Math.floor(random() * 99))
   const designs = [
     pick(['racing-stripes', 'side-stripe', 'two-tone-roof', 'centre-stripe', 'speed-lines']),
-    pick(['door-numbers', 'bonnet-roundel', 'bonnet-flames', 'chequered', 'roof-number', null])
+    pick(['door-numbers', 'bonnet-roundel', 'bonnet-flames', 'chequered', 'roof-number', 'sponsor-pack', null])
   ].filter(Boolean)
   const items = []
   for (const id of designs) items.push(...(await designById(id).make({ surface, accent, number })))
   // Shaped like a complete look (looks.js), so it's applied the same way.
   return { body, accent, number, designs, parts: { rims: accent, calipers: accent }, items }
+}
+
+/**
+ * A random body colour (not `avoid`, the current one) and an accent whose
+ * brightness differs enough to stand out on it.
+ */
+export function colourScheme(random = Math.random, avoid = null) {
+  const pick = (list) => list[Math.floor(random() * list.length)]
+  const bodies = BODY_COLOURS.filter((c) => c !== avoid)
+  const body = pick(bodies.length ? bodies : BODY_COLOURS)
+  const accents = BODY_COLOURS.filter((c) => Math.abs(brightness(c) - brightness(body)) > 0.35)
+  return { body, accent: pick(accents.length ? accents : ['#ffffff']) }
 }

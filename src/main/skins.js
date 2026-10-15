@@ -143,6 +143,7 @@ async function readProject(skinDir) {
     const image = { id: entry.id, name: entry.name, mime: entry.mime, bytes }
     if (entry.text && typeof entry.text === 'object') image.text = entry.text // a text sticker's settings
     if (entry.shape && typeof entry.shape === 'object') image.shape = entry.shape // a library shape's colours
+    if (entry.sponsor && typeof entry.sponsor === 'object') image.sponsor = entry.sponsor // a sponsor sticker's colours
     images.push(image)
   }
   return { data, base, images }

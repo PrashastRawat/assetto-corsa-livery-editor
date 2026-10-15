@@ -37,6 +37,10 @@ export function liveryColors({ edit, images, recent = [] }) {
       add(image.shape.color)
       add(image.shape.color2)
     }
+    if (image?.sponsor) {
+      add(image.sponsor.color)
+      add(image.sponsor.color2)
+    }
   }
   recent.forEach(add)
   return colors.slice(0, 16)
@@ -84,3 +88,17 @@ export const COLOUR_PRESETS = [
   { name: 'Pastel', colors: ['#ffb3ba', '#ffdfba', '#ffffba', '#baffc9', '#bae1ff', '#d7baff', '#f1cbff', '#c9f7f5'] },
   { name: 'Dark', colors: ['#0b0b0d', '#1c1f24', '#2e3238', '#3a2a1e', '#1b2a3a', '#2b1b2e', '#123524', '#5a5a5a'] }
 ]
+
+/**
+ * Colours that go with `hex`, by turning around the colour wheel: the
+ * opposite colour (180 degrees), two neighbours (30 degrees either way) and
+ * a "triad" (120 degrees either way). A grey goes with anything, so it gets
+ * a few classics instead.
+ */
+export function matchingColours(hex) {
+  const { h, s, v } = hexToHsv(hex)
+  if (s < 0.12) return ['#ffffff', '#111111', '#c0c0c0', '#c8102e', '#1d4ed8']
+  const saturation = Math.max(s, 0.55)
+  const value = Math.max(v, 0.45)
+  return [180, 30, -30, 120, -120].map((turn) => hsvToHex({ h: h + turn, s: saturation, v: value }))
+}
