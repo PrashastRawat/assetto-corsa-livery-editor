@@ -1,7 +1,7 @@
 // Tests for the paintable parts (rims, calipers, carbon) and the colour palette.
 
 import { describe, expect, it } from 'vitest'
-import { liveryColors, normalizeHex } from '../src/renderer/src/liveryColors.js'
+import { COLOUR_PRESETS, hexToHsv, hsvToHex, liveryColors, normalizeHex } from '../src/renderer/src/liveryColors.js'
 import { defaultPart, guessPartMaterialIds, layerOf, noStickerMaterialIds, toggleMaterial } from '../src/renderer/src/three/paintParts.js'
 
 // Material names from real Assetto Corsa cars (see paintParts.js).
@@ -112,6 +112,18 @@ describe('liveryColors', () => {
       '#00ff00', // a shape
       '#123456' // picked from the car
     ])
+  })
+
+  it('hue, saturation and brightness convert both ways', () => {
+    expect(hexToHsv('#ff0000')).toEqual({ h: 0, s: 1, v: 1 })
+    expect(hexToHsv('#808080')).toMatchObject({ h: 0, s: 0 })
+    expect(hsvToHex({ h: 120, s: 1, v: 1 })).toBe('#00ff00')
+    expect(hsvToHex({ h: 360, s: 1, v: 0.5 })).toBe('#800000') // 360 degrees is red again
+    for (const hex of ['#7e22ce', '#facc15', '#123456', '#000000', '#ffffff']) expect(hsvToHex(hexToHsv(hex))).toBe(hex)
+  })
+
+  it('the preset palettes are all valid colours', () => {
+    for (const { colors } of COLOUR_PRESETS) for (const c of colors) expect(normalizeHex(c)).toBe(c)
   })
 
   it('accepts only 6-digit colours', () => {

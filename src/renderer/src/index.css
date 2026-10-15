@@ -21,3 +21,23 @@ body {
   /* The app is a tool, not a document: no page-level scrolling. */
   overflow: hidden;
 }
+
+/* The colour bars of "More colours" (ColorField.jsx): the track is the
+   colour gradient itself, the handle a white dot. */
+.color-bar {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 9999px;
+  outline: none;
+}
+.color-bar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #18181b;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+}

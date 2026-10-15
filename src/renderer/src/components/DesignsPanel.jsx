@@ -16,7 +16,7 @@ export default function DesignsPanel({ editor, built }) {
   const [note, setNote] = useState(null) // { kind: 'ok' | 'error', text }
 
   /** Measure the car, make the stickers, add them as one undo step. */
-  async function run(label, make) {
+  async function run(label, tag, make) {
     if (!built || busy) return
     setBusy(label)
     setNote(null)
@@ -25,8 +25,8 @@ export default function DesignsPanel({ editor, built }) {
       if (surface.empty) throw new Error('No paint was found on this car. Tick its paint materials in the Paint tab first.')
       const { items, extra } = await make(surface)
       if (items.length === 0) throw new Error(`“${label}” found no good spot on this car.`)
-      const count = await editor.addDesign(items, extra)
-      setNote({ kind: 'ok', text: `${label}: ${count} sticker${count === 1 ? '' : 's'} added. Change them in the Stickers tab; Ctrl+Z takes them away.` })
+      const count = await editor.addDesign(items, extra, tag)
+      setNote({ kind: 'ok', text: `${label}: ${count} sticker${count === 1 ? '' : 's'}. Click it again to swap it (e.g. in another colour); Ctrl+Z takes it away.` })
     } catch (err) {
       setNote({ kind: 'error', text: err.message })
     } finally {
@@ -34,10 +34,10 @@ export default function DesignsPanel({ editor, built }) {
     }
   }
 
-  const addDesign = (design) => run(design.name, async (surface) => ({ items: await design.make({ surface, accent, number }) }))
+  const addDesign = (design) => run(design.name, design.id, async (surface) => ({ items: await design.make({ surface, accent, number }) }))
 
   const surpriseMe = () =>
-    run('Surprise me', async (surface) => {
+    run('Surprise me', 'surprise', async (surface) => {
       const result = await surprise({ surface })
       setAccent(result.accent)
       setNumber(result.number)
@@ -64,7 +64,7 @@ export default function DesignsPanel({ editor, built }) {
       >
         🎲 Surprise me
       </button>
-      <p className="-mt-2 text-xs text-zinc-500">A random paint job: body colour, accent colour, and one or two designs.</p>
+      <p className="-mt-2 text-xs text-zinc-500">A random paint job: body colour, accent colour, and one or two designs. Press again for another one.</p>
 
       <section className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Or pick a design</h3>

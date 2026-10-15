@@ -170,6 +170,66 @@ DESIGNS.push(
   }
 )
 
+DESIGNS.push(
+  {
+    id: 'centre-stripe',
+    name: 'Centre stripe',
+    hint: 'One wide stripe from nose to tail',
+    preview: 'stripe',
+    async make({ surface, accent }) {
+      const { box } = surface
+      const width = clamp(size(box, 'x') * 0.3, 0.35, 0.65)
+      return [{
+        picked: shapeImage(shapeById('square'), { color: accent }),
+        x: 0, y: box.max.y, z: middle(box, 'z'), nx: 0, ny: 1, nz: 0,
+        width, aspect: (size(box, 'z') * 1.02) / width, fit: 'project'
+      }]
+    }
+  },
+  {
+    id: 'speed-lines',
+    name: 'Speed lines',
+    hint: 'Lines along the lower sides',
+    preview: 'speed-lines',
+    async make({ surface, accent }) {
+      const { box } = surface
+      const y = box.min.y + size(box, 'y') * 0.3
+      const hit = sideHit(surface, y, middle(box, 'z'))
+      if (!hit) return []
+      const width = size(box, 'z') * 0.5
+      return [{
+        picked: shapeImage(shapeById('speed-lines'), { color: accent }),
+        x: hit.point.x, y, z: middle(box, 'z'), nx: 1, ny: 0, nz: 0,
+        width, aspect: 0.22 / width, fit: 'project', mirror: true, mirrorFlip: true
+      }]
+    }
+  },
+  {
+    id: 'roof-number',
+    name: 'Roof number',
+    hint: 'A big number on the roof, for the TV helicopter',
+    preview: 'number-board',
+    async make({ surface, number }) {
+      const { box } = surface
+      const hit = topHit(surface, middle(box, 'z'))
+      if (!hit || hit.normal.y < 0.8) return []
+      const width = clamp(size(box, 'x') * 0.45, 0.4, 0.8)
+      const board = { picked: shapeImage(shapeById('number-board'), { color: '#111111', color2: '#ffffff' }), ...at(hit), width }
+      if (!number.trim()) return [board]
+      return [board, { picked: await numberPicture(number), ...at(hit), width: width * 0.55 }]
+    }
+  }
+)
+
+/**
+ * The stickers after adding a design: stickers from an earlier copy of the
+ * same design (same `tag`) are taken out first, so clicking a design again,
+ * say in another colour, swaps it instead of piling a second one on top.
+ */
+export function withDesign(decals, tag, added) {
+  return [...(tag ? decals.filter((d) => d.design !== tag) : decals), ...added]
+}
+
 export const designById = (id) => DESIGNS.find((d) => d.id === id) ?? null
 
 // Body colours for "Surprise me", and what makes a good accent on them.
@@ -193,8 +253,8 @@ export async function surprise({ surface, random = Math.random }) {
   const accent = pick(accents.length ? accents : ['#ffffff'])
   const number = String(1 + Math.floor(random() * 99))
   const designs = [
-    pick(['racing-stripes', 'side-stripe', 'two-tone-roof']),
-    pick(['door-numbers', 'bonnet-roundel', 'bonnet-flames', 'chequered', null])
+    pick(['racing-stripes', 'side-stripe', 'two-tone-roof', 'centre-stripe', 'speed-lines']),
+    pick(['door-numbers', 'bonnet-roundel', 'bonnet-flames', 'chequered', 'roof-number', null])
   ].filter(Boolean)
   const items = []
   for (const id of designs) items.push(...(await designById(id).make({ surface, accent, number })))

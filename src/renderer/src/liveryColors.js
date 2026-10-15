@@ -41,3 +41,46 @@ export function liveryColors({ edit, images, recent = [] }) {
   recent.forEach(add)
   return colors.slice(0, 16)
 }
+
+// ------------------------------------------------- the "More colours" panel --
+
+/**
+ * Colour as hue (0-360 degrees around the colour wheel), saturation (0 grey
+ * to 1 full colour) and value/brightness (0 black to 1 bright). People think
+ * in these three more easily than in red, green and blue.
+ */
+export function hexToHsv(hex) {
+  const n = parseInt(normalizeHex(hex)?.slice(1) ?? '000000', 16)
+  const r = ((n >> 16) & 255) / 255
+  const g = ((n >> 8) & 255) / 255
+  const b = (n & 255) / 255
+  const max = Math.max(r, g, b)
+  const d = max - Math.min(r, g, b)
+  let h = 0
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d) % 6
+    else if (max === g) h = (b - r) / d + 2
+    else h = (r - g) / d + 4
+    h = (h * 60 + 360) % 360
+  }
+  return { h, s: max > 0 ? d / max : 0, v: max }
+}
+
+/** The other way round: { h, s, v } to "#rrggbb". */
+export function hsvToHex({ h, s, v }) {
+  const hue = ((h % 360) + 360) % 360
+  const c = v * s
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1))
+  const m = v - c
+  const [r, g, b] =
+    hue < 60 ? [c, x, 0] : hue < 120 ? [x, c, 0] : hue < 180 ? [0, c, x] : hue < 240 ? [0, x, c] : hue < 300 ? [x, 0, c] : [c, 0, x]
+  return `#${[r, g, b].map((k) => Math.round((k + m) * 255).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** Ready-made palettes, like a paint shop's colour cards. */
+export const COLOUR_PRESETS = [
+  { name: 'Racing', colors: ['#d40000', '#ff2800', '#0a3d91', '#003399', '#00594f', '#f5c400', '#ff6f00', '#f2f2f2'] },
+  { name: 'Neon', colors: ['#39ff14', '#00fff7', '#ff00e5', '#fffb00', '#ff5e00', '#7d00ff', '#00a2ff', '#ff0055'] },
+  { name: 'Pastel', colors: ['#ffb3ba', '#ffdfba', '#ffffba', '#baffc9', '#bae1ff', '#d7baff', '#f1cbff', '#c9f7f5'] },
+  { name: 'Dark', colors: ['#0b0b0d', '#1c1f24', '#2e3238', '#3a2a1e', '#1b2a3a', '#2b1b2e', '#123524', '#5a5a5a'] }
+]

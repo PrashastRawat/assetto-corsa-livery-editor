@@ -3,6 +3,7 @@
 // mirror to the other side, keep it on one panel, flip, edit its text).
 
 import { useRef, useState } from 'react'
+import { designById } from '../stickers/designs.js'
 import { shapeById, shapeImage } from '../stickers/shapes.js'
 import { renderTextSticker } from '../stickers/textSticker.js'
 import ColorField from './ColorField.jsx'
@@ -146,6 +147,50 @@ function StickerColors({ editor, decal, image, update, onError }) {
   )
 }
 
+/**
+ * A layer's name. Double-click to rename it (Enter or clicking away keeps
+ * the new name, Esc cancels). Stickers from a design show its name too.
+ */
+function LayerName({ decal, onRename }) {
+  const [draft, setDraft] = useState(null) // the name being typed, or null
+  const design = decal.design === 'surprise' ? 'Surprise me' : designById(decal.design)?.name
+  if (draft !== null) {
+    const done = (keep) => {
+      if (keep && draft.trim()) onRename(draft.trim().slice(0, 60))
+      setDraft(null)
+    }
+    return (
+      <input
+        autoFocus
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => done(true)}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') done(true)
+          if (e.key === 'Escape') done(false)
+        }}
+        onClick={(e) => e.stopPropagation()}
+        className="min-w-0 flex-1 rounded border border-zinc-600 bg-zinc-900 px-1 text-sm"
+        data-testid="layer-rename"
+      />
+    )
+  }
+  return (
+    <span
+      className={`min-w-0 flex-1 truncate text-sm ${decal.hidden ? 'text-zinc-500 line-through' : ''}`}
+      onDoubleClick={(e) => {
+        e.stopPropagation()
+        setDraft(decal.name)
+      }}
+      title="Double-click to rename"
+    >
+      {decal.name}
+      {design && <span className="ml-1.5 text-[10px] text-zinc-500">{design}</span>}
+    </span>
+  )
+}
+
 /** A small on/off button in a layer row (hide, lock). */
 function LayerToggle({ on, onClick, title, testId, children }) {
   return (
@@ -241,7 +286,7 @@ export default function StickerPanel({ editor, onError }) {
                   ) : (
                     <span className="h-8 w-8 shrink-0 rounded bg-zinc-700" />
                   )}
-                  <span className={`min-w-0 flex-1 truncate text-sm ${decal.hidden ? 'text-zinc-500 line-through' : ''}`}>{decal.name}</span>
+                  <LayerName decal={decal} onRename={(name) => editor.updateSticker(decal.id, { name })} />
                   {decal.mirror && <span className="text-xs text-zinc-500" title="On both sides">⇋</span>}
                 </button>
                 <LayerToggle

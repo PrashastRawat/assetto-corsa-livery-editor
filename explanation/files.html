@@ -740,6 +740,7 @@
             <p class="summary">Loads Tailwind and sets page basics: full height, dark background, no page scrolling.</p>
             <ul>
               <li><code>@import 'tailwindcss';</code> makes Tailwind generate every utility class used anywhere in the code (<code>flex</code>, <code>p-4</code>, <code>text-zinc-400</code>…).</li>
+              <li><code>.color-bar</code>: the colour bars of "More colours" (<a href="#f-src-renderer-src-components-ColorField-jsx">ColorField</a>). A slider's look can't be changed with Tailwind classes, so it's plain CSS: <code>appearance: none</code> removes Chromium's own slider, the track shows the colour gradient, and <code>::-webkit-slider-thumb</code> draws the white dot.</li>
               <li><code>color-scheme: dark</code> tells Chromium the page is dark, so scrollbars, dropdowns and the colour picker are drawn dark too. (Before this line, the car list had a bright white scrollbar.)</li>
               <li><code>overflow: hidden</code> on body: the app is a tool with its own scrolling panels, not a scrolling document.</li>
             </ul>
@@ -855,6 +856,12 @@
             <p>
               <code>normalizeHex()</code> accepts only real 6-digit colours (<code>"#ABCDEF"</code> → <code>"#abcdef"</code>),
               so the same colour written in capitals isn't listed twice, and nothing strange from a project file gets through.
+            </p>
+            <p>
+              For the "More colours" panel: <code>hexToHsv()</code> and <code>hsvToHex()</code> convert between
+              <code>#rrggbb</code> and <strong>hue</strong> (0–360° around the colour wheel), <strong>saturation</strong> (grey to
+              full colour) and <strong>brightness</strong>, which are easier for people to think in than red, green and blue.
+              <code>COLOUR_PRESETS</code> are the ready-made palettes.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-tests-paintParts-test-js">paintParts.test.js</a></p>
           </article>
@@ -1012,7 +1019,7 @@
             <p>
               Every click goes through <code>run()</code>: measure the car (<a href="#f-src-renderer-src-three-carSurface-js">carSurface</a>),
               make the stickers (<a href="#f-src-renderer-src-stickers-designs-js">designs.js</a>), and add them with
-              <code>editor.addDesign()</code>, which makes the whole design <em>one</em> undo step. For "Surprise me", a function
+              <code>editor.addDesign(items, extra, tag)</code>, which makes the whole design <em>one</em> undo step and replaces an earlier copy of the same design (<code>tag</code>: the design's id, or <code>surprise</code>). For "Surprise me", a function
               <code>extra(edit)</code> also paints the body and parts in that same step. A note says how many stickers were added,
               or, if nothing fitted, why.
             </p>
@@ -1024,7 +1031,7 @@
             <p class="summary">The "Stickers" tab: add stickers, see them as layers, and adjust the selected one.</p>
             <ul>
               <li><strong>+ Add sticker…</strong> opens the <a href="#f-src-renderer-src-components-StickerLibrary-jsx">sticker library</a>. Whatever you choose there goes to <code>editor.addStickerImage()</code>, then a hint asks you to click on the paint. Esc or "Cancel" stops placing. The library's "From a file on your PC…" uses <code>editor.addSticker()</code> (the file dialog).</li>
-              <li>The layer list shows the top layer first, like most image editors, each with a thumbnail. ⇋ marks mirrored stickers. Each row has two small buttons (<code>LayerToggle</code>): 👁 hides a sticker (it isn't drawn, or saved into the skin, until shown again) and 🔒 locks it (it can still be selected, but the mouse can't move, resize or turn it).</li>
+              <li>The layer list shows the top layer first, like most image editors, each with a thumbnail. ⇋ marks mirrored stickers. Double-click a name to rename it (<code>LayerName</code>: Enter or clicking away keeps it, Esc cancels); stickers from a design show the design's name in grey. Each row has two small buttons (<code>LayerToggle</code>): 👁 hides a sticker (it isn't drawn, or saved into the skin, until shown again) and 🔒 locks it (it can still be selected, but the mouse can't move, resize or turn it).</li>
               <li>Sliders for the selected sticker: <strong>Size</strong> (2 to 400 cm wide), <strong>Stretch</strong> (height ÷ width), <strong>Rotation</strong> and <strong>Opacity</strong>. Each slider uses its own merge key (<code>'size:&lt;id&gt;'</code>…), so one slide is one undo step.</li>
               <li><strong>Colours</strong> (<code>StickerColors</code>), depending on the sticker:
                 <ul>
@@ -1090,6 +1097,7 @@
               <li><strong>⌖ Pick from car</strong>: click any spot on the car to take its exact colour. The button calls <code>pickFromCar()</code>, waits (<code>await</code>) for the click, and passes the colour on, unless you pressed Esc (then it gets <code>null</code>).</li>
               <li><strong>Your car</strong>: round swatches with every colour the livery already uses (<a href="#f-src-renderer-src-liveryColors-js">liveryColors.js</a>).</li>
               <li>Eight basic colours. The swatch matching the current colour gets a ring.</li>
+              <li><strong>▾ More</strong> opens <code>MoreColours</code>, like a racing game's paint shop: three colour bars (hue, saturation, brightness) whose tracks show the colours they go through, and preset palettes (Racing, Neon, Pastel, Dark). A grey has no hue of its own, so the panel remembers the last hue (<code>hue</code> state) and the bar doesn't jump. The bars' look (a gradient track and a white dot) is the <code>.color-bar</code> style in <a href="#f-src-renderer-src-index-css">index.css</a>.</li>
             </ul>
             <h4>Context</h4>
             <p>
@@ -1321,7 +1329,7 @@
               other: <a href="#f-src-renderer-src-three-paintParts-js">toggleMaterial</a>). For stickers <code>addSticker</code>
               (asks main for a picture, then waits for a click: <code>placingImageId</code>), <code>placeSticker</code> (40 cm wide and wrapped like vinyl to
               start with), <code>selectSticker</code>, <code>updateSticker</code>, <code>removeSticker</code>, <code>duplicateSticker</code>,
-              <code>moveStickerLayer</code>. <code>addDesign(items, extra)</code> adds a whole ready-made design as one undo step. Every new sticker gets its defaults from <code>newDecal()</code>, including <code>hidden</code> and <code>locked</code> (both off). <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
+              <code>moveStickerLayer</code>. <code>addDesign(items, extra, tag)</code> adds a whole ready-made design as one undo step, replacing an earlier copy of the same design (<a href="#f-src-renderer-src-stickers-designs-js">withDesign</a>). Every new sticker gets its defaults from <code>newDecal()</code>, including <code>hidden</code> and <code>locked</code> (both off). <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
               <code>markSaved</code>.
             </p>
             <p>
@@ -1419,10 +1427,16 @@
               <li><strong>Two-tone roof</strong>: 41 rays from above, nose to tail; the roof is the highest run of spots facing up. One square is projected down over just that length, so the colour stops where the roof bends down at the sides. No real roof (an open car): nothing.</li>
               <li><strong>Bonnet flames</strong>: the flames shape projected down onto the bonnet, turned 180° so the flames start at the front and lick backwards.</li>
               <li><strong>Chequered</strong>: a chequered flag on the rear sides, below the windows, mirrored.</li>
+              <li><strong>Centre stripe</strong> (one wide band from above, like the racing stripes), <strong>speed lines</strong> (low on both sides) and <strong>roof number</strong> (a big number board on the roof, readable from above).</li>
             </ul>
             <p>
               <code>surprise()</code> picks a body colour, an accent whose <code>brightness()</code> differs enough to stand out,
               a number, and designs. Its <code>random</code> function can be swapped, which is how the test makes it predictable.
+            </p>
+            <p>
+              <code>withDesign(decals, tag, added)</code>: the stickers of a design carry its id (<code>design</code>), so adding the
+              same design again first takes out its earlier copy. Clicking "Racing stripes" in another colour <em>swaps</em> them
+              instead of piling a second pair on top, and "Surprise me" (tag <code>surprise</code>) replaces its last result.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-DesignsPanel-jsx">DesignsPanel.jsx</a> <a href="#f-src-renderer-src-three-carSurface-js">carSurface.js</a> <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a> <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a> <a href="#f-tests-designs-test-js">designs.test.js</a></p>
             <p class="try"><strong>Try it:</strong> add a design: copy "Side stripe", change the height from <code>0.42</code> to <code>0.2</code> and the shape to <code>speed-lines</code>: a low "speed lines" design.</p>
@@ -1979,6 +1993,7 @@
               <li>With 17 material names taken from real cars, the guess finds exactly the rims (including the "BLUR" ones), the calipers and the carbon, and nothing else: not the brake discs, tyres, rim logos and bolts, the interior's carbon, "trim" or the steering wheel.</li>
               <li>Stickers stay off wheels and brakes, but not off trim or carbon.</li>
               <li>Ticking a material moves it from wherever it was; unticking only removes it.</li>
+              <li>Colours: hue/saturation/brightness convert both ways exactly, and every preset is a valid colour.</li>
               <li>Windows: only see-through glass is found, never light covers. Lights: see-through covers, and "CAR_Brake_Light" is a light, not a caliper. Only windows and lights have a darkness.</li>
               <li><code>liveryColors</code> lists the body, the painted parts, sticker, text and shape colours and the picked ones, in that order, without repeats, skipping white tints and unpainted parts.</li>
             </ul>
@@ -1989,7 +2004,8 @@
             <p class="summary">Checks the ready-made designs on a fake car: a box whose sides and top answer every ray.</p>
             <ul>
               <li>Racing stripes: one sticker from above, as long as the car. Side stripe: found from the side and mirrored.</li>
-              <li>Door numbers without a number: just the board. Two-tone roof: only as long as the highest part. No paint found: no stickers.</li>
+              <li>Door numbers without a number: just the board. Two-tone roof: only as long as the highest part. Centre stripe, roof number and speed lines land where they should. No paint found: no stickers.</li>
+              <li>Adding a design again replaces only its own earlier copy.</li>
               <li>"Surprise me" with a fixed <code>random</code>: the expected colours and designs, and an accent different from the body.</li>
             </ul>
           </article>

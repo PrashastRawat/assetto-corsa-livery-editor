@@ -2,7 +2,7 @@
 // found by rays (a fake car here: a box with flat sides and a flat top).
 
 import { describe, expect, it } from 'vitest'
-import { designById, DESIGNS, surprise } from '../src/renderer/src/stickers/designs.js'
+import { designById, DESIGNS, surprise, withDesign } from '../src/renderer/src/stickers/designs.js'
 
 const box = { min: { x: -0.9, y: 0.1, z: -2.1 }, max: { x: 0.9, y: 1.4, z: 2.1 } }
 const rays = []
@@ -50,6 +50,22 @@ describe('designs', () => {
     expect(roof.width * roof.aspect).toBeLessThan(1.9)
   })
 
+  it('centre stripe and roof number come from above; speed lines from the side', async () => {
+    const [stripe] = await designById('centre-stripe').make({ surface, accent: '#ffffff', number: '' })
+    expect(stripe).toMatchObject({ x: 0, ny: 1, fit: 'project' })
+    const roof = await designById('roof-number').make({ surface, accent: '#ffffff', number: ' ' })
+    expect(roof).toHaveLength(1)
+    expect(roof[0]).toMatchObject({ y: 1.0, ny: 1 })
+    const [lines] = await designById('speed-lines').make({ surface, accent: '#ffffff', number: '' })
+    expect(lines).toMatchObject({ x: 0.85, mirror: true, mirrorFlip: true })
+  })
+
+  it('adding a design again replaces its earlier copy, and nothing else', () => {
+    const decals = [{ id: 'a', design: 'racing-stripes' }, { id: 'b' }, { id: 'c', design: 'surprise' }]
+    expect(withDesign(decals, 'racing-stripes', [{ id: 'd' }]).map((d) => d.id)).toEqual(['b', 'c', 'd'])
+    expect(withDesign(decals, null, [{ id: 'd' }]).map((d) => d.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+
   it('no paint found: no stickers', async () => {
     const nothing = { box, probe: () => null }
     expect(await designById('side-stripe').make({ surface: nothing, accent: '#fff', number: '' })).toEqual([])
@@ -59,7 +75,7 @@ describe('designs', () => {
     const result = await surprise({ surface, random: () => 0.99 }) // always the last choice
     expect(result.body).toBe('#e11d48')
     expect(result.accent).not.toBe(result.body)
-    expect(result.designs).toEqual(['two-tone-roof'])
+    expect(result.designs).toEqual(['speed-lines'])
     expect(result.items).toHaveLength(1)
   })
 })

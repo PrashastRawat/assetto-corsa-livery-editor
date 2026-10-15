@@ -18,6 +18,7 @@
 // picker) are merged into ONE undo step, using a "merge key".
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { withDesign } from '../stickers/designs.js'
 import { defaultPart, PART_IDS, toggleMaterial } from '../three/paintParts.js'
 import { stickerAspect } from '../three/stickerTexture.js'
 
@@ -224,16 +225,17 @@ export function useLiveryEditor() {
    * Add a whole ready-made design (stickers/designs.js) as ONE undo step:
    * every picture is stored, every sticker created. `extra(edit)` may also
    * change other things in the same step (the paint, for "Surprise me").
+   * `tag` marks the stickers as that design's; an earlier copy is replaced.
    * @param {{ picked: object, x, y, z, nx, ny, nz, rotation?, width?, aspect?, ... }[]} items
    */
   const addDesign = useCallback(
-    async (items, extra = (e) => e) => {
+    async (items, extra = (e) => e, tag = null) => {
       const decals = []
       for (const { picked, ...placement } of items) {
         const { id, aspect } = await addImage(picked)
-        decals.push(newDecal({ id, name: picked.name, aspect, tint: picked.tint }, placement))
+        decals.push(newDecal({ id, name: picked.name, aspect, tint: picked.tint }, { ...placement, ...(tag ? { design: tag } : {}) }))
       }
-      change((e) => ({ ...extra(e), decals: [...e.decals, ...decals] }))
+      change((e) => ({ ...extra(e), decals: withDesign(e.decals, tag, decals) }))
       setSelectedDecalId(null)
       return decals.length
     },
