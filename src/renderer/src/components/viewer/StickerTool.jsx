@@ -205,8 +205,52 @@ export default function StickerTool({ built, decals, bodyIds, noStickerIds, sele
       }
     }
 
+    /**
+     * Move a sticker `dx`, `dy` metres along its own right and up, then back
+     * onto the paint underneath (a short ray along its normal), facing out
+     * of the surface there, with its "up" kept as before.
+     */
+    function nudge(decal, dx, dy) {
+      const { center, n, r, u } = decalBasis(decal)
+      const moved = center.clone().addScaledVector(r, dx).addScaledVector(u, dy)
+      const carMatrix = built.object.matrixWorld
+      raycaster.set(moved.clone().addScaledVector(n, 0.15).applyMatrix4(carMatrix), n.clone().negate().transformDirection(carMatrix))
+      raycaster.far = 0.4
+      const hit = raycaster.intersectObjects(bodyMeshes, false)[0]
+      raycaster.far = Infinity
+      if (!hit) return { x: moved.x, y: moved.y, z: moved.z }
+      const toCar = carMatrix.clone().invert()
+      const point = hit.point.clone().applyMatrix4(toCar)
+      const normal = (hit.normal ?? hit.face.normal).clone().transformDirection(hit.object.matrixWorld).transformDirection(toCar)
+      if (normal.dot(n) < 0) normal.negate()
+      return { x: point.x, y: point.y, z: point.z, nx: normal.x, ny: normal.y, nz: normal.z, rotation: rotationFor(normal, u) }
+    }
+
+    // Keyboard control of the selected sticker: arrows move it along the
+    // paint, [ and ] turn it, - and = size it; Shift for bigger steps.
     function onKeyDown(event) {
       if (event.key === 'Escape') canvas.style.cursor = ''
+      const { selectedId, decals, onTransform } = latest.current
+      const selected = decals.find((d) => d.id === selectedId)
+      if (!selected || selected.locked || selected.hidden || event.ctrlKey || event.altKey || event.metaKey) return
+      if (event.target.closest?.('input, textarea, select')) return // typing, or moving a slider
+      const big = event.shiftKey
+      const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
+      if (arrows[event.key]) {
+        const step = big ? 0.05 : 0.01 // metres
+        const [dx, dy] = arrows[event.key]
+        onTransform(selected.id, (d) => nudge(d, dx * step, dy * step), 'nudge')
+      } else if (event.key === '[' || event.key === ']' || event.key === '{' || event.key === '}') {
+        const turn = (event.key === ']' || event.key === '}' ? 1 : -1) * (big ? 15 : 5)
+        onTransform(selected.id, (d) => ({ rotation: ((d.rotation + turn + 540) % 360) - 180 }), 'rotate')
+      } else if (['-', '_', '=', '+'].includes(event.key)) {
+        const grow = event.key === '=' || event.key === '+'
+        const factor = big ? 1.15 : 1.05
+        onTransform(selected.id, (d) => ({ width: THREE.MathUtils.clamp(d.width * (grow ? factor : 1 / factor), 0.02, 6) }), 'size')
+      } else {
+        return
+      }
+      event.preventDefault() // arrows would scroll the sidebar
     }
 
     target.addEventListener('pointerdown', onPointerDown, { capture: true })

@@ -17,7 +17,7 @@
 // the same thing (dragging a sticker, sliding a slider, dragging the colour
 // picker) are merged into ONE undo step, using a "merge key".
 
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { withDesign } from '../stickers/designs.js'
 import { defaultPart, PART_IDS, toggleMaterial } from '../three/paintParts.js'
 import { stickerAspect } from '../three/stickerTexture.js'
@@ -125,6 +125,12 @@ export function useLiveryEditor() {
   const [selectedDecalId, setSelectedDecalId] = useState(null)
   const [placingImageId, setPlacingImageId] = useState(null)
   const [savedEdit, setSavedEdit] = useState(edit)
+  // "Try it on": a design shown on the car while the mouse is over its button,
+  // not part of the edit (or undo) until it's clicked. { key, update, count } or null.
+  const [preview, setPreview] = useState(null)
+  const previewEdit = useMemo(() => (preview ? preview.update(edit) : null), [preview, edit])
+  const latestPreview = useRef(preview)
+  latestPreview.current = preview
   const latest = useRef({ edit, images })
   latest.current = { edit, images }
 
@@ -143,6 +149,7 @@ export function useLiveryEditor() {
     setSavedEdit(nextEdit)
     setSelectedDecalId(null)
     setPlacingImageId(null)
+    setPreview(null)
   }, [])
 
   // Free the thumbnail URLs when the editor goes away.
@@ -228,19 +235,48 @@ export function useLiveryEditor() {
    * `tag` marks the stickers as that design's; an earlier copy is replaced.
    * @param {{ picked: object, x, y, z, nx, ny, nz, rotation?, width?, aspect?, ... }[]} items
    */
-  const addDesign = useCallback(
+  const buildDesign = useCallback(
     async (items, extra = (e) => e, tag = null) => {
       const decals = []
       for (const { picked, ...placement } of items) {
         const { id, aspect } = await addImage(picked)
         decals.push(newDecal({ id, name: picked.name, aspect, tint: picked.tint }, { ...placement, ...(tag ? { design: tag } : {}) }))
       }
-      change((e) => ({ ...extra(e), decals: withDesign(e.decals, tag, decals) }))
-      setSelectedDecalId(null)
-      return decals.length
+      return { update: (e) => ({ ...extra(e), decals: withDesign(e.decals, tag, decals) }), count: decals.length }
     },
-    [addImage, change]
+    [addImage]
   )
+  const addDesign = useCallback(
+    async (items, extra, tag) => {
+      const { update, count } = await buildDesign(items, extra, tag)
+      setPreview(null)
+      change(update)
+      setSelectedDecalId(null)
+      return count
+    },
+    [buildDesign, change]
+  )
+
+  /** Show a design on the car without adding it ("try it on"). `key` names what's shown. */
+  const previewDesign = useCallback(
+    async (key, items, extra, tag) => {
+      const { update, count } = await buildDesign(items, extra, tag)
+      setPreview({ key, update, count })
+    },
+    [buildDesign]
+  )
+
+  /** Keep what's being tried on: it becomes part of the edit, as one undo step. Returns its sticker count. */
+  const commitPreview = useCallback(() => {
+    const shown = latestPreview.current
+    if (!shown) return 0
+    change(shown.update)
+    setPreview(null)
+    setSelectedDecalId(null)
+    return shown.count
+  }, [change])
+
+  const clearPreview = useCallback(() => setPreview(null), [])
 
   /**
    * Give several stickers new pictures at once (e.g. "New colours"), as ONE
@@ -359,6 +395,11 @@ export function useLiveryEditor() {
     addStickerImage,
     replaceStickerImage,
     addDesign,
+    previewEdit, // the edit with the design being tried on, or null
+    previewKey: preview?.key ?? null,
+    previewDesign,
+    commitPreview,
+    clearPreview,
     recolourStickers,
     updateDesign,
     removeDesign,

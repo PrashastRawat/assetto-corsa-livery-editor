@@ -214,7 +214,7 @@ function PartPanel({ editor, materials, part }) {
   )
 }
 
-export default function PaintPanel({ editor, materials }) {
+export default function PaintPanel({ editor, materials, onFocusPart }) {
   const [layer, setLayer] = useState('body')
   const { edit } = editor
   // A small dot in each button: that part's colour, if it's painted.
@@ -229,7 +229,10 @@ export default function PaintPanel({ editor, materials }) {
             key={id}
             role="tab"
             aria-selected={layer === id}
-            onClick={() => setLayer(id)}
+            onClick={() => {
+              setLayer(id)
+              onFocusPart?.(id) // the camera glides to that part
+            }}
             data-layer={id}
             className={`flex items-center justify-center gap-1 rounded px-1 py-2 text-xs ${
               layer === id ? 'bg-rose-600 text-white' : 'text-zinc-300 hover:bg-zinc-800'

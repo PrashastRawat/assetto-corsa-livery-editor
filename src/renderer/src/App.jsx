@@ -473,6 +473,7 @@ export default function App() {
             onSelectSkin={selectSkin}
             editor={editor}
             materials={materials}
+            onFocusPart={(part) => viewRef.current?.flyTo(part)}
             loaded={loaded}
             built={car.built}
             onError={(text) => setMessage({ kind: 'error', title: 'Couldn’t add the sticker', text })}

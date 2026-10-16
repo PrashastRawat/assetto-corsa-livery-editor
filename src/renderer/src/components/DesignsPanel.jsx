@@ -2,13 +2,16 @@
 // racing game:
 //   - Surprise me, and complete looks (stickers/looks.js): a whole livery;
 //   - single designs (stickers/designs.js): stripes, numbers, flames...;
-//   - "On your car": the designs on the car, to hide or remove as a group.
+//   - "On your car": the designs on the car, to hide or remove as a group;
+//   - "Try it on": hovering a look or design shows it on the car for a
+//     moment (editor.previewDesign); clicking keeps it;
+//   - My looks: the car's look saved under a name, for any other car.
 // They add ordinary stickers, so all of it can be changed afterwards in the
 // Stickers tab, and one Ctrl+Z takes a whole design away again.
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DESIGNS, designById, surprise } from '../stickers/designs.js'
-import { LOOKS, lookEdit, lookPreviewUrl, makeLook, remixColours } from '../stickers/looks.js'
+import { captureLook, loadMyLooks, LOOKS, lookEdit, lookPreviewUrl, makeLook, remixColours, saveMyLooks } from '../stickers/looks.js'
 import { shapeById, shapeImage, shapePreviewUrl } from '../stickers/shapes.js'
 import { renderSponsor } from '../stickers/sponsors.js'
 import { carSurface } from '../three/carSurface.js'
@@ -19,10 +22,22 @@ export default function DesignsPanel({ editor, built }) {
   const [number, setNumber] = useState('7')
   const [busy, setBusy] = useState(null) // the design being added
   const [note, setNote] = useState(null) // { kind: 'ok' | 'error', text }
+  const [myLooks, setMyLooks] = useState(loadMyLooks)
+  const [saveName, setSaveName] = useState(null) // the name being typed for "Save this look", or null
 
-  /** Measure the car, make the stickers, add them as one undo step. */
-  async function run(label, tag, make) {
+  /**
+   * Measure the car, make the stickers, add them as one undo step. If this
+   * very thing is being tried on (previewKey), it's simply kept.
+   */
+  async function run(label, tag, make, previewKey = null) {
     if (!built || busy) return
+    clearTimeout(hover.current.timer)
+    hover.current.key = null
+    if (previewKey && editor.previewKey === previewKey) {
+      const count = editor.commitPreview()
+      setNote({ kind: 'ok', text: `${label}: ${count} sticker${count === 1 ? '' : 's'}. Click it again to swap it (e.g. in another colour); Ctrl+Z takes it away.` })
+      return
+    }
     setBusy(label)
     setNote(null)
     try {
@@ -39,8 +54,50 @@ export default function DesignsPanel({ editor, built }) {
     }
   }
 
+  // -- try it on: hover for a quarter of a second ---------------------------
+  const hover = useRef({ key: null, timer: null, leave: null })
+  function tryOn(key, tag, make) {
+    clearTimeout(hover.current.timer)
+    clearTimeout(hover.current.leave)
+    hover.current.key = key
+    hover.current.timer = setTimeout(async () => {
+      if (!built || busy || editor.previewKey === key) return
+      try {
+        const surface = carSurface(built, editor.edit)
+        if (surface.empty) return
+        const { items, extra } = await make(surface)
+        if (hover.current.key !== key || items.length === 0) return
+        await editor.previewDesign(key, items, extra, tag)
+        if (hover.current.key !== key) editor.clearPreview() // the mouse left while it was being made
+      } catch {
+        // a preview is only a preview: nothing to report
+      }
+    }, 250)
+  }
+  // Leaving a button takes the preview off, unless the mouse enters another
+  // button straight away (then its preview simply replaces this one).
+  function endTryOn() {
+    clearTimeout(hover.current.timer)
+    hover.current.key = null
+    clearTimeout(hover.current.leave)
+    hover.current.leave = setTimeout(() => {
+      if (!hover.current.key) editor.clearPreview()
+    }, 120)
+  }
+  // Leaving the tab: nothing stays "tried on".
+  const clearPreview = editor.clearPreview
+  useEffect(() => () => {
+    clearTimeout(hover.current.timer)
+    clearTimeout(hover.current.leave)
+    clearPreview()
+  }, [clearPreview])
+
   const body = editor.edit.paint.enabled ? editor.edit.paint.color : null
-  const addDesign = (design) => run(design.name, design.id, async (surface) => ({ items: await design.make({ surface, accent, number, body }) }))
+  const makeDesign = (design) => async (surface) => ({
+    items: (await design.make({ surface, accent, number, body })).map((item) => ({ ...item, from: design.id }))
+  })
+  const designKey = (design) => `design:${design.id}:${accent}:${number}`
+  const addDesign = (design) => run(design.name, design.id, makeDesign(design), designKey(design))
 
   // A whole livery: the stickers, and (in the same undo step) the body and
   // parts painted by lookEdit. Tag 'look': a new look replaces the last one.
@@ -79,12 +136,27 @@ export default function DesignsPanel({ editor, built }) {
     }
   }
 
-  const applyLook = (look) =>
-    run(look.name, 'look', async (surface) => {
-      setAccent(look.accent) // designs added next match the look
-      if (look.number) setNumber(look.number)
-      return { items: await makeLook(look, surface), extra: lookEdit(look) }
-    })
+  const makeLookItems = (look) => async (surface) => ({ items: await makeLook(look, surface), extra: lookEdit(look) })
+  const applyLook = (look) => {
+    setAccent(look.accent) // designs added next match the look
+    if (look.number) setNumber(look.number)
+    return run(look.name, 'look', makeLookItems(look), `look:${look.id}`)
+  }
+
+  // -- My looks ---------------------------------------------------------------
+  function saveLook() {
+    const look = captureLook({ edit: editor.edit, images: editor.images, name: saveName })
+    const next = [look, ...myLooks].slice(0, 24)
+    setMyLooks(next)
+    saveMyLooks(next)
+    setSaveName(null)
+    setNote({ kind: 'ok', text: `“${look.name}” saved. It's in Complete looks on every car.` })
+  }
+  function deleteLook(id) {
+    const next = myLooks.filter((look) => look.id !== id)
+    setMyLooks(next)
+    saveMyLooks(next)
+  }
 
   // The designs on the car now, as groups: { tag, name, count, hidden }.
   const groups = []
@@ -121,22 +193,74 @@ export default function DesignsPanel({ editor, built }) {
         🎨 New colours, same design
       </button>
 
+      <p className="rounded bg-zinc-900 px-2 py-1.5 text-xs text-zinc-400">
+        👆 Hover over a look or design to <strong className="text-zinc-200">try it on</strong>; click to keep it.
+      </p>
+
       <section className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Complete looks</h3>
         <div className="grid grid-cols-2 gap-2">
-          {LOOKS.map((look) => (
-            <button
-              key={look.id}
-              onClick={() => applyLook(look)}
-              disabled={Boolean(busy)}
-              className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-center hover:border-rose-500 disabled:opacity-50"
-              data-look={look.id}
-            >
-              <img src={lookPreviewUrl(look)} alt="" className="h-12 w-full object-contain" />
-              <span className="text-sm text-zinc-100">{look.name}</span>
-            </button>
+          {[...myLooks, ...LOOKS].map((look) => (
+            <div key={look.id} className="relative">
+              <button
+                onClick={() => applyLook(look)}
+                onMouseEnter={() => tryOn(`look:${look.id}`, 'look', makeLookItems(look))}
+                onMouseLeave={endTryOn}
+                disabled={Boolean(busy)}
+                className={`w-full rounded-md border bg-zinc-900 p-1.5 text-center hover:border-rose-500 disabled:opacity-50 ${
+                  editor.previewKey === `look:${look.id}` ? 'border-rose-500' : 'border-zinc-800'
+                }`}
+                data-look={look.id}
+              >
+                <img src={lookPreviewUrl(look)} alt="" className="h-12 w-full object-contain" />
+                <span className="block truncate text-sm text-zinc-100">
+                  {look.mine && '★ '}
+                  {look.name}
+                </span>
+              </button>
+              {look.mine && (
+                <button
+                  onClick={() => deleteLook(look.id)}
+                  className="absolute right-1 top-1 rounded bg-zinc-950/80 px-1 text-xs text-zinc-400 hover:text-red-300"
+                  title="Delete this saved look"
+                  data-testid="delete-look"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
           ))}
         </div>
+        {saveName === null ? (
+          <button
+            onClick={() => setSaveName(`My look ${myLooks.length + 1}`)}
+            className="w-full rounded border border-dashed border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-900"
+            data-testid="save-look"
+          >
+            ★ Save this car's look
+          </button>
+        ) : (
+          <div className="flex gap-1">
+            <input
+              autoFocus
+              value={saveName}
+              onChange={(e) => setSaveName(e.target.value)}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter') saveLook()
+                if (e.key === 'Escape') setSaveName(null)
+              }}
+              className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-sm"
+              data-testid="look-name"
+            />
+            <button onClick={saveLook} className="rounded bg-rose-600 px-2 text-sm text-white hover:bg-rose-500" data-testid="look-save">
+              Save
+            </button>
+            <button onClick={() => setSaveName(null)} className="rounded px-2 text-sm text-zinc-400 hover:bg-zinc-800">
+              Cancel
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="space-y-2">
@@ -156,8 +280,12 @@ export default function DesignsPanel({ editor, built }) {
             <button
               key={design.id}
               onClick={() => addDesign(design)}
+              onMouseEnter={() => tryOn(designKey(design), design.id, makeDesign(design))}
+              onMouseLeave={endTryOn}
               disabled={Boolean(busy)}
-              className="flex flex-col items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 p-2 text-center hover:border-rose-500 disabled:opacity-50"
+              className={`flex flex-col items-center gap-1 rounded-md border bg-zinc-900 p-2 text-center hover:border-rose-500 disabled:opacity-50 ${
+                editor.previewKey === designKey(design) ? 'border-rose-500' : 'border-zinc-800'
+              }`}
               data-design={design.id}
               title={design.hint}
             >

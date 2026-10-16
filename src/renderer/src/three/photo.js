@@ -36,6 +36,23 @@ export function anglePosition(name, carSize, fov) {
 }
 
 /**
+ * Where the camera goes to show one part of the car up close (the Paint
+ * tab's part buttons): the front wheel for rims and calipers, the nose for
+ * the lights, the side for the windows; anything else, the whole car.
+ * @returns {{ position: THREE.Vector3, target: THREE.Vector3 }}
+ */
+export function partView(part, carSize, fov) {
+  const { x: w, y: h, z: l } = carSize
+  if (part === 'rims' || part === 'calipers') {
+    return { position: new THREE.Vector3(w * 1.35, h * 0.35, l * 0.55), target: new THREE.Vector3(w * 0.45, h * 0.25, l * 0.3) }
+  }
+  if (part === 'lights') {
+    return { position: new THREE.Vector3(w * 0.5, h * 0.6, l * 1.05), target: new THREE.Vector3(0, h * 0.35, l * 0.45) }
+  }
+  return anglePosition(part === 'windows' ? 'side' : 'front34', carSize, fov)
+}
+
+/**
  * Draw the scene at width x height and return it as an image file.
  * @param {object} args
  * @param {THREE.WebGLRenderer} args.gl

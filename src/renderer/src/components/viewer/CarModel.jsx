@@ -18,7 +18,7 @@ import { buildCarObject } from '../../three/buildCarObject.js'
 import { detectGpuTextureSupport } from '../../three/kn5Textures.js'
 import { LiveryCompositor } from '../../three/liveryCompositor.js'
 import { noStickerMaterialIds, PART_IDS } from '../../three/paintParts.js'
-import { anglePosition, capturePhoto } from '../../three/photo.js'
+import { anglePosition, capturePhoto, partView } from '../../three/photo.js'
 import { applySkinTextures, createSkinTextureSet } from '../../three/skinTextures.js'
 import { createStickerTexture } from '../../three/stickerTexture.js'
 import StickerTool from './StickerTool.jsx'
@@ -189,10 +189,10 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
     } else {
       const ready = new Map([...stickerTextures.current].filter(([, t]) => t))
       compositor.setStickerTextures(ready)
-      compositor.render(edit)
+      compositor.render(editor.previewEdit ?? edit) // a design being tried on, or the edit
     }
     invalidate()
-  }, [built, shown, edit, layersKey, noStickerIds, skinVersion, stickerVersion, compositor, invalidate, showOriginal])
+  }, [built, shown, edit, editor.previewEdit, layersKey, noStickerIds, skinVersion, stickerVersion, compositor, invalidate, showOriginal])
 
   // Hand App what it needs to save, once the car is on screen.
   useEffect(() => {
@@ -216,7 +216,24 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
               controls?.update()
               invalidate()
             },
-            capture: (options) => capturePhoto({ gl, scene, camera, viewSize, dpr, carSize: built.size, ...options })
+            capture: (options) => capturePhoto({ gl, scene, camera, viewSize, dpr, carSize: built.size, ...options }),
+            // Glide the camera to a part of the car in 0.7 s (the Paint tab's part buttons).
+            flyTo: (part) => {
+              const { position, target } = partView(part, built.size, camera.fov)
+              const fromPosition = camera.position.clone()
+              const fromTarget = controls?.target.clone() ?? target.clone()
+              const start = performance.now()
+              const step = (now) => {
+                const t = Math.min(1, (now - start) / 700)
+                const k = t * t * (3 - 2 * t) // ease in and out
+                camera.position.lerpVectors(fromPosition, position, k)
+                controls?.target.lerpVectors(fromTarget, target, k)
+                controls?.update()
+                invalidate()
+                if (t < 1) requestAnimationFrame(step)
+              }
+              requestAnimationFrame(step)
+            }
           }
         : null
   }, [built, shown, camera, controls, gl, scene, viewSize, dpr, invalidate, viewRef])

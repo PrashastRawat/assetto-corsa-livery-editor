@@ -283,7 +283,7 @@ export async function surprise({ surface, random = Math.random }) {
     pick(['door-numbers', 'bonnet-roundel', 'bonnet-flames', 'chequered', 'roof-number', 'sponsor-pack', null])
   ].filter(Boolean)
   const items = []
-  for (const id of designs) items.push(...(await designById(id).make({ surface, accent, number })))
+  for (const id of designs) items.push(...(await designById(id).make({ surface, accent, number })).map((item) => ({ ...item, from: id })))
   // Shaped like a complete look (looks.js), so it's applied the same way.
   return { body, accent, number, designs, parts: { rims: accent, calipers: accent }, items }
 }

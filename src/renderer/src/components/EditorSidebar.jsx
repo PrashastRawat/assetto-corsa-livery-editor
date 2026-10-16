@@ -18,7 +18,7 @@ const TABS = [
   ['model', 'Model']
 ]
 
-export default function EditorSidebar({ skin, loadingSkinId, skinProblems, onSelectSkin, editor, materials, loaded, built, onError }) {
+export default function EditorSidebar({ skin, loadingSkinId, skinProblems, onSelectSkin, editor, materials, loaded, built, onError, onFocusPart }) {
   const [tab, setTab] = useState('paint')
 
   // Picking a sticker (on the car or while placing one) opens its tab.
@@ -59,7 +59,7 @@ export default function EditorSidebar({ skin, loadingSkinId, skinProblems, onSel
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {tab === 'paint' && <PaintPanel editor={editor} materials={materials} />}
+        {tab === 'paint' && <PaintPanel editor={editor} materials={materials} onFocusPart={onFocusPart} />}
         {tab === 'designs' && <DesignsPanel editor={editor} built={built} />}
         {tab === 'stickers' && <StickerPanel editor={editor} onError={onError} />}
         {tab === 'model' && <ModelInfo loaded={loaded} built={built} skinFiles={skin.skinData?.textures} />}

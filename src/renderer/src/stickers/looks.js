@@ -24,10 +24,16 @@ export const LOOKS = [
 
 export const lookById = (id) => LOOKS.find((look) => look.id === id) ?? null
 
-/** The look's stickers, placed on this car. */
+/**
+ * The look's stickers, placed on this car. Each remembers which design it
+ * came from (`from`), so the car's look can be saved again (captureLook).
+ */
 export async function makeLook(look, surface) {
   const items = []
-  for (const id of look.designs) items.push(...(await designById(id).make({ surface, accent: look.accent, number: look.number, body: look.body })))
+  for (const id of look.designs) {
+    const made = await designById(id).make({ surface, accent: look.accent, number: look.number, body: look.body })
+    items.push(...made.map((item) => ({ ...item, from: id })))
+  }
   return items
 }
 
@@ -82,19 +88,24 @@ export function lookPreviewUrl(look) {
  *   pictures: { decalId: string, kind: 'shape'|'sponsor', spec: object }[] }}
  *   pictures: the design stickers to draw again, with their new specs
  */
-export function remixColours({ edit, images, random = Math.random }) {
-  const designDecals = edit.decals.filter((d) => d.design)
+/** The colour these design stickers use most, other than black and white (or null). */
+function mainColour(decals, images) {
   const counts = new Map()
   const count = (c) => {
     const hex = normalizeHex(c)
     if (hex && hex !== '#ffffff' && hex !== '#111111') counts.set(hex, (counts.get(hex) ?? 0) + 1)
   }
-  for (const decal of designDecals) {
+  for (const decal of decals) {
     const image = images.get(decal.imageId)
     if (image?.shape) [image.shape.color, image.shape.color2].forEach(count)
     if (image?.sponsor) count(image.sponsor.color2)
   }
-  const oldAccent = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+}
+
+export function remixColours({ edit, images, random = Math.random }) {
+  const designDecals = edit.decals.filter((d) => d.design)
+  const oldAccent = mainColour(designDecals, images)
   const oldBody = normalizeHex(edit.paint.color)
   const { body, accent } = colourScheme(random, oldBody)
   const swap = (c) => {
@@ -114,4 +125,71 @@ export function remixColours({ edit, images, random = Math.random }) {
     }
   }
   return { body, accent, pictures }
+}
+
+// ---------------------------------------------------------------- My looks --
+// Your own looks: what's on the car now, saved under a name, to put on any
+// car later (the designs are measured again for that car's shape). Kept in
+// this computer's app storage (localStorage), not in a skin.
+
+const STORE = 'editrace.myLooks'
+const HEX = /^#[0-9a-f]{6}$/i
+
+/**
+ * The car's look right now: body colour, painted parts, and the designs its
+ * stickers came from (with their main colour and number).
+ */
+export function captureLook({ edit, images, name }) {
+  const fromDesigns = edit.decals.filter((d) => d.from && designById(d.from))
+  const parts = {}
+  for (const [id, part] of Object.entries(edit.parts ?? {})) {
+    if (part.enabled) parts[id] = 'darkness' in part ? part.darkness : part.color
+  }
+  return {
+    id: `my-${Date.now().toString(36)}`,
+    name: String(name ?? '').trim().slice(0, 40) || 'My look',
+    body: edit.paint.enabled ? edit.paint.color : '#f4f4f5',
+    accent: mainColour(fromDesigns, images) ?? '#ffffff',
+    number: fromDesigns.map((d) => images.get(d.imageId)?.text?.text).find(Boolean) ?? '',
+    designs: [...new Set(fromDesigns.map((d) => d.from))],
+    parts,
+    mine: true
+  }
+}
+
+/** A saved look checked field by field (storage can contain anything), or null. */
+export function cleanLook(look) {
+  if (!look || typeof look !== 'object' || !HEX.test(look.body ?? '') || !HEX.test(look.accent ?? '')) return null
+  const parts = {}
+  for (const [id, value] of Object.entries(look.parts ?? {})) {
+    if (typeof value === 'number' && value >= 0 && value <= 1) parts[id] = value
+    else if (HEX.test(value ?? '')) parts[id] = value
+  }
+  return {
+    id: String(look.id ?? `my-${Date.now().toString(36)}`),
+    name: String(look.name ?? 'My look').slice(0, 40),
+    body: look.body,
+    accent: look.accent,
+    number: String(look.number ?? '').slice(0, 3),
+    designs: (Array.isArray(look.designs) ? look.designs : []).filter((id) => designById(id)),
+    parts,
+    mine: true
+  }
+}
+
+export function loadMyLooks() {
+  try {
+    const list = JSON.parse(localStorage.getItem(STORE) ?? '[]')
+    return Array.isArray(list) ? list.map(cleanLook).filter(Boolean) : []
+  } catch {
+    return [] // no storage (or a damaged entry): no saved looks
+  }
+}
+
+export function saveMyLooks(list) {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(list))
+  } catch {
+    // storage unavailable: the looks just aren't remembered
+  }
 }

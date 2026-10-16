@@ -173,3 +173,47 @@ describe('sponsor pack colours', () => {
     expect((await badge('#111111', '#0b0b0d'))[0].color2).toBe('#ffffff')
   })
 })
+
+describe('batch 6: my looks, camera views', () => {
+  it('captures the car look: body, painted parts, designs, their main colour and number', async () => {
+    const { captureLook, cleanLook } = await import('../src/renderer/src/stickers/looks.js')
+    const images = new Map([
+      ['s', { shape: { id: 'twin-stripes', color: '#7e22ce', color2: null } }],
+      ['n', { text: { text: '27', color: '#111111' } }],
+      ['mine', { shape: { id: 'star', color: '#00ff00', color2: null } }]
+    ])
+    const edit = {
+      paint: { enabled: true, color: '#111111' },
+      parts: { rims: { enabled: true, color: '#7e22ce' }, windows: { enabled: true, darkness: 0.8 }, calipers: { enabled: false, color: '#ff0000' } },
+      decals: [
+        { id: '1', imageId: 's', from: 'racing-stripes' },
+        { id: '2', imageId: 'n', from: 'door-numbers' },
+        { id: '3', imageId: 'mine' } // my own sticker: not part of a design
+      ]
+    }
+    const look = captureLook({ edit, images, name: '  Purple rain  ' })
+    expect(look).toMatchObject({
+      name: 'Purple rain', body: '#111111', accent: '#7e22ce', number: '27',
+      designs: ['racing-stripes', 'door-numbers'], parts: { rims: '#7e22ce', windows: 0.8 }, mine: true
+    })
+    expect(cleanLook(look)).toEqual(look) // a saved look reads back the same
+  })
+
+  it('a damaged saved look is repaired or dropped', async () => {
+    const { cleanLook } = await import('../src/renderer/src/stickers/looks.js')
+    expect(cleanLook({ body: 'red', accent: '#ffffff' })).toBe(null)
+    const repaired = cleanLook({ body: '#ffffff', accent: '#000000', designs: ['racing-stripes', 'laser-beams'], parts: { rims: 'blue', windows: 7 } })
+    expect(repaired.designs).toEqual(['racing-stripes'])
+    expect(repaired.parts).toEqual({})
+  })
+
+  it('the camera goes close to the front wheel for rims, to the nose for lights', async () => {
+    const THREE = await import('three')
+    const { partView } = await import('../src/renderer/src/three/photo.js')
+    const size = new THREE.Vector3(1.6, 1.5, 3.7)
+    const wheel = partView('rims', size, 40)
+    expect(wheel.target.z).toBeGreaterThan(0) // towards the front
+    expect(wheel.position.distanceTo(wheel.target)).toBeLessThan(2.5) // close up
+    expect(partView('lights', size, 40).position.z).toBeGreaterThan(3)
+  })
+})
