@@ -18,6 +18,7 @@
 // picker) are merged into ONE undo step, using a "merge key".
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { describeChange } from '../historyLabels.js'
 import { withDesign } from '../stickers/designs.js'
 import { defaultPart, PART_IDS, toggleMaterial } from '../three/paintParts.js'
 import { stickerAspect } from '../three/stickerTexture.js'
@@ -62,6 +63,14 @@ function historyReducer(state, action) {
         mergeKey: null,
         mergeTime: 0
       }
+    case 'jump': {
+      // Go straight to any version: the History list. Like several undos
+      // (or redos) at once, so the other versions stay available.
+      const timeline = [...state.past, state.present, ...state.future]
+      const i = Math.max(0, Math.min(timeline.length - 1, action.index))
+      if (i === state.past.length) return state
+      return { past: timeline.slice(0, i), present: timeline[i], future: timeline.slice(i + 1), mergeKey: null, mergeTime: 0 }
+    }
     case 'redo':
       if (state.future.length === 0) return state
       return {
@@ -115,6 +124,11 @@ export const extensionFor = (mime) => EXTENSIONS[mime] ?? 'png'
 export function useLiveryEditor() {
   const [history, dispatch] = useReducer(historyReducer, null, () => historyReducer(null, { type: 'reset', edit: emptyEdit() }))
   const edit = history.present
+  // The History list: every version, oldest first, each named by what changed.
+  const historySteps = useMemo(() => {
+    const timeline = [...history.past, history.present, ...history.future]
+    return timeline.map((version, index) => ({ index, label: describeChange(timeline[index - 1], version) }))
+  }, [history])
 
   // Sticker pictures: id -> { id, name, mime, bytes, aspect, url, tint?, text?, shape? }.
   //   tint:  the starting colour of stickers made from it
@@ -384,6 +398,9 @@ export function useLiveryEditor() {
     canRedo: history.future.length > 0,
     undo: useCallback(() => dispatch({ type: 'undo' }), []),
     redo: useCallback(() => dispatch({ type: 'redo' }), []),
+    historySteps,
+    historyIndex: history.past.length, // which step is showing
+    jumpTo: useCallback((index) => dispatch({ type: 'jump', index }), []),
     reset,
     markSaved: useCallback(() => setSavedEdit(latest.current.edit), []),
     setPaint,

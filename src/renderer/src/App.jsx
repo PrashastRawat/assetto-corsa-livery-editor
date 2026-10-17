@@ -21,6 +21,7 @@ import Notice from './components/Notice.jsx'
 import PhotoPanel from './components/PhotoPanel.jsx'
 import SaveSkinDialog from './components/SaveSkinDialog.jsx'
 import TopBar from './components/TopBar.jsx'
+import Tour, { TOUR_SEEN } from './components/Tour.jsx'
 import WelcomeScreen from './components/WelcomeScreen.jsx'
 import CarViewer from './components/viewer/CarViewer.jsx'
 import { useCarModel } from './hooks/useCarModel.js'
@@ -29,6 +30,7 @@ import { emptyEdit, useLiveryEditor } from './hooks/useLiveryEditor.js'
 import { useSkinSaving } from './hooks/useSkinSaving.js'
 import { useSkins } from './hooks/useSkins.js'
 import { liveryColors } from './liveryColors.js'
+import { makeLiveryCard } from './liveryCard.js'
 import { editFromProject } from './skinProject.js'
 import { cleanShapeSpec } from './stickers/shapes.js'
 import { cleanSponsorSpec } from './stickers/sponsors.js'
@@ -61,6 +63,7 @@ export default function App() {
   const [background, setBackground] = useState('#16181d')
   const [showOriginal, setShowOriginal] = useState(false) // "Before": held button or B key
   const [spin, setSpin] = useState(false) // showroom turntable
+  const [touring, setTouring] = useState(false) // the guided tour is showing
 
   const loaded = car.loaded ?? null
   const selectedCar = cars.find((c) => c.id === selectedCarId) || null
@@ -288,12 +291,46 @@ export default function App() {
     }
   }, [selectedCar])
 
+  /** "Livery card": a photo of the car with its name and colours, to share. */
+  const saveLiveryCard = useCallback(async () => {
+    if (!viewRef.current) return
+    setPhotoSaving(true)
+    try {
+      const photo = await viewRef.current.capture({ width: 1600, height: 900, type: 'image/png' })
+      const skinName = skin.skins.find((s) => s.id === skin.selectedSkinId)?.name
+      const bytes = await makeLiveryCard({
+        photo,
+        title: editor.dirty || !skinName ? 'My livery' : skinName,
+        subtitle: selectedCar?.name ?? '',
+        colors: liveryColors({ edit: editor.edit, images: editor.images })
+      })
+      const res = await window.editrace.savePhoto(`${selectedCar?.name ?? 'Car'} livery card.png`, bytes)
+      if (!res.ok) throw new Error(res.error.message)
+      if (res.data) setMessage({ kind: 'info', title: 'Livery card saved', text: `Saved to ${res.data}.` })
+    } catch (err) {
+      setMessage({ kind: 'error', title: 'Couldn’t make the livery card', text: err.message })
+    } finally {
+      setPhotoSaving(false)
+    }
+  }, [selectedCar, skin.skins, skin.selectedSkinId, editor.dirty, editor.edit, editor.images])
+
   const openSaveAs = () => {
     setSaveAsError(null)
     setSaveAsOpen(true)
   }
 
   const carShown = Boolean(loaded) && applied.loaded === loaded
+  // The guided tour starts by itself the first time a car is on screen.
+  useEffect(() => {
+    if (!carShown) return
+    let seen = true
+    try {
+      seen = localStorage.getItem(TOUR_SEEN) === '1'
+    } catch {
+      // no storage: don't keep showing the tour
+    }
+    if (!seen) setTouring(true)
+  }, [carShown])
   useEditorShortcuts(editor, {
     enabled: carShown && !saveAsOpen && !saving.saving,
     onSave: () => (canUpdate ? editor.dirty && saveUpdate() : openSaveAs())
@@ -322,7 +359,7 @@ export default function App() {
   return (
     <ColorContext.Provider value={colorContext}>
     <div className="flex h-full flex-col">
-      <TopBar acFolder={acFolder} onChooseFolder={chooseFolder} />
+      <TopBar acFolder={acFolder} onChooseFolder={chooseFolder} onHelp={carShown ? () => setTouring(true) : null} />
       <div className="flex min-h-0 flex-1">
         <CarList
           cars={cars}
@@ -436,6 +473,7 @@ export default function App() {
                     onBackground={setBackground}
                     onAngle={(name) => viewRef.current?.setAngle(name)}
                     onSave={savePhoto}
+                    onCard={saveLiveryCard}
                     saving={photoSaving}
                     onClose={() => setPhotoMode(false)}
                   />
@@ -491,6 +529,7 @@ export default function App() {
           onSave={saveNew}
         />
       )}
+      {touring && <Tour onClose={() => setTouring(false)} />}
     </div>
     </ColorContext.Provider>
   )

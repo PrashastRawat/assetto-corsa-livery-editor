@@ -3,6 +3,8 @@
 // "Save" updates the current skin when EDITRace made it; otherwise it works
 // like "Save as new skin…" (existing Kunos/mod skins are never overwritten).
 
+import HistoryMenu from './HistoryMenu.jsx'
+
 export default function EditorToolbar({ editor, canUpdate, saving, onSave, onSaveAs, onPhoto, onCompare, spin, onSpin }) {
   const button = 'rounded px-2.5 py-1 text-sm disabled:opacity-35'
   return (
@@ -13,6 +15,7 @@ export default function EditorToolbar({ editor, canUpdate, saving, onSave, onSav
       <button onClick={editor.redo} disabled={!editor.canRedo || saving} className={`${button} hover:bg-zinc-800`} title="Redo (Ctrl+Y)">
         ↷ Redo
       </button>
+      <HistoryMenu editor={editor} />
       {/* Hold to see the car as it was before your changes. */}
       <button
         onPointerDown={() => onCompare(true)}

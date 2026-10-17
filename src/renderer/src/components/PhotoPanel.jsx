@@ -11,7 +11,7 @@ export const BACKGROUNDS = [
   ['#1e3a5f', 'Night blue']
 ]
 
-export default function PhotoPanel({ background, onBackground, onAngle, onSave, saving, onClose }) {
+export default function PhotoPanel({ background, onBackground, onAngle, onSave, onCard, saving, onClose }) {
   const button = 'rounded px-2.5 py-1 text-xs hover:bg-zinc-800'
   return (
     <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-md bg-zinc-950/85 px-3 py-2 backdrop-blur" data-testid="photo-panel">
@@ -44,6 +44,15 @@ export default function PhotoPanel({ background, onBackground, onAngle, onSave, 
         data-testid="photo-save"
       >
         {saving ? 'Saving…' : 'Save photo (4K)…'}
+      </button>
+      <button
+        onClick={onCard}
+        disabled={saving}
+        className="rounded border border-zinc-600 px-3 py-1 text-sm text-zinc-100 hover:bg-zinc-800 disabled:opacity-40"
+        title="A picture to share: the car, its name and its colours"
+        data-testid="photo-card"
+      >
+        🪪 Livery card…
       </button>
       <button onClick={onClose} className={button} data-testid="photo-close">
         Done

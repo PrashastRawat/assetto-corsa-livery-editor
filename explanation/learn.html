@@ -45,7 +45,7 @@
 
         <div class="progress" aria-live="polite">
           <div class="progress-bar"><span data-progress-bar></span></div>
-          <p><strong data-progress-text>0 of 99 steps done</strong>. Your ticks are saved in this browser.</p>
+          <p><strong data-progress-text>0 of 103 steps done</strong>. Your ticks are saved in this browser.</p>
         </div>
 
         <h2 id="how">How to use this page</h2>
@@ -700,7 +700,7 @@ Here is the file:
           <article class="step" id="step-4-6" data-step="4-6">
             <header>
               <span class="step-no">4.6</span>
-              <h3><code>src/renderer/src/components/TopBar.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">26 lines</span>
+              <h3><code>src/renderer/src/components/TopBar.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">36 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The strip at the top: app name, version, game folder and the Change button.</p>
@@ -1259,7 +1259,7 @@ Here is the file:
           <article class="step" id="step-7-8" data-step="7-8">
             <header>
               <span class="step-no">7.8</span>
-              <h3><code>src/renderer/src/components/viewer/CarModel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">243 lines</span>
+              <h3><code>src/renderer/src/components/viewer/CarModel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">260 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Puts the car into the 3D scene and keeps it up to date.</p>
@@ -1282,7 +1282,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (243 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (260 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -1491,7 +1491,7 @@ Here is the file:
           <article class="step" id="step-9-1" data-step="9-1">
             <header>
               <span class="step-no">9.1</span>
-              <h3><code>src/renderer/src/hooks/useLiveryEditor.js</code></h3><span class="badge renderer">renderer</span><span class="lines">373 lines</span>
+              <h3><code>src/renderer/src/hooks/useLiveryEditor.js</code></h3><span class="badge renderer">renderer</span><span class="lines">431 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The livery you are editing, with undo and redo.</p>
@@ -1514,7 +1514,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (373 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (431 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -1682,7 +1682,7 @@ Here is the file:
           <article class="step" id="step-9-7" data-step="9-7">
             <header>
               <span class="step-no">9.7</span>
-              <h3><code>src/renderer/src/components/PaintPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">246 lines</span>
+              <h3><code>src/renderer/src/components/PaintPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">249 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The Paint tab: body, rims, calipers and carbon, each with colour, finish and materials.</p>
@@ -1705,7 +1705,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (246 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (249 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -1747,18 +1747,143 @@ Here is the file:
           <article class="step" id="step-9-9" data-step="9-9">
             <header>
               <span class="step-no">9.9</span>
-              <h3><code>src/renderer/src/components/EditorToolbar.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">61 lines</span>
+              <h3><code>src/renderer/src/historyLabels.js</code></h3><span class="badge renderer">renderer</span><span class="lines">69 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>Names for History steps, worked out by comparing two versions of the edit.</p>
+            <p class="focus"><strong>Ask about:</strong> why <code>before.paint !== after.paint</code> is enough to know the paint changed (new objects for every change), <code>Set</code> and <code>Map</code> for comparing sticker lists, and building a short sentence</p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-9-9">Copy prompt</button>
+              <a href="files.html#f-src-renderer-src-historyLabels-js">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-9-9">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `src/renderer/src/historyLabels.js`. Names for History steps, worked out by comparing two versions of the edit.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: why `before.paint !== after.paint` is enough to know the paint changed (new objects for every change), `Set` and `Map` for comparing sticker lists, and building a short sentence.
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+          </article>
+          <article class="step" id="step-9-10" data-step="9-10">
+            <header>
+              <span class="step-no">9.10</span>
+              <h3><code>src/renderer/src/components/HistoryMenu.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">68 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>The History list: every step, click one to jump to it.</p>
+            <p class="focus"><strong>Ask about:</strong> a dropdown that closes on an outside click (a document listener in the capture phase), <code>ref.current.contains</code>, and the <code>jump</code> action in the reducer</p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-9-10">Copy prompt</button>
+              <a href="files.html#f-src-renderer-src-components-HistoryMenu-jsx">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-9-10">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `src/renderer/src/components/HistoryMenu.jsx`. The History list: every step, click one to jump to it.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: a dropdown that closes on an outside click (a document listener in the capture phase), `ref.current.contains`, and the `jump` action in the reducer.
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+            <p class="try"><strong>Then try:</strong> Make five changes, open History, and click the second step.</p>
+          </article>
+          <article class="step" id="step-9-11" data-step="9-11">
+            <header>
+              <span class="step-no">9.11</span>
+              <h3><code>src/renderer/src/components/Tour.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">128 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>The guided tour: a spotlight on one part of the screen at a time.</p>
+            <p class="focus"><strong>Ask about:</strong> <code>getBoundingClientRect</code>, the huge-shadow spotlight trick, <code>pointer-events: none</code>, and remembering "seen" in <code>localStorage</code></p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-9-11">Copy prompt</button>
+              <a href="files.html#f-src-renderer-src-components-Tour-jsx">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-9-11">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `src/renderer/src/components/Tour.jsx`. The guided tour: a spotlight on one part of the screen at a time.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: `getBoundingClientRect`, the huge-shadow spotlight trick, `pointer-events: none`, and remembering "seen" in `localStorage`.
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+          </article>
+          <article class="step" id="step-9-12" data-step="9-12">
+            <header>
+              <span class="step-no">9.12</span>
+              <h3><code>src/renderer/src/liveryCard.js</code></h3><span class="badge renderer">renderer</span><span class="lines">66 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>A shareable picture: the car, its name and colours.</p>
+            <p class="focus"><strong>Ask about:</strong> drawing text and circles on a canvas, <code>createImageBitmap</code>, and the bug where a closed picture reported 0 x 0</p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-9-12">Copy prompt</button>
+              <a href="files.html#f-src-renderer-src-liveryCard-js">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-9-12">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `src/renderer/src/liveryCard.js`. A shareable picture: the car, its name and colours.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: drawing text and circles on a canvas, `createImageBitmap`, and the bug where a closed picture reported 0 x 0.
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+          </article>
+          <article class="step" id="step-9-13" data-step="9-13">
+            <header>
+              <span class="step-no">9.13</span>
+              <h3><code>src/renderer/src/components/EditorToolbar.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">64 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Undo, Redo, "Unsaved" and Save.</p>
             <p class="focus"><strong>Ask about:</strong> the <code>disabled</code> conditions, and how the Save button switches between "Save" and "Save as new skin..."</p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-9-9">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-9-13">Copy prompt</button>
               <a href="files.html#f-src-renderer-src-components-EditorToolbar-jsx">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-9-9">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-9-13">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `src/renderer/src/components/EditorToolbar.jsx`. Undo, Redo, "Unsaved" and Save.
 
@@ -1775,21 +1900,21 @@ Here is the file:
 [PASTE THE WHOLE FILE HERE]</pre>
             </details>
           </article>
-          <article class="step" id="step-9-10" data-step="9-10">
+          <article class="step" id="step-9-14" data-step="9-14">
             <header>
-              <span class="step-no">9.10</span>
+              <span class="step-no">9.14</span>
               <h3><code>src/renderer/src/hooks/useEditorShortcuts.js</code></h3><span class="badge renderer">renderer</span><span class="lines">50 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The keyboard shortcuts (Ctrl+Z, Ctrl+S, Delete...).</p>
             <p class="focus"><strong>Ask about:</strong> one <code>keydown</code> listener added only once, reading fresh values from a ref, <code>isTyping</code>, and <code>preventDefault</code></p>
             <div class="step-actions">
-              <button type="button" class="copy" data-copy="prompt-9-10">Copy prompt</button>
+              <button type="button" class="copy" data-copy="prompt-9-14">Copy prompt</button>
               <a href="files.html#f-src-renderer-src-hooks-useEditorShortcuts-js">Read its explanation first</a>
             </div>
             <details>
               <summary>Show the prompt</summary>
-              <pre class="prompt" id="prompt-9-10">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+              <pre class="prompt" id="prompt-9-14">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
 
 This is the file `src/renderer/src/hooks/useEditorShortcuts.js`. The keyboard shortcuts (Ctrl+Z, Ctrl+S, Delete...).
 
@@ -1993,7 +2118,7 @@ Here is the file:
           <article class="step" id="step-10-7" data-step="10-7">
             <header>
               <span class="step-no">10.7</span>
-              <h3><code>src/renderer/src/components/viewer/StickerTool.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">270 lines</span>
+              <h3><code>src/renderer/src/components/viewer/StickerTool.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">314 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Everything you do to stickers with the mouse in the 3D view.</p>
@@ -2016,7 +2141,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (270 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (314 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -2283,7 +2408,7 @@ Here is the file:
           <article class="step" id="step-10-16" data-step="10-16">
             <header>
               <span class="step-no">10.16</span>
-              <h3><code>src/renderer/src/stickers/looks.js</code></h3><span class="badge renderer">renderer</span><span class="lines">117 lines</span>
+              <h3><code>src/renderer/src/stickers/looks.js</code></h3><span class="badge renderer">renderer</span><span class="lines">195 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Complete looks: whole liveries as plain data, applied in one click.</p>
@@ -2347,7 +2472,7 @@ Here is the file:
           <article class="step" id="step-10-18" data-step="10-18">
             <header>
               <span class="step-no">10.18</span>
-              <h3><code>src/renderer/src/components/DesignsPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">212 lines</span>
+              <h3><code>src/renderer/src/components/DesignsPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">340 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The Designs tab: "Surprise me" and one-click designs.</p>
@@ -2369,6 +2494,8 @@ Please:
 4. Tell me which other files it works with, and how they connect.
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+This file is long (340 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 
@@ -2468,7 +2595,7 @@ Here is the file:
           <article class="step" id="step-11-4" data-step="11-4">
             <header>
               <span class="step-no">11.4</span>
-              <h3><code>src/renderer/src/components/viewer/CarModel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">243 lines · second look</span>
+              <h3><code>src/renderer/src/components/viewer/CarModel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">260 lines · second look</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Puts the car into the 3D scene and keeps it up to date.</p>
@@ -2566,7 +2693,7 @@ Here is the file:
           <article class="step" id="step-12-3" data-step="12-3">
             <header>
               <span class="step-no">12.3</span>
-              <h3><code>src/renderer/src/three/photo.js</code></h3><span class="badge renderer">renderer</span><span class="lines">86 lines</span>
+              <h3><code>src/renderer/src/three/photo.js</code></h3><span class="badge renderer">renderer</span><span class="lines">103 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Photos of the car: camera angles and sharp 4K pictures of the 3D view.</p>
@@ -2598,7 +2725,7 @@ Here is the file:
           <article class="step" id="step-12-4" data-step="12-4">
             <header>
               <span class="step-no">12.4</span>
-              <h3><code>src/renderer/src/components/PhotoPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">53 lines</span>
+              <h3><code>src/renderer/src/components/PhotoPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">62 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The photo mode bar: angles, backgrounds and the save button.</p>
@@ -2785,7 +2912,7 @@ Here is the file:
           <article class="step" id="step-12-10" data-step="12-10">
             <header>
               <span class="step-no">12.10</span>
-              <h3><code>src/renderer/src/App.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">496 lines</span>
+              <h3><code>src/renderer/src/App.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">536 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The main screen. It connects every piece you have studied.</p>
@@ -2808,7 +2935,7 @@ Please:
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
 
-This file is long (496 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
+This file is long (536 lines). Explain it in 3 or 4 parts and stop after each part, so I can ask questions before you go on.
 
 Here is the file:
 

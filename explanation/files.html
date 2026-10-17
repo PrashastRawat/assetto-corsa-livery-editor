@@ -766,7 +766,7 @@
               <li><code>cars</code>, <code>carsStatus</code>, <code>hiddenWithoutModel</code>, <code>selectedCarId</code>, <code>selectedKn5</code>: the car list and what you clicked.</li>
               <li><code>applied</code>: which loaded model the 3D view is <em>actually showing</em> (reported by <code>onSkinApplied</code>). <code>carShown</code> compares it with the loaded model. The toolbar, the sidebar and the shortcuts only appear once the car is really on screen, wearing its skin.</li>
               <li><code>message</code> (saved / errors over the 3D view), <code>saveAsOpen</code>, <code>saveAsError</code>, <code>skinProblems</code>, <code>error</code>.</li>
-              <li><code>spin</code>: the showroom turntable is on.</li>
+              <li><code>spin</code>: the showroom turntable is on. <code>touring</code>: the <a href="#f-src-renderer-src-components-Tour-jsx">guided tour</a> is showing (started by itself the first time a car is on screen). <code>saveLiveryCard</code> takes a 1600 × 900 photo, makes the <a href="#f-src-renderer-src-liveryCard-js">livery card</a> and saves it like a photo.</li>
               <li>The sidebar's <code>onFocusPart</code> calls <code>viewRef.current.flyTo(part)</code>, so choosing a part in the Paint tab moves the camera to it.</li>
               <li><code>showOriginal</code>: true while "Before" is held (the toolbar button, or the B key: a <code>keydown</code>/<code>keyup</code> pair that ignores typing in text boxes). A banner says what you're looking at.</li>
             </ul>
@@ -868,6 +868,40 @@
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-tests-paintParts-test-js">paintParts.test.js</a></p>
           </article>
+
+          <article class="file" id="f-src-renderer-src-historyLabels-js" data-path="src/renderer/src/historyLabels.js">
+            <header><h3>src/renderer/src/historyLabels.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Names for the steps in the History list: "Body colour", "Moved sticker", "Added 3 stickers".</p>
+            <p>
+              <code>describeChange(before, after)</code> compares two versions of the edit and says what's different, so no
+              part of the app has to label its changes. Because every change makes a <em>new</em> object and leaves the
+              unchanged parts alone (see <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor</a>), a quick
+              <code>before.paint !== after.paint</code> already tells whether the paint changed.
+            </p>
+            <ul>
+              <li>The order matters: body paint, then stickers (added, removed, or what changed on one: moved, resized, hidden…), then materials and parts. A design that also paints the rims is named by the stickers it added.</li>
+              <li>At most two things are named ("Body colour, Added 3 stickers"), with a capital first letter. The first version is "Start".</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-HistoryMenu-jsx">HistoryMenu.jsx</a> <a href="#f-tests-historyLabels-test-js">historyLabels.test.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-liveryCard-js" data-path="src/renderer/src/liveryCard.js">
+            <header><h3>src/renderer/src/liveryCard.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">A "livery card": a picture to share, with the car, its name and its colours.</p>
+            <p>
+              <code>makeLiveryCard({ photo, title, subtitle, colors })</code> draws on a canvas: the photo of the car (taken by
+              <a href="#f-src-renderer-src-three-photo-js">capturePhoto</a>), then a dark band under it with a thin line in the
+              livery's first colour, the name in the Russo One racing font, the car's name, the colours as dots and
+              "Made with EDITRace". It returns PNG bytes, saved like a photo.
+            </p>
+            <h4>Lesson learned</h4>
+            <p>
+              The first card had its band on top of the photo and an empty strip at the bottom. An <code>ImageBitmap</code>
+              says it's 0 × 0 after <code>close()</code>, and the band's position was read <em>after</em> closing. The size
+              is now read first (<code>const { width, height: top } = picture</code>).
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-PhotoPanel-jsx">PhotoPanel.jsx</a> <a href="#f-src-renderer-src-liveryColors-js">liveryColors.js</a></p>
+          </article>
         </section>
 
         <!-- ================================================================== -->
@@ -903,7 +937,8 @@
               version is imported straight from <a href="#f-package-json">package.json</a> (Vite can import JSON files), so it
               can't get out of date.
             </p>
-          </article>
+          <p><strong>? Tour</strong> (once a car is on screen) plays the <a href="#f-src-renderer-src-components-Tour-jsx">guided tour</a> again.</p>
+            </article>
 
           <article class="file" id="f-src-renderer-src-components-CarList-jsx" data-path="src/renderer/src/components/CarList.jsx">
             <header><h3>components/CarList.jsx</h3><span class="badge renderer">renderer</span></header>
@@ -948,9 +983,27 @@
               <li>The <strong>Save</strong> button changes with the skin: on a skin EDITRace made it says "Save" and rewrites that skin (disabled when nothing changed); on any other skin it says "Save as new skin…", because Kunos' and other people's skins are never overwritten.</li>
               <li>"Save as…" appears next to "Save" to make a copy of an EDITRace skin under a new name.</li>
             </ul>
+            <p><strong>🕘 History</strong>: the list of every step (<a href="#f-src-renderer-src-components-HistoryMenu-jsx">HistoryMenu</a>).</p>
             <p><strong>⟳ Spin</strong>: a showroom turntable; the camera turns slowly around the car until clicked again (<code>autoRotate</code> in <a href="#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer</a>).</p>
             <p><strong>◐ Before</strong> (v0.3+): hold it, or hold the B key, to see the car without your changes; let go to see them again. It works with <code>onPointerDown</code> / <code>onPointerUp</code> (and <code>onPointerLeave</code>, in case the mouse slides off while held), not <code>onClick</code>.</p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-HistoryMenu-jsx" data-path="src/renderer/src/components/HistoryMenu.jsx">
+            <header><h3>components/HistoryMenu.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The 🕘 History list in the toolbar: every step of this edit, click one to go back (or forward) to it.</p>
+            <ul>
+              <li>Newest first, each with its number and name (<a href="#f-src-renderer-src-historyLabels-js">describeChange</a>). The step you're on says "now"; steps after it say "undone" (they're still there, like Redo, until you change something new).</li>
+              <li>Clicking a step calls <code>editor.jumpTo(index)</code>.</li>
+              <li>It closes on a click anywhere outside it (a <code>pointerdown</code> listener on the document, in the capture phase) or on Esc.</li>
+            </ul>
+            <h4>Lesson learned</h4>
+            <p>
+              It first closed with a see-through layer over the whole page (<code>position: fixed; inset: 0</code>). But the
+              toolbar has a blur effect (<code>backdrop-filter</code>), and an element with one becomes the "page" for its fixed
+              children: the layer only covered the toolbar, blocking its buttons, and clicking elsewhere didn't close the list.
+            </p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-EditorToolbar-jsx">EditorToolbar.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-EditorSidebar-jsx" data-path="src/renderer/src/components/EditorSidebar.jsx">
@@ -1132,7 +1185,21 @@
               colours (<code>BACKGROUNDS</code>), and the save button. It only reports clicks; <a href="#f-src-renderer-src-App-jsx">App</a>
               moves the camera and makes the photo.
             </p>
+            <p><strong>🪪 Livery card…</strong> (<code>onCard</code>) saves a picture to share: the car with its name and colours (<a href="#f-src-renderer-src-liveryCard-js">liveryCard.js</a>).</p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-three-photo-js">photo.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-Tour-jsx" data-path="src/renderer/src/components/Tour.jsx">
+            <header><h3>components/Tour.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The guided tour: five short steps that each light up one part of the screen.</p>
+            <ul>
+              <li>It starts by itself the first time a car is on screen (<a href="#f-src-renderer-src-App-jsx">App</a> checks <code>localStorage</code> for <code>editrace.tourSeen</code>), and <strong>? Tour</strong> in the top bar plays it again.</li>
+              <li><strong>The spotlight</strong> is one box placed over the part (<code>getBoundingClientRect()</code> tells where it is on screen) with a huge shadow around it, <code>0 0 0 9999px</code>, that darkens everything else. The box and the dark area ignore the mouse (<code>pointer-events: none</code>), so the app stays usable; only the card catches clicks.</li>
+              <li>The card sits beside the part: on its left if the part is on the right half of the window. Next / Back / Skip, or the keys Enter, →, ← and Esc.</li>
+              <li>Steps whose part isn't on screen are left out.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-TopBar-jsx">TopBar.jsx</a></p>
+            <p class="try"><strong>Try it:</strong> add a sixth step to <code>STEPS</code> for the skin list: its <code>target</code> is <code>[data-testid=editor-sidebar]</code>.</p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-SaveSkinDialog-jsx" data-path="src/renderer/src/components/SaveSkinDialog.jsx">
@@ -1334,6 +1401,7 @@
             <ul>
               <li><code>historyReducer</code> keeps <code>{ past, present, future }</code>. A change pushes <code>present</code> onto <code>past</code> and clears <code>future</code>; undo and redo move one object between the lists. At most 200 steps are kept.</li>
               <li><strong>Merge keys</strong>: dragging a sticker sends dozens of changes per second. Changes with the same key (<code>'move:&lt;id&gt;'</code>, <code>'paint'</code>, <code>'part-color:rims'</code>…) less than 800 ms apart are merged into one undo step, so one Ctrl+Z undoes the whole drag.</li>
+              <li><strong>History</strong>: <code>historySteps</code> lists every version (past, present, future) with a name from <a href="#f-src-renderer-src-historyLabels-js">describeChange</a>, and <code>historyIndex</code> is the one showing. <code>jumpTo(index)</code> sends the reducer a <code>jump</code> action: the versions are laid out in one row and cut again at the chosen one, like several undos (or redos) at once.</li>
               <li><code>useReducer</code> is like <code>useState</code> for state with rules: you send an "action" (<code>{ type: 'undo' }</code>) and the reducer function computes the next state.</li>
             </ul>
             <h4>What it offers</h4>
@@ -2045,6 +2113,11 @@
               <li>Windows: only see-through glass is found, never light covers. Lights: see-through covers, and "CAR_Brake_Light" is a light, not a caliper. Only windows and lights have a darkness.</li>
               <li><code>liveryColors</code> lists the body, the painted parts, sticker, text and shape colours and the picked ones, in that order, without repeats, skipping white tints and unpainted parts.</li>
             </ul>
+          </article>
+
+          <article class="file" id="f-tests-historyLabels-test-js" data-path="tests/historyLabels.test.js">
+            <header><h3>tests/historyLabels.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks the names of History steps: "Start", paint, finish and part changes, what happened to stickers, and a look named by its body colour and stickers.</p>
           </article>
 
           <article class="file" id="f-tests-designs-test-js" data-path="tests/designs.test.js">
