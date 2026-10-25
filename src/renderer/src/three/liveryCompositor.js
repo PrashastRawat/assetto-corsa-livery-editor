@@ -913,6 +913,10 @@ export class LiveryCompositor {
    *   bases = the unedited source of every written texture (for re-editing)
    */
   async exportSkin({ model, skinFiles, edit, gpu }) {
+    // The screen may be showing a design that's only being tried on
+    // (render(previewEdit), see CarModel.jsx): paint exactly the edit being
+    // saved, so the skin's files match its project.json.
+    this.render(edit)
     const files = []
     const bases = []
     const warnings = []
@@ -947,27 +951,34 @@ export class LiveryCompositor {
     //    original shine (for parts, useSkinSaving puts the originals back).
     const finishValues = (layer) => FINISHES[layerFinish(edit, layer.id)]?.maps ?? null
     const mapsKey = (m) => m.userData.mapsName?.toLowerCase()
-    const mapsNames = new Map()
+    // lower-case name -> { name, finish: does a layer using it have a finish chosen? }
+    const mapsTextures = new Map()
     for (const layer of this.layers) {
       if (layer.id !== 'body' && !finishValues(layer)) continue
       const named = this.layerMaterials(layer).filter((material) => material.userData.mapsName)
-      for (const material of named) mapsNames.set(mapsKey(material), material.userData.mapsName)
+      for (const material of named) {
+        const entry = mapsTextures.get(mapsKey(material)) ?? { name: material.userData.mapsName, finish: false }
+        entry.finish ||= Boolean(finishValues(layer))
+        mapsTextures.set(mapsKey(material), entry)
+      }
       if (finishValues(layer) && named.length === 0) {
         const what = layer.id === 'body' ? "This car's paint has" : `The ${PARTS.find((p) => p.id === layer.id)?.label.toLowerCase()} have`
         warnings.push(`${what} no finish texture (txMaps), so the finish can't be saved.`)
       }
     }
-    for (const [key, name] of mapsNames) {
+    for (const [key, { name, finish }] of mapsTextures) {
+      // A texture that can't be used is only worth a warning if a finish was
+      // chosen: otherwise the car simply keeps its original shine.
       const source = sourceOf(name)
       if (!source) {
-        if (finishValues) warnings.push(`The finish texture "${name}" wasn't found, so the finish can't be saved.`)
+        if (finish) warnings.push(`The finish texture "${name}" wasn't found, so the finish can't be saved.`)
         continue
       }
       let texture
       try {
         texture = await createTexture(source, gpu)
       } catch (err) {
-        warnings.push(`The finish texture "${name}" can't be read (${err.message}).`)
+        if (finish) warnings.push(`The finish texture "${name}" can't be read (${err.message}).`)
         continue
       }
       const usesThis = (m) => mapsKey(this.built.materials[m.userData.materialId]) === key

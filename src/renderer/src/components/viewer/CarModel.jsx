@@ -216,7 +216,14 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
               controls?.update()
               invalidate()
             },
-            capture: (options) => capturePhoto({ gl, scene, camera, viewSize, dpr, carSize: built.size, ...options }),
+            // Taking a photo resizes the canvas, which wipes what's on screen; we only
+            // draw on demand, so ask for a new frame or the view stays empty. (The
+            // canvas is already back to its size when capturePhoto returns.)
+            capture: (options) => {
+              const photo = capturePhoto({ gl, scene, camera, viewSize, dpr, carSize: built.size, ...options })
+              invalidate()
+              return photo
+            },
             // Glide the camera to a part of the car in 0.7 s (the Paint tab's part buttons).
             flyTo: (part) => {
               const { position, target } = partView(part, built.size, camera.fov)

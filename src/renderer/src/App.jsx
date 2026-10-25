@@ -43,7 +43,9 @@ export default function App() {
   const [acFolder, setAcFolder] = useState(undefined)
   const [cars, setCars] = useState([])
   const [hiddenWithoutModel, setHiddenWithoutModel] = useState(0)
+  const [unreachable, setUnreachable] = useState(0) // car folders linking to a drive that isn't connected
   const [carsStatus, setCarsStatus] = useState('idle') // 'idle' | 'loading' | 'ready' | 'error'
+  const [carsReload, setCarsReload] = useState(0) // +1 = read the car list again ("Try again", folder picked)
   const [selectedCarId, setSelectedCarId] = useState(null)
   const [selectedKn5, setSelectedKn5] = useState(null)
   const [error, setError] = useState(null) // { title, message } for folder/list problems
@@ -77,7 +79,8 @@ export default function App() {
     window.editrace.getSettings().then((res) => setAcFolder(res.ok ? res.data.acFolder : null))
   }, [])
 
-  // Whenever the folder changes: (re)load the car list.
+  // Whenever the folder changes, or is picked again, or "Try again": (re)load the car list.
+  // (Picking the SAME folder again must reload too: its drive may have just been plugged back in.)
   useEffect(() => {
     if (!acFolder) return
     let cancelled = false // ignore a slow answer if the folder changed meanwhile
@@ -89,17 +92,19 @@ export default function App() {
       if (res.ok) {
         setCars(res.data.cars)
         setHiddenWithoutModel(res.data.hiddenWithoutModel)
+        setUnreachable(res.data.unreachable ?? 0)
         setCarsStatus('ready')
+        setError((current) => (current?.retry ? null : current)) // the list problem is solved
       } else {
         setCars([])
         setCarsStatus('error')
-        setError({ title: 'Could not read the car list', message: res.error.message })
+        setError({ title: 'Could not read the car list', message: res.error.message, retry: true })
       }
     })
     return () => {
       cancelled = true
     }
-  }, [acFolder])
+  }, [acFolder, carsReload])
 
   // --- the livery being edited ----------------------------------------------
 
@@ -218,6 +223,7 @@ export default function App() {
     } else if (res.data) {
       setError(null)
       setAcFolder(res.data.acFolder)
+      setCarsReload((n) => n + 1)
     } // res.data === null means the user cancelled: do nothing
   }, [confirmDiscard])
 
@@ -341,6 +347,15 @@ export default function App() {
   const errorNotice = error && (
     <Notice kind="error" title={error.title} onClose={() => setError(null)}>
       {error.message}
+      {error.retry && (
+        <button
+          onClick={() => setCarsReload((n) => n + 1)}
+          className="mt-2 block rounded border border-red-400/50 px-2 py-0.5 text-xs hover:bg-red-500/20"
+          data-testid="retry-cars"
+        >
+          Try again
+        </button>
+      )}
     </Notice>
   )
 
@@ -365,11 +380,13 @@ export default function App() {
           cars={cars}
           status={carsStatus}
           hiddenWithoutModel={hiddenWithoutModel}
+          unreachable={unreachable}
           selectedCarId={selectedCarId}
           onSelect={selectCar}
         />
 
-        <main className="relative min-w-0 flex-1">
+        {/* @container: the toolbar shows its buttons' names only when this area is wide enough. */}
+        <main className="@container relative min-w-0 flex-1">
           {selectedCar ? (
             <>
               <CarViewer
@@ -391,8 +408,9 @@ export default function App() {
                 }}
               />
 
-              {/* Car name + model file picker (left) and toolbar (right), over the 3D view. */}
-              <div className="pointer-events-none absolute inset-x-4 top-3 flex items-start justify-between gap-3">
+              {/* Car name + model file picker (left) and toolbar (right), over the 3D view;
+                  photo mode's bar below them. In a narrow window the toolbar moves under the name. */}
+              <div className="pointer-events-none absolute inset-x-4 top-3 z-10 flex flex-wrap items-start justify-between gap-3">
                 <div className="pointer-events-auto rounded-md bg-zinc-950/70 px-3 py-2 backdrop-blur">
                   <h2 className="text-base font-semibold leading-tight" data-testid="car-title">
                     {selectedCar.name}
@@ -424,6 +442,19 @@ export default function App() {
                     spin={spin}
                     onSpin={() => setSpin((on) => !on)}
                   />
+                )}
+                {carShown && photoMode && (
+                  <div className="flex basis-full justify-end">
+                    <PhotoPanel
+                      background={background}
+                      onBackground={setBackground}
+                      onAngle={(name) => viewRef.current?.setAngle(name)}
+                      onSave={savePhoto}
+                      onCard={saveLiveryCard}
+                      saving={photoSaving}
+                      onClose={() => setPhotoMode(false)}
+                    />
+                  </div>
                 )}
               </div>
 
@@ -463,20 +494,6 @@ export default function App() {
                   <span className="animate-pulse rounded-full bg-zinc-950/80 px-4 py-1.5 text-sm text-zinc-200" data-testid="skin-loading-banner">
                     Loading skin…
                   </span>
-                </div>
-              )}
-
-              {carShown && photoMode && (
-                <div className="pointer-events-none absolute inset-x-4 top-16 z-10 flex justify-end">
-                  <PhotoPanel
-                    background={background}
-                    onBackground={setBackground}
-                    onAngle={(name) => viewRef.current?.setAngle(name)}
-                    onSave={savePhoto}
-                    onCard={saveLiveryCard}
-                    saving={photoSaving}
-                    onClose={() => setPhotoMode(false)}
-                  />
                 </div>
               )}
 

@@ -2,7 +2,7 @@
 // Each test builds a tiny fake Assetto Corsa folder in the system's temp
 // folder, so the real game install is never touched.
 
-import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -41,6 +41,16 @@ describe('listSkins', () => {
 
   it('returns an empty list for a car without a skins folder', async () => {
     expect(await listSkins(acRoot, 'no_such_car')).toEqual([])
+  })
+
+  it('lists and loads a skin folder that is a junction to another drive', async () => {
+    const elsewhere = join(acRoot, 'other_drive', 'blue_moved')
+    await mkdir(elsewhere, { recursive: true })
+    await writeFile(join(elsewhere, 'Skin_00.dds'), 'DDS moved')
+    await symlink(elsewhere, join(skinsDir(), 'blue_moved'), 'junction')
+    expect((await listSkins(acRoot, 'test_car')).map((s) => s.id)).toContain('blue_moved')
+    const { textures } = await loadSkinTextures(acRoot, 'test_car', 'blue_moved')
+    expect(textures.map((t) => [t.name, new TextDecoder().decode(t.bytes)])).toEqual([['Skin_00.dds', 'DDS moved']])
   })
 })
 
@@ -138,6 +148,17 @@ describe('EDITRace projects (v0.3)', () => {
     await saveSkin(acRoot, 'test_car', { name: 'Texty', textures: [texture('x')], icon: null, project: { ...project, json: JSON.stringify(data) } })
     const { project: loaded } = await loadSkinTextures(acRoot, 'test_car', 'texty')
     expect(loaded.images[0].text).toEqual({ text: '42', font: 'Anton' })
+  })
+
+  it('skips damaged entries in project.json instead of refusing the whole skin', async () => {
+    const data = JSON.parse(project.json)
+    data.images.push({ id: 'evil', name: 'x.png', mime: 'image/png', file: '../../../evil.png' })
+    data.baseTextures = 'not a list'
+    await saveSkin(acRoot, 'test_car', { name: 'Damaged', textures: [texture('x')], icon: null, project: { ...project, json: JSON.stringify(data) } })
+    const { textures, project: loaded } = await loadSkinTextures(acRoot, 'test_car', 'damaged')
+    expect(textures.map((t) => t.name)).toEqual(['Skin_00.dds'])
+    expect(loaded.images.map((i) => i.id)).toEqual(['i1'])
+    expect(loaded.base).toEqual([])
   })
 
   it("updates an EDITRace skin in place, leaving no temporary folders", async () => {

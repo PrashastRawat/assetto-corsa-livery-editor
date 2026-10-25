@@ -6,10 +6,14 @@
 //   data/lods.ini    -> which .kn5 is the main model (only if a mod ships an
 //                       unpacked data folder; Kunos cars pack it into the
 //                       encrypted data.acd, which we deliberately never open)
+//
+// A car folder may be a junction to another drive (folderEntries.js); it's
+// listed like any other car.
 
-import { readdir, readFile, stat } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { carsFolder } from './acFolder.js'
+import { carsFolder, missingCarsError } from './acFolder.js'
+import { listFolder } from './folderEntries.js'
 import { parseLooseJson } from './looseJson.js'
 
 /** Read name/brand from ui/ui_car.json. Returns {} if missing or unreadable. */
@@ -59,13 +63,12 @@ function pickDefaultKn5(kn5Files, lod0FromIni) {
 
 async function describeCar(carsDir, id) {
   const carDir = join(carsDir, id)
-  const entries = await readdir(carDir, { withFileTypes: true })
 
   const kn5Files = []
-  for (const entry of entries) {
-    if (entry.isFile() && entry.name.toLowerCase().endsWith('.kn5')) {
-      const { size } = await stat(join(carDir, entry.name))
-      kn5Files.push({ file: entry.name, sizeBytes: size })
+  for (const { name, kind } of await listFolder(carDir)) {
+    if (kind === 'file' && name.toLowerCase().endsWith('.kn5')) {
+      const { size } = await stat(join(carDir, name))
+      kn5Files.push({ file: name, sizeBytes: size })
     }
   }
   kn5Files.sort((a, b) => a.file.localeCompare(b.file))
@@ -83,14 +86,22 @@ async function describeCar(carsDir, id) {
 }
 
 /**
- * Returns { cars, hiddenWithoutModel }.
+ * Returns { cars, hiddenWithoutModel, unreachable }.
  * Folders without any .kn5 (e.g. DLC you don't own: Steam installs a folder
- * with only a badge) are left out and counted instead.
+ * with only a badge) are left out and counted instead. So are junctions to
+ * a folder that can't be reached (`unreachable`: a drive that isn't connected).
+ * Throws a clear AppError if the cars folder itself can't be found.
  */
 export async function listCars(acRoot) {
   const carsDir = carsFolder(acRoot)
-  const entries = await readdir(carsDir, { withFileTypes: true })
-  const ids = entries.filter((e) => e.isDirectory()).map((e) => e.name)
+  let entries
+  try {
+    entries = await listFolder(carsDir)
+  } catch (err) {
+    throw (await missingCarsError(acRoot)) ?? err
+  }
+  const ids = entries.filter((e) => e.kind === 'folder').map((e) => e.name)
+  const unreachable = entries.filter((e) => e.kind === 'missing').length
 
   // Read all car folders in parallel; one broken folder must not break the list.
   const results = await Promise.allSettled(ids.map((id) => describeCar(carsDir, id)))
@@ -99,5 +110,5 @@ export async function listCars(acRoot) {
   const cars = all.filter((c) => c.defaultKn5 !== null)
   cars.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 
-  return { cars, hiddenWithoutModel: all.length - cars.length }
+  return { cars, hiddenWithoutModel: all.length - cars.length, unreachable }
 }

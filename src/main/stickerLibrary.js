@@ -10,6 +10,7 @@ import { app, BrowserWindow, dialog, nativeImage, shell } from 'electron'
 import { copyFile, mkdir, readdir, readFile, stat } from 'node:fs/promises'
 import { basename, extname, join, parse } from 'node:path'
 import { AppError } from './appError.js'
+import { listFolder } from './folderEntries.js'
 import { assertPlainName } from './safeName.js'
 import { MAX_BYTES, MIME_TYPES } from './stickerImages.js'
 
@@ -51,10 +52,10 @@ async function thumbnail(path, mime) {
 export async function listMyStickers() {
   const folder = await ensureFolder()
   const items = []
-  for (const entry of await readdir(folder, { withFileTypes: true })) {
-    const mime = MIME_TYPES[extname(entry.name).toLowerCase()]
-    if (!entry.isFile() || !mime) continue
-    items.push({ name: entry.name, mime, ...(await thumbnail(join(folder, entry.name), mime)) })
+  for (const { name, kind } of await listFolder(folder)) {
+    const mime = MIME_TYPES[extname(name).toLowerCase()]
+    if (kind !== 'file' || !mime) continue
+    items.push({ name, mime, ...(await thumbnail(join(folder, name), mime)) })
   }
   items.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
   return { folder, items }

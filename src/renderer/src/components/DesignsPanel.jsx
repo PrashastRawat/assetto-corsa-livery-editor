@@ -84,11 +84,13 @@ export default function DesignsPanel({ editor, built }) {
       if (!hover.current.key) editor.clearPreview()
     }, 120)
   }
-  // Leaving the tab: nothing stays "tried on".
+  // Leaving the tab: nothing stays "tried on", not even one still being made
+  // (it sees the key is gone and takes itself off when it arrives).
   const clearPreview = editor.clearPreview
   useEffect(() => () => {
     clearTimeout(hover.current.timer)
     clearTimeout(hover.current.leave)
+    hover.current.key = null
     clearPreview()
   }, [clearPreview])
 

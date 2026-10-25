@@ -26,6 +26,7 @@ import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 
 import { join } from 'node:path'
 import { carsFolder } from './acFolder.js'
 import { AppError } from './appError.js'
+import { listFolder } from './folderEntries.js'
 import { detectImageFormat } from './kn5/parseKn5.js'
 import { parseLooseJson } from './looseJson.js'
 import { assertPlainName } from './safeName.js'
@@ -89,14 +90,14 @@ export async function listSkins(acRoot, carId) {
   const dir = skinsFolder(acRoot, carId)
   let entries
   try {
-    entries = await readdir(dir, { withFileTypes: true })
+    entries = await listFolder(dir) // skin folders may be junctions too
   } catch {
     return [] // this car has no skins folder
   }
 
   const skins = await Promise.all(
     entries
-      .filter((e) => e.isDirectory() && !TEMP_SUFFIXES.some((s) => e.name.endsWith(s)))
+      .filter((e) => e.kind === 'folder' && !TEMP_SUFFIXES.some((s) => e.name.endsWith(s)))
       .map(async (e) => {
         const skinDir = join(dir, e.name)
         const [ui, files, icon, editable] = await Promise.all([
@@ -121,6 +122,19 @@ export async function listSkins(acRoot, carId) {
   return skins
 }
 
+/** A project file's bytes, or null if it's missing or its path isn't allowed (a damaged project.json). */
+async function readProjectFile(projectDir, path) {
+  let parts
+  try {
+    parts = assertProjectPath(path)
+  } catch {
+    return null
+  }
+  return readIfExists(join(projectDir, ...parts))
+}
+
+const listOf = (value) => (Array.isArray(value) ? value : [])
+
 async function readProject(skinDir) {
   const projectDir = join(skinDir, PROJECT_DIR)
   let data
@@ -130,15 +144,13 @@ async function readProject(skinDir) {
     return null // not an EDITRace skin (or a damaged project file: treat as normal skin)
   }
   const base = []
-  for (const entry of data.baseTextures ?? []) {
-    const [folder, file] = assertProjectPath(entry.file)
-    const bytes = await readIfExists(join(projectDir, folder, file))
+  for (const entry of listOf(data.baseTextures)) {
+    const bytes = await readProjectFile(projectDir, entry?.file)
     if (bytes) base.push({ name: entry.name, format: detectImageFormat(bytes), bytes })
   }
   const images = []
-  for (const entry of data.images ?? []) {
-    const [folder, file] = assertProjectPath(entry.file)
-    const bytes = await readIfExists(join(projectDir, folder, file))
+  for (const entry of listOf(data.images)) {
+    const bytes = await readProjectFile(projectDir, entry?.file)
     if (!bytes) continue
     const image = { id: entry.id, name: entry.name, mime: entry.mime, bytes }
     if (entry.text && typeof entry.text === 'object') image.text = entry.text // a text sticker's settings
@@ -159,17 +171,17 @@ export async function loadSkinTextures(acRoot, carId, skinId) {
   const skinDir = join(skinsFolder(acRoot, carId), skinId)
   let entries
   try {
-    entries = await readdir(skinDir, { withFileTypes: true })
+    entries = await listFolder(skinDir)
   } catch {
     throw new AppError('SKIN_NOT_FOUND', `The skin "${skinId}" doesn't exist anymore.`)
   }
 
   const textures = []
-  for (const entry of entries) {
-    if (!entry.isFile() || !isCarTexture(entry.name)) continue
+  for (const { name, kind } of entries) {
+    if (kind !== 'file' || !isCarTexture(name)) continue
     // new Uint8Array(...) makes an exact-size copy, which keeps IPC transfers small.
-    const bytes = new Uint8Array(await readFile(join(skinDir, entry.name)))
-    textures.push({ name: entry.name, format: detectImageFormat(bytes), bytes })
+    const bytes = new Uint8Array(await readFile(join(skinDir, name)))
+    textures.push({ name, format: detectImageFormat(bytes), bytes })
   }
   return { skinId, textures, project: await readProject(skinDir) }
 }
@@ -212,15 +224,15 @@ async function writeSkinFolder(target, sourceDir, { name, textures, icon, previe
   let baseUi = {}
   if (sourceDir) {
     baseUi = await readUiSkin(sourceDir)
-    for (const entry of await readdir(sourceDir, { withFileTypes: true })) {
-      const lower = entry.name.toLowerCase()
+    for (const { name, kind } of await listFolder(sourceDir)) {
+      const lower = name.toLowerCase()
       const skip =
-        !entry.isFile() || // folders, including an old "editrace" project
+        kind !== 'file' || // folders, including an old "editrace" project
         replaced.has(lower) || // we write our own version below
         lower === 'ui_skin.json' || // written below with the new name
         lower === 'preview.jpg' || // would show the OLD paint
         (icon && lower === 'livery.png')
-      if (!skip) await copyFile(join(sourceDir, entry.name), join(target, entry.name))
+      if (!skip) await copyFile(join(sourceDir, name), join(target, name))
     }
   }
 

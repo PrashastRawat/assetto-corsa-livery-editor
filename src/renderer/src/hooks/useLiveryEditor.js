@@ -139,35 +139,68 @@ export function useLiveryEditor() {
   const [selectedDecalId, setSelectedDecalId] = useState(null)
   const [placingImageId, setPlacingImageId] = useState(null)
   const [savedEdit, setSavedEdit] = useState(edit)
-  // "Try it on": a design shown on the car while the mouse is over its button,
-  // not part of the edit (or undo) until it's clicked. { key, update, count } or null.
-  const [preview, setPreview] = useState(null)
-  const previewEdit = useMemo(() => (preview ? preview.update(edit) : null), [preview, edit])
-  const latestPreview = useRef(preview)
-  latestPreview.current = preview
   const latest = useRef({ edit, images })
   latest.current = { edit, images }
+
+  /** Drop pictures nothing uses (a design that was only tried on). Their GPU textures go with them. */
+  const forgetImages = useCallback((ids) => {
+    if (ids.length === 0) return
+    setImages((current) => {
+      const next = new Map(current)
+      for (const id of ids) next.delete(id)
+      return next
+    })
+  }, [])
+
+  // Free the thumbnail URL of every picture that's gone (forgotten, or replaced by
+  // reset), and all of them when the editor goes away.
+  const urls = useRef(new Map()) // image id -> its blob: URL
+  useEffect(() => {
+    for (const [id, url] of urls.current) if (images.get(id)?.url !== url) URL.revokeObjectURL(url)
+    urls.current = new Map([...images].map(([id, image]) => [id, image.url]))
+  }, [images])
+  useEffect(() => () => urls.current.forEach((url) => URL.revokeObjectURL(url)), [])
+
+  // "Try it on": a design shown on the car while the mouse is over its button,
+  // not part of the edit (or undo) until it's clicked.
+  // { key, update, count, imageIds } or null.
+  const [preview, setPreviewState] = useState(null)
+  const previewEdit = useMemo(() => (preview ? preview.update(edit) : null), [preview, edit])
+  const shownPreview = useRef(null) // the same, without waiting for a render
+
+  /**
+   * Show another preview (or none). The pictures of the one taken off are
+   * forgotten, unless `keep`: it was kept, so its stickers use them now.
+   */
+  const setPreview = useCallback(
+    (next, keep = false) => {
+      const old = shownPreview.current
+      shownPreview.current = next
+      setPreviewState(next)
+      if (old && old !== next && !keep) forgetImages(old.imageIds)
+    },
+    [forgetImages]
+  )
 
   const change = useCallback((update, mergeKey) => dispatch({ type: 'change', update, mergeKey }), [])
 
   /** Start over with `edit` (opening a car or skin). Clears undo history. */
-  const reset = useCallback((nextEdit, nextImages = []) => {
-    latest.current.images.forEach((image) => URL.revokeObjectURL(image.url))
-    const map = new Map()
-    for (const image of nextImages) {
-      const url = URL.createObjectURL(new Blob([image.bytes], { type: image.mime }))
-      map.set(image.id, { ...image, url })
-    }
-    setImages(map)
-    dispatch({ type: 'reset', edit: nextEdit })
-    setSavedEdit(nextEdit)
-    setSelectedDecalId(null)
-    setPlacingImageId(null)
-    setPreview(null)
-  }, [])
-
-  // Free the thumbnail URLs when the editor goes away.
-  useEffect(() => () => latest.current.images.forEach((image) => URL.revokeObjectURL(image.url)), [])
+  const reset = useCallback(
+    (nextEdit, nextImages = []) => {
+      const map = new Map()
+      for (const image of nextImages) {
+        const url = URL.createObjectURL(new Blob([image.bytes], { type: image.mime }))
+        map.set(image.id, { ...image, url })
+      }
+      setImages(map)
+      dispatch({ type: 'reset', edit: nextEdit })
+      setSavedEdit(nextEdit)
+      setSelectedDecalId(null)
+      setPlacingImageId(null)
+      setPreview(null)
+    },
+    [setPreview]
+  )
 
   // --- paint, finish, paint materials ---------------------------------------
 
@@ -252,13 +285,20 @@ export function useLiveryEditor() {
   const buildDesign = useCallback(
     async (items, extra = (e) => e, tag = null) => {
       const decals = []
-      for (const { picked, ...placement } of items) {
-        const { id, aspect } = await addImage(picked)
-        decals.push(newDecal({ id, name: picked.name, aspect, tint: picked.tint }, { ...placement, ...(tag ? { design: tag } : {}) }))
+      const imageIds = []
+      try {
+        for (const { picked, ...placement } of items) {
+          const { id, aspect } = await addImage(picked)
+          imageIds.push(id)
+          decals.push(newDecal({ id, name: picked.name, aspect, tint: picked.tint }, { ...placement, ...(tag ? { design: tag } : {}) }))
+        }
+      } catch (err) {
+        forgetImages(imageIds) // half a design: its pictures aren't needed
+        throw err
       }
-      return { update: (e) => ({ ...extra(e), decals: withDesign(e.decals, tag, decals) }), count: decals.length }
+      return { update: (e) => ({ ...extra(e), decals: withDesign(e.decals, tag, decals) }), count: decals.length, imageIds }
     },
-    [addImage]
+    [addImage, forgetImages]
   )
   const addDesign = useCallback(
     async (items, extra, tag) => {
@@ -268,29 +308,29 @@ export function useLiveryEditor() {
       setSelectedDecalId(null)
       return count
     },
-    [buildDesign, change]
+    [buildDesign, change, setPreview]
   )
 
   /** Show a design on the car without adding it ("try it on"). `key` names what's shown. */
   const previewDesign = useCallback(
     async (key, items, extra, tag) => {
-      const { update, count } = await buildDesign(items, extra, tag)
-      setPreview({ key, update, count })
+      const { update, count, imageIds } = await buildDesign(items, extra, tag)
+      setPreview({ key, update, count, imageIds })
     },
-    [buildDesign]
+    [buildDesign, setPreview]
   )
 
   /** Keep what's being tried on: it becomes part of the edit, as one undo step. Returns its sticker count. */
   const commitPreview = useCallback(() => {
-    const shown = latestPreview.current
+    const shown = shownPreview.current
     if (!shown) return 0
     change(shown.update)
-    setPreview(null)
+    setPreview(null, true) // its pictures are the new stickers' now
     setSelectedDecalId(null)
     return shown.count
-  }, [change])
+  }, [change, setPreview])
 
-  const clearPreview = useCallback(() => setPreview(null), [])
+  const clearPreview = useCallback(() => setPreview(null), [setPreview])
 
   /**
    * Give several stickers new pictures at once (e.g. "New colours"), as ONE

@@ -30,7 +30,7 @@ export function useSkins(carId) {
   const [selectedSkinId, setSelectedSkinId] = useState(null)
   const [skinData, setSkinData] = useState(null)
   const [error, setError] = useState(null)
-  const [reloadRequest, setReloadRequest] = useState({ count: 0, selectId: null })
+  const [reloadCount, setReloadCount] = useState(0) // +1 = read the list and the selected skin again
 
   // A different car: forget the previous car's skin straight away.
   useEffect(() => {
@@ -56,15 +56,12 @@ export function useSkins(carId) {
       if (!res.ok) setError(res.error.message)
       // Keep the current choice if it still exists; otherwise the first skin
       // (that's the one the game shows by default).
-      setSelectedSkinId((current) => {
-        const wanted = reloadRequest.selectId ?? current
-        return list.some((s) => s.id === wanted) ? wanted : (list[0]?.id ?? null)
-      })
+      setSelectedSkinId((current) => (list.some((s) => s.id === current) ? current : (list[0]?.id ?? null)))
     })
     return () => {
       cancelled = true
     }
-  }, [carId, reloadRequest])
+  }, [carId, reloadCount])
 
   // Load the selected skin's files. The previous skin stays until the new one
   // has arrived (and pending tells the UI a new one is on its way).
@@ -88,10 +85,14 @@ export function useSkins(carId) {
     return () => {
       cancelled = true
     }
-  }, [carId, selectedSkinId, reloadRequest])
+  }, [carId, selectedSkinId, reloadCount])
 
+  // The skin to show is selected straight away, not when the list arrives:
+  // otherwise the previously selected skin is loaded again first (and briefly
+  // shown), and the wish would linger for the next car.
   const reload = useCallback((selectId = null) => {
-    setReloadRequest((r) => ({ count: r.count + 1, selectId }))
+    if (selectId) setSelectedSkinId(selectId)
+    setReloadCount((n) => n + 1)
   }, [])
 
   const pending = status === 'loading' || (selectedSkinId !== null && skinData?.skinId !== selectedSkinId)

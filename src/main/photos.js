@@ -14,7 +14,8 @@ import { AppError } from './appError.js'
 export async function savePhoto(webContents, { name, bytes }) {
   if (!ArrayBuffer.isView(bytes)) throw new AppError('BAD_REQUEST', 'Invalid photo')
   // Only a file NAME is suggested (never a path), cleaned of characters Windows forbids.
-  const suggested = basename(String(name ?? 'EDITRace photo.png')).replace(/[\\/:*?"<>|]/g, '-')
+  // Cleaned first: a car named "GT3 2016/2019" must not lose everything before the slash.
+  const suggested = basename(String(name ?? 'EDITRace photo.png').replace(/[\\/:*?"<>|]/g, '-'))
   const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(webContents), {
     title: 'Save photo',
     defaultPath: join(app.getPath('pictures'), suggested),

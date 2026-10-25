@@ -27,6 +27,7 @@ export function useSkinSaving({ car, loaded, skin, editor, liveryRef, viewRef })
       const { edit, images } = editor
 
       setSaving(true)
+      editor.clearPreview() // a design only being tried on is not saved
       try {
         const { files, bases, warnings } = await livery.exportSkin({
           model: loaded.model,

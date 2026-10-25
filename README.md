@@ -4,7 +4,8 @@ A free, open-source desktop livery (skin) editor for **Assetto Corsa**.
 
 Version 0.3 can:
 
-- find your Assetto Corsa folder and list the installed cars,
+- find your Assetto Corsa folder and list the installed cars, including cars moved to another drive with a
+  junction (`mklink /J`); cars on a drive that isn't connected are counted, not lost,
 - read a car's `.kn5` 3D model (textures, materials, node tree) and show it in a 3D view you can orbit, pan and zoom,
 - show any of the car's existing skins (with a loading state while switching),
 - change the body colour live (solid, or tinting the livery) and the **finish**: gloss, satin or matte,

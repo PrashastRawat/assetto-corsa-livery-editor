@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react'
 
-export default function CarList({ cars, status, hiddenWithoutModel, selectedCarId, onSelect }) {
+const folders = (n) => (n === 1 ? '1 folder' : `${n} folders`)
+
+export default function CarList({ cars, status, hiddenWithoutModel, unreachable = 0, selectedCarId, onSelect }) {
   const [query, setQuery] = useState('')
 
   // Re-filter only when the list or the search text changes (useMemo caches it).
@@ -28,6 +30,7 @@ export default function CarList({ cars, status, hiddenWithoutModel, selectedCarI
 
       <div className="min-h-0 flex-1 overflow-y-auto" data-testid="car-list">
         {status === 'loading' && <p className="p-4 text-sm text-zinc-400">Reading cars…</p>}
+        {status === 'error' && <p className="p-4 text-sm text-zinc-400">The car list couldn’t be read.</p>}
 
         {status === 'ready' && visibleCars.length === 0 && (
           <p className="p-4 text-sm text-zinc-400">No cars match “{query}”.</p>
@@ -59,13 +62,25 @@ export default function CarList({ cars, status, hiddenWithoutModel, selectedCarI
         </ul>
       </div>
 
-      {status === 'ready' && hiddenWithoutModel > 0 && (
-        <p
-          className="border-t border-zinc-800 px-3 py-2 text-xs text-zinc-500"
-          title="These folders contain no .kn5 model (for example DLC placeholders Steam installs for cars you don't own)."
-        >
-          {hiddenWithoutModel} folders without a 3D model are hidden.
-        </p>
+      {status === 'ready' && (hiddenWithoutModel > 0 || unreachable > 0) && (
+        <div className="space-y-1 border-t border-zinc-800 px-3 py-2 text-xs" data-testid="car-list-notes">
+          {unreachable > 0 && (
+            <p
+              className="text-amber-200"
+              title="These car folders are junctions (links) to a folder that can't be reached right now, for example on an external drive that isn't plugged in. Connect it, then click Change… and pick the same folder to read the cars again."
+            >
+              {folders(unreachable)} on a drive that isn’t connected {unreachable === 1 ? 'is' : 'are'} hidden.
+            </p>
+          )}
+          {hiddenWithoutModel > 0 && (
+            <p
+              className="text-zinc-500"
+              title="These folders contain no .kn5 model (for example DLC placeholders Steam installs for cars you don't own)."
+            >
+              {folders(hiddenWithoutModel)} without a 3D model {hiddenWithoutModel === 1 ? 'is' : 'are'} hidden.
+            </p>
+          )}
+        </div>
       )}
     </aside>
   )

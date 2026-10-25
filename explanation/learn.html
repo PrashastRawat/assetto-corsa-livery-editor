@@ -426,7 +426,7 @@ Here is the file:
           <article class="step" id="step-3-2" data-step="3-2">
             <header>
               <span class="step-no">3.2</span>
-              <h3><code>src/main/acFolder.js</code></h3><span class="badge main">main</span><span class="lines">41 lines</span>
+              <h3><code>src/main/acFolder.js</code></h3><span class="badge main">main</span><span class="lines">72 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Checks that a folder really is an Assetto Corsa install.</p>
@@ -520,7 +520,7 @@ Here is the file:
           <article class="step" id="step-3-5" data-step="3-5">
             <header>
               <span class="step-no">3.5</span>
-              <h3><code>src/main/cars.js</code></h3><span class="badge main">main</span><span class="lines">103 lines</span>
+              <h3><code>src/main/cars.js</code></h3><span class="badge main">main</span><span class="lines">114 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Lists the installed cars: one per folder in <code>content\cars</code>.</p>
@@ -547,6 +547,38 @@ Here is the file:
 
 [PASTE THE WHOLE FILE HERE]</pre>
             </details>
+          </article>
+          <article class="step" id="step-3-6" data-step="3-6">
+            <header>
+              <span class="step-no">3.6</span>
+              <h3><code>src/main/folderEntries.js</code></h3><span class="badge main">main</span><span class="lines">34 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>Lists a folder whose entries may be junctions, like cars moved to another drive with <code>mklink /J</code>.</p>
+            <p class="focus"><strong>Ask about:</strong> what a junction (and a symbolic link) is, why <code>isDirectory()</code> says "no" for one, and how <code>stat</code> follows it, or fails when the drive isn't connected</p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-3-6">Copy prompt</button>
+              <a href="files.html#f-src-main-folderEntries-js">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-3-6">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `src/main/folderEntries.js`. Lists a folder whose entries may be junctions, like cars moved to another drive with `mklink /J`.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: what a junction (and a symbolic link) is, why `isDirectory()` says "no" for one, and how `stat` follows it, or fails when the drive isn't connected.
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+            <p class="try"><strong>Then try:</strong> Read tests/cars.test.js: it builds junctions in a temp folder, including one whose "drive" is gone.</p>
           </article>
         </section>
 
@@ -731,7 +763,7 @@ Here is the file:
           <article class="step" id="step-4-7" data-step="4-7">
             <header>
               <span class="step-no">4.7</span>
-              <h3><code>src/renderer/src/components/CarList.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">72 lines</span>
+              <h3><code>src/renderer/src/components/CarList.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">87 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The left sidebar: search box and car list.</p>
@@ -1259,7 +1291,7 @@ Here is the file:
           <article class="step" id="step-7-8" data-step="7-8">
             <header>
               <span class="step-no">7.8</span>
-              <h3><code>src/renderer/src/components/viewer/CarModel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">260 lines</span>
+              <h3><code>src/renderer/src/components/viewer/CarModel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">267 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Puts the car into the 3D scene and keeps it up to date.</p>
@@ -1359,7 +1391,7 @@ Here is the file:
           <article class="step" id="step-8-1" data-step="8-1">
             <header>
               <span class="step-no">8.1</span>
-              <h3><code>src/main/skins.js</code></h3><span class="badge main">main</span><span class="lines">336 lines</span>
+              <h3><code>src/main/skins.js</code></h3><span class="badge main">main</span><span class="lines">348 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Lists, loads and saves a car's skins. The only file that writes into the game folder.</p>
@@ -1393,7 +1425,7 @@ Here is the file:
           <article class="step" id="step-8-2" data-step="8-2">
             <header>
               <span class="step-no">8.2</span>
-              <h3><code>src/renderer/src/hooks/useSkins.js</code></h3><span class="badge renderer">renderer</span><span class="lines">100 lines</span>
+              <h3><code>src/renderer/src/hooks/useSkins.js</code></h3><span class="badge renderer">renderer</span><span class="lines">101 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>One car's skins: the list, the selected skin, and its files.</p>
@@ -1491,7 +1523,7 @@ Here is the file:
           <article class="step" id="step-9-1" data-step="9-1">
             <header>
               <span class="step-no">9.1</span>
-              <h3><code>src/renderer/src/hooks/useLiveryEditor.js</code></h3><span class="badge renderer">renderer</span><span class="lines">431 lines</span>
+              <h3><code>src/renderer/src/hooks/useLiveryEditor.js</code></h3><span class="badge renderer">renderer</span><span class="lines">471 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The livery you are editing, with undo and redo.</p>
@@ -1778,7 +1810,7 @@ Here is the file:
           <article class="step" id="step-9-10" data-step="9-10">
             <header>
               <span class="step-no">9.10</span>
-              <h3><code>src/renderer/src/components/HistoryMenu.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">68 lines</span>
+              <h3><code>src/renderer/src/components/HistoryMenu.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">70 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The History list: every step, click one to jump to it.</p>
@@ -1872,7 +1904,7 @@ Here is the file:
           <article class="step" id="step-9-13" data-step="9-13">
             <header>
               <span class="step-no">9.13</span>
-              <h3><code>src/renderer/src/components/EditorToolbar.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">64 lines</span>
+              <h3><code>src/renderer/src/components/EditorToolbar.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">77 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Undo, Redo, "Unsaved" and Save.</p>
@@ -2279,7 +2311,7 @@ Here is the file:
           <article class="step" id="step-10-12" data-step="10-12">
             <header>
               <span class="step-no">10.12</span>
-              <h3><code>src/main/stickerLibrary.js</code></h3><span class="badge main">main</span><span class="lines">108 lines</span>
+              <h3><code>src/main/stickerLibrary.js</code></h3><span class="badge main">main</span><span class="lines">109 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>"My stickers": your own folder of sticker pictures (Documents\EDITRace\Stickers).</p>
@@ -2472,7 +2504,7 @@ Here is the file:
           <article class="step" id="step-10-18" data-step="10-18">
             <header>
               <span class="step-no">10.18</span>
-              <h3><code>src/renderer/src/components/DesignsPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">340 lines</span>
+              <h3><code>src/renderer/src/components/DesignsPanel.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">342 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The Designs tab: "Surprise me" and one-click designs.</p>
@@ -2530,7 +2562,7 @@ Use simple words and small examples. At the end, ask me 3 quiz questions and wai
           <article class="step" id="step-11-2" data-step="11-2">
             <header>
               <span class="step-no">11.2</span>
-              <h3><code>src/renderer/src/three/liveryCompositor.js</code></h3><span class="badge renderer">renderer</span><span class="lines">1027 lines</span>
+              <h3><code>src/renderer/src/three/liveryCompositor.js</code></h3><span class="badge renderer">renderer</span><span class="lines">1038 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The heart of the editor: it paints colour and stickers straight into the car's texture images, on the graphics card.</p>
@@ -2756,7 +2788,7 @@ Here is the file:
           <article class="step" id="step-12-5" data-step="12-5">
             <header>
               <span class="step-no">12.5</span>
-              <h3><code>src/main/photos.js</code></h3><span class="badge main">main</span><span class="lines">26 lines</span>
+              <h3><code>src/main/photos.js</code></h3><span class="badge main">main</span><span class="lines">27 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The Save dialog for photos.</p>
@@ -2818,7 +2850,7 @@ Here is the file:
           <article class="step" id="step-12-7" data-step="12-7">
             <header>
               <span class="step-no">12.7</span>
-              <h3><code>src/renderer/src/hooks/useSkinSaving.js</code></h3><span class="badge renderer">renderer</span><span class="lines">81 lines</span>
+              <h3><code>src/renderer/src/hooks/useSkinSaving.js</code></h3><span class="badge renderer">renderer</span><span class="lines">82 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>"Press Save": collects everything a skin needs and sends it to the main process.</p>
@@ -2912,7 +2944,7 @@ Here is the file:
           <article class="step" id="step-12-10" data-step="12-10">
             <header>
               <span class="step-no">12.10</span>
-              <h3><code>src/renderer/src/App.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">536 lines</span>
+              <h3><code>src/renderer/src/App.jsx</code></h3><span class="badge renderer">renderer</span><span class="lines">553 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>The main screen. It connects every piece you have studied.</p>
@@ -3077,7 +3109,7 @@ Here is the file:
           <article class="step" id="step-13-5" data-step="13-5">
             <header>
               <span class="step-no">13.5</span>
-              <h3><code>tests/skins.test.js</code></h3><span class="badge tests">tests</span><span class="lines">180 lines</span>
+              <h3><code>tests/skins.test.js</code></h3><span class="badge tests">tests</span><span class="lines">201 lines</span>
               <label class="done"><input type="checkbox" data-done /> Done</label>
             </header>
             <p>Checks listing, loading and saving skins in a throw-away fake game folder.</p>
@@ -3190,6 +3222,37 @@ Please:
 1. Tell me in a few sentences what this file does and why the app needs it.
 2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
 3. Spend extra time on: what electron-builder does, why only `out/` goes into the package, and the NSIS installer options.
+4. Tell me which other files it works with, and how they connect.
+5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
+6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.
+
+Here is the file:
+
+[PASTE THE WHOLE FILE HERE]</pre>
+            </details>
+          </article>
+          <article class="step" id="step-13-9" data-step="13-9">
+            <header>
+              <span class="step-no">13.9</span>
+              <h3><code>tests/cars.test.js</code></h3><span class="badge tests">tests</span><span class="lines">100 lines</span>
+              <label class="done"><input type="checkbox" data-done /> Done</label>
+            </header>
+            <p>Checks the car list and the Assetto Corsa folder, including cars moved to another drive with junctions.</p>
+            <p class="focus"><strong>Ask about:</strong> how a test builds a junction (<code>symlink</code> with type <code>'junction'</code>) and an "unplugged drive", and <code>rejects.toMatchObject</code> for checking an error's code</p>
+            <div class="step-actions">
+              <button type="button" class="copy" data-copy="prompt-13-9">Copy prompt</button>
+              <a href="files.html#f-tests-cars-test-js">Read its explanation first</a>
+            </div>
+            <details>
+              <summary>Show the prompt</summary>
+              <pre class="prompt" id="prompt-13-9">I'm learning to code by studying a real project called EDITRace: a free desktop app for editing car liveries (skins) in the racing game Assetto Corsa. It's built with Electron, React, Tailwind CSS and three.js (with React Three Fiber), in plain JavaScript, no TypeScript. I know JavaScript basics, but I'm new to Electron, React and 3D graphics, so please use simple words and explain new terms.
+
+This is the file `tests/cars.test.js`. Checks the car list and the Assetto Corsa folder, including cars moved to another drive with junctions.
+
+Please:
+1. Tell me in a few sentences what this file does and why the app needs it.
+2. Go through it from top to bottom, one section at a time. Explain every JavaScript, React or library feature I might not know yet.
+3. Spend extra time on: how a test builds a junction (`symlink` with type `'junction'`) and an "unplugged drive", and `rejects.toMatchObject` for checking an error's code.
 4. Tell me which other files it works with, and how they connect.
 5. Give me one small hands-on exercise: a change I can make and then see in the running app (npm run dev) or in the tests (npm test).
 6. Ask me 3 quiz questions. Wait for my answers before you tell me if I'm right.

@@ -31,11 +31,13 @@ export default function HistoryMenu({ editor }) {
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className={`rounded px-2.5 py-1 text-sm ${open ? 'bg-zinc-700 text-white' : 'hover:bg-zinc-800'}`}
+        className={`whitespace-nowrap rounded px-2.5 py-1 text-sm ${open ? 'bg-zinc-700 text-white' : 'hover:bg-zinc-800'}`}
         title="History: every step, click one to go back to it"
+        aria-label="History"
         data-testid="history"
       >
-        🕘 History
+        {/* The name hides when the 3D view is narrow, like EditorToolbar's Label. */}
+        🕘<span className="ml-1 hidden @min-[66rem]:inline">History</span>
       </button>
       {open && (
           <ol

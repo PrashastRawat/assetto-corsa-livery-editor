@@ -514,6 +514,10 @@
             <td>Car models are 30-520 MB. On a hard drive the first read can take a minute, so the app shows progress and cancels a load you no longer need.</td>
           </tr>
           <tr>
+            <td>Follow junctions to other drives</td>
+            <td>To free space, players move cars (or all of <code>content\cars</code>) to another drive and leave a junction behind (<code>mklink /J</code>). The game follows it; Node lists it as a link, not a folder, so those cars used to vanish. Folders are now listed with <code>listFolder()</code>, which follows links, and a junction to a drive that isn't connected is counted and mentioned instead of breaking anything. A missing game folder gets a plain explanation and a <em>Try again</em> button.</td>
+          </tr>
+          <tr>
             <td>Use kn5 coordinates exactly as stored</td>
             <td>The first version mirrored the car, assuming DirectX-style "left-handed" data. The Abarth's side decal then read "HTRABA". Removing the mirror made it read "ABARTH" on both sides, so we trust the data as-is. Lesson: check assumptions against something you can see (like text).</td>
           </tr>

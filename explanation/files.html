@@ -396,12 +396,29 @@
             <ul>
               <li><code>resolveAcRoot(pickedFolder)</code>: first <code>resolve()</code> tidies the path (a path typed with <code>/</code> becomes the usual Windows <code>\</code> form). If you picked <code>…\content\cars</code> or <code>…\content</code> by mistake, it walks up to the real root. Then it checks that <code>content\cars</code> exists, or throws a <code>NOT_AC_FOLDER</code> error that says exactly which folder to pick.</li>
               <li><code>carsFolder(acRoot)</code>: builds the path to <code>content\cars</code>.</li>
+              <li><code>missingCarsError(acRoot)</code>: when <code>content\cars</code> can't be opened, says why, in words: <code>AC_FOLDER_MISSING</code> (the whole folder is gone: moved, or on a drive that isn't connected; "connect it and click Try again") or <code>CARS_DRIVE_MISSING</code> (<code>content\cars</code> is a junction to a drive that isn't connected). <code>lstat</code> looks at the junction <em>itself</em>, where <code>stat</code> would follow it and fail. Used by <code>resolveAcRoot</code> and by <a href="#f-src-main-cars-js">listCars</a>.</li>
             </ul>
             <p>
               <code>path.join</code>, <code>basename</code> and <code>dirname</code> build and take apart paths correctly on every
               operating system (backslashes on Windows, slashes elsewhere).
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-main-cars-js">cars.js</a> <a href="#f-src-main-carModel-js">carModel.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-main-folderEntries-js" data-path="src/main/folderEntries.js">
+            <header><h3>src/main/folderEntries.js</h3><span class="badge main">main</span></header>
+            <p class="summary">Lists a folder whose entries may be junctions, like cars moved to another drive.</p>
+            <p>
+              To free space, people often move cars (or the whole <code>content\cars</code> folder) to another drive and leave a
+              <strong>junction</strong> behind (<code>mklink /J</code>): a folder that Windows redirects elsewhere. The game follows it
+              like a real folder. Node doesn't: <code>readdir</code> reports a junction as a <em>link</em>, so
+              <code>isDirectory()</code> says no, and such cars used to vanish from the list.
+            </p>
+            <ul>
+              <li><code>entryKind(dir, entry)</code>: <code>'folder'</code>, <code>'file'</code>, <code>'missing'</code> or <code>'other'</code>. For a link it asks <code>stat()</code>, which follows the link to what's really there; if that fails, the link leads nowhere right now (an external drive that isn't plugged in): <code>'missing'</code>.</li>
+              <li><code>listFolder(dir)</code>: every entry with its kind. Used for car folders and model files (<a href="#f-src-main-cars-js">cars.js</a>), skin folders and textures (<a href="#f-src-main-skins-js">skins.js</a>) and My stickers (<a href="#f-src-main-stickerLibrary-js">stickerLibrary.js</a>).</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-cars-js">cars.js</a> <a href="#f-src-main-skins-js">skins.js</a> <a href="#f-src-main-stickerLibrary-js">stickerLibrary.js</a> <a href="#f-tests-cars-test-js">tests/cars.test.js</a></p>
           </article>
 
           <article class="file" id="f-src-main-looseJson-js" data-path="src/main/looseJson.js">
@@ -427,15 +444,16 @@
               <li><code>readUiInfo(carDir)</code>: reads the name, brand and class from <code>ui\ui_car.json</code> using <a href="#f-src-main-looseJson-js">parseLooseJson</a>. If even that fails, a regular expression grabs just <code>"name"</code>/<code>"brand"</code>.</li>
               <li><code>readLod0FromIni(carDir)</code>: if a mod ships an unpacked <code>data\lods.ini</code>, reads which file is <code>[LOD_0]</code>, the main model. (Kunos packs <code>data</code> into the encrypted <code>data.acd</code>, which we never open.)</li>
               <li><code>pickDefaultKn5()</code>: the <code>lods.ini</code> answer if there is one; otherwise the <strong>largest</strong> <code>.kn5</code> that isn't <code>collider.kn5</code>, because the most detailed model is always the biggest file.</li>
-              <li><code>listCars(acRoot)</code>: describes all folders in parallel with <code>Promise.allSettled</code> (one broken folder can't break the list), hides folders without any <code>.kn5</code> (DLC placeholders Steam installs for cars you don't own) and sorts by name.</li>
+              <li><code>listCars(acRoot)</code>: describes all folders in parallel with <code>Promise.allSettled</code> (one broken folder can't break the list), hides folders without any <code>.kn5</code> (DLC placeholders Steam installs for cars you don't own) and sorts by name. Car folders that are junctions to another drive are listed like any other; junctions to a drive that isn't connected are counted as <code>unreachable</code>, which the car list mentions. If <code>content\cars</code> itself can't be opened, <a href="#f-src-main-acFolder-js">missingCarsError</a> explains why instead of a raw <code>ENOENT</code>.</li>
             </ul>
             <p>Each car is <code>{ id, name, brand, carClass, kn5Files: [{ file, sizeBytes }], defaultKn5 }</code>. The <code>id</code> is the folder name, which is how AC itself identifies cars.</p>
             <h4>JavaScript worth knowing</h4>
             <p>
               <code>readdir(dir, { withFileTypes: true })</code> returns entries you can ask <code>isFile()</code> /
-              <code>isDirectory()</code>. Some mods contain <em>folders</em> named like <code>unp_car.kn5</code>, so checking
-              <code>isFile()</code> matters. <code>?.</code> (optional chaining) returns <code>undefined</code> instead of crashing when
-              something is missing: <code>match(...)?.[1]</code>.
+              <code>isDirectory()</code>, but a junction answers no to both, so the folder is read with
+              <a href="#f-src-main-folderEntries-js">listFolder()</a>, which follows links. Some mods contain <em>folders</em> named
+              like <code>unp_car.kn5</code>, so checking that a <code>.kn5</code> is a file matters. <code>?.</code> (optional
+              chaining) returns <code>undefined</code> instead of crashing when something is missing: <code>match(...)?.[1]</code>.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-main-ipc-js">ipc.js</a> <a href="#f-src-main-acFolder-js">acFolder.js</a> <a href="#f-src-main-looseJson-js">looseJson.js</a> <a href="#f-src-renderer-src-components-CarList-jsx">CarList.jsx</a></p>
           </article>
@@ -462,6 +480,7 @@
               <li><code>listSkins(acRoot, carId)</code>: one entry per folder, with the name from <code>ui_skin.json</code> (or the folder name), number, driver, texture file names, the icon bytes, and <code>editable</code> (it has <code>editrace\project.json</code>). Sorted with <code>numeric: true</code>, so "skin_2" comes before "skin_10". Leftover <code>.editrace-saving</code>/<code>.editrace-old</code> folders (see below) are never listed.</li>
               <li><code>loadSkinTextures(acRoot, carId, skinId)</code>: the bytes of every car texture in one skin (menu pictures left out), plus <code>project</code>: the parsed <code>project.json</code> with its base textures and pictures (a text sticker's picture keeps its settings, for <em>Edit text…</em>, and a library shape or sponsor its colours), or <code>null</code>.</li>
               <li><code>assertProjectPath()</code>: project files may only be called <code>base/&lt;name&gt;</code> or <code>images/&lt;name&gt;</code>. A regular expression checks the shape and <a href="#f-src-main-safeName-js">assertPlainName</a> the name, so neither a project file nor a request from the UI can point outside the project folder.</li>
+              <li>Skin folders and texture files are listed with <a href="#f-src-main-folderEntries-js">listFolder()</a>, so a skin moved to another drive with a junction works too. A damaged entry in <code>project.json</code> (a path that isn't allowed, a list that isn't a list) is skipped, not allowed to stop the whole skin from loading.</li>
               <li><code>skinFolderName("My Blue Skin!")</code> → <code>"my_blue_skin"</code>: accents removed, only letters, digits and <code>_</code>.</li>
               <li><code>writeSkinFolder(target, sourceDir, content)</code>: fills an empty folder. It copies the source skin's files except the ones being replaced, its <code>ui_skin.json</code>, its <code>preview.jpg</code> (which shows the old paint) and sub-folders, then writes the new textures, icon, a new <code>preview.jpg</code> (a photo of your livery), a new <code>ui_skin.json</code> (keeping driver/number/team) and the project.</li>
             </ul>
@@ -947,7 +966,8 @@
               <li>The search text is local state: only this component needs it.</li>
               <li><code>useMemo</code> recomputes the filtered list only when the cars or the search text change. It matches name, brand and folder id.</li>
               <li>Each car is a <code>&lt;button&gt;</code> (keyboard accessible) that calls <code>onSelect(car.id)</code>. The selected one gets a red left border.</li>
-              <li>The footer counts folders hidden because they contain no model.</li>
+              <li>The footer counts folders hidden because they contain no model, and (in amber) car folders that are junctions to a drive that isn't connected (<code>unreachable</code>, from <a href="#f-src-main-cars-js">listCars</a>).</li>
+              <li>If the list couldn't be read, it says so; the message itself, with a <em>Try again</em> button, is shown by App.</li>
             </ul>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-main-cars-js">main/cars.js</a> (where the data comes from)</p>
           </article>
@@ -986,6 +1006,13 @@
             <p><strong>🕘 History</strong>: the list of every step (<a href="#f-src-renderer-src-components-HistoryMenu-jsx">HistoryMenu</a>).</p>
             <p><strong>⟳ Spin</strong>: a showroom turntable; the camera turns slowly around the car until clicked again (<code>autoRotate</code> in <a href="#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer</a>).</p>
             <p><strong>◐ Before</strong> (v0.3+): hold it, or hold the B key, to see the car without your changes; let go to see them again. It works with <code>onPointerDown</code> / <code>onPointerUp</code> (and <code>onPointerLeave</code>, in case the mouse slides off while held), not <code>onClick</code>.</p>
+            <p>
+              <strong>Fitting in.</strong> The buttons' names (<code>Label</code>) only show when the 3D view is wide enough; otherwise
+              just their icons, with the name as tooltip and <code>aria-label</code>. That's a <em>container query</em>:
+              <code>@min-[66rem]:inline</code> looks at the width of <code>&lt;main&gt;</code> (marked <code>@container</code> in
+              App.jsx), not of the whole window, because the two sidebars take a fixed share. In the smallest window the buttons
+              wrap onto a second line (<code>flex-wrap</code>) instead of running under the skin list.
+            </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a></p>
           </article>
 
@@ -1376,7 +1403,7 @@
             <ul>
               <li><code>pending</code> (v0.3) is true while the selected skin's files haven't arrived yet (<code>skinData.skinId</code> is still the old one). The 3D view waits, the skin list shows "Loading…" and a banner appears.</li>
               <li><code>editableTextures()</code>: for a skin made by EDITRace, the <em>clean</em> textures from <code>editrace\base\</code> replace the painted ones. The editor then paints the saved layers on top of the clean versions, instead of painting a second time on top of the first.</li>
-              <li><code>reload(selectId)</code> is used after saving: it bumps a little request object, which re-runs the list effect and selects the saved skin. Changing a value an effect depends on is the usual React way to say "run that again".</li>
+              <li><code>reload(selectId)</code> is used after saving: it selects the saved skin straight away and bumps a counter, which re-runs the list and load effects. Changing a value an effect depends on is the usual React way to say "run that again". (Selecting right away matters: an earlier version remembered "select this one" until the next list, so the previously open skin was loaded again first, and the next car with a skin folder of the same name opened on it.)</li>
             </ul>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-SkinPicker-jsx">SkinPicker.jsx</a> <a href="#f-src-main-skins-js">main/skins.js</a></p>
           </article>
@@ -1411,7 +1438,7 @@
               other: <a href="#f-src-renderer-src-three-paintParts-js">toggleMaterial</a>). For stickers <code>addSticker</code>
               (asks main for a picture, then waits for a click: <code>placingImageId</code>), <code>placeSticker</code> (40 cm wide and wrapped like vinyl to
               start with), <code>selectSticker</code>, <code>updateSticker</code>, <code>removeSticker</code>, <code>duplicateSticker</code>,
-              <code>moveStickerLayer</code>. <code>addDesign(items, extra, tag)</code> adds a whole ready-made design as one undo step, replacing an earlier copy of the same design (<a href="#f-src-renderer-src-stickers-designs-js">withDesign</a>); <code>previewDesign(key, items, extra, tag)</code> shows a design without adding it: the hook keeps <code>preview</code> (a function that would make the change) and <code>previewEdit</code> (the edit with it applied, which the 3D view draws instead); <code>commitPreview()</code> makes it a real change (one undo step) and <code>clearPreview()</code> drops it. <code>recolourStickers(list, extra)</code> gives several stickers new pictures in one undo step (🎨 New colours); <code>updateDesign(tag, changes)</code> and <code>removeDesign(tag)</code> change or remove all of one design's stickers at once. Every new sticker gets its defaults from <code>newDecal()</code>, including <code>hidden</code> and <code>locked</code> (both off). <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
+              <code>moveStickerLayer</code>. <code>addDesign(items, extra, tag)</code> adds a whole ready-made design as one undo step, replacing an earlier copy of the same design (<a href="#f-src-renderer-src-stickers-designs-js">withDesign</a>); <code>previewDesign(key, items, extra, tag)</code> shows a design without adding it: the hook keeps <code>preview</code> (a function that would make the change) and <code>previewEdit</code> (the edit with it applied, which the 3D view draws instead); <code>commitPreview()</code> makes it a real change (one undo step) and <code>clearPreview()</code> drops it. A preview's pictures are forgotten when it's taken off or replaced (<code>forgetImages</code>), unless it was kept; otherwise every hover added pictures, and graphics-card textures, that stayed until the car was closed. <code>recolourStickers(list, extra)</code> gives several stickers new pictures in one undo step (🎨 New colours); <code>updateDesign(tag, changes)</code> and <code>removeDesign(tag)</code> change or remove all of one design's stickers at once. Every new sticker gets its defaults from <code>newDecal()</code>, including <code>hidden</code> and <code>locked</code> (both off). <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
               <code>markSaved</code>.
             </p>
             <p>
@@ -1767,7 +1794,7 @@
             <h4>What you see is what you save</h4>
             <ul>
               <li><code>render(edit)</code> runs the passes for every group and gives the materials the result (<code>colorA.texture</code>) as their texture. It also applies each layer's finish preview. The 3D view shows the painted image itself.</li>
-              <li><code>exportSkin()</code> reads that same image back (<code>readRenderTargetPixels</code>) and encodes it with <a href="#f-src-renderer-src-three-textureImage-js">encodeTexture()</a>. It also writes the <strong>finish</strong> textures (txMaps): the same passes, with each layer's finish values as "colour" and the alpha kept. The body's is always written, so going back to "Original" and saving really restores the original shine; a part's only when it has a finish. If a layer's materials have no finish texture, a warning says so.</li>
+              <li><code>exportSkin()</code> reads that same image back (<code>readRenderTargetPixels</code>) and encodes it with <a href="#f-src-renderer-src-three-textureImage-js">encodeTexture()</a>. It also writes the <strong>finish</strong> textures (txMaps): the same passes, with each layer's finish values as "colour" and the alpha kept. The body's is always written, so going back to "Original" and saving really restores the original shine; a part's only when it has a finish. If a layer's materials have no finish texture, a warning says so; a finish texture that's missing or can't be read is only reported when a finish was actually chosen. Before reading anything, <code>exportSkin()</code> repaints the edit being saved: the screen may be showing a design that's only being tried on, which must not end up in the skin's files.</li>
               <li><code>bases</code> are the clean source textures, saved in the project for re-editing.</li>
             </ul>
             <h4>Colours done right</h4>
@@ -1927,7 +1954,7 @@
             <p class="summary">Photos of the car: camera angles, and sharp pictures of the 3D view at any size.</p>
             <ul>
               <li><code>ANGLES</code> and <code>anglePosition()</code>: where the camera goes for each angle, as a direction times a distance worked out from the car's size and the camera's field of view (the same idea as framing the car when it loads, a bit closer).</li>
-              <li><code>capturePhoto()</code>: copies the camera (the view itself never moves), resizes the canvas's drawing area to the photo's size (3840 × 2160 for 4K), draws one frame, copies it with <code>canvas.toBlob</code>, and puts the canvas straight back, all before the screen is redrawn, so you never see the big frame. Objects marked <code>userData.editorOnly</code> (the sticker outline) are hidden for that frame.</li>
+              <li><code>capturePhoto()</code>: copies the camera (the view itself never moves), resizes the canvas's drawing area to the photo's size (3840 × 2160 for 4K), draws one frame, copies it with <code>canvas.toBlob</code>, and puts the canvas straight back, all before the screen is redrawn, so you never see the big frame. Objects marked <code>userData.editorOnly</code> (the sticker outline) are hidden for that frame. Resizing a canvas wipes it, and the view only draws on demand, so <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel</a> asks for a new frame (<code>invalidate()</code>) right after; without that the car vanished from the screen after every photo (and every save, which takes the <code>preview.jpg</code>).</li>
               <li>Saving a skin uses it too: a 1022 × 575 <code>preview.jpg</code> from the front ¾, the picture the game shows in its skin list.</li>
             </ul>
             <p><code>partView(part, carSize, fov)</code>: where the camera goes to show one part up close: the front wheel for rims and calipers, the nose for the lights, the side for the windows, otherwise the whole car (used by <code>flyTo</code> in <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel</a>).</p>
@@ -2035,7 +2062,23 @@
               <li>Loading refuses names like <code>..</code> or <code>..\..</code>.</li>
               <li>Saving: base files copied, new texture written, old preview left out (and a new one written when given), name/driver/number in the new <code>ui_skin.json</code>, original skin untouched.</li>
               <li>Saving <em>never</em> overwrites an existing folder, refuses texture names with paths, and removes its half-written folder when something fails.</li>
-              <li>(v0.3) EDITRace projects: saved next to the skin and read back; an update leaves no temporary folders behind; skins EDITRace didn't make can't be updated; project paths outside <code>base/</code> and <code>images/</code> are refused; leftovers of an interrupted save are hidden from the list.</li>
+              <li>(v0.3) EDITRace projects: saved next to the skin and read back; an update leaves no temporary folders behind; skins EDITRace didn't make can't be updated; project paths outside <code>base/</code> and <code>images/</code> are refused when saving, and skipped (not fatal) when a damaged <code>project.json</code> is read; leftovers of an interrupted save are hidden from the list.</li>
+              <li>A skin folder that's a junction to another drive is listed and loaded like any other.</li>
+            </ul>
+          </article>
+
+          <article class="file" id="f-tests-cars-test-js" data-path="tests/cars.test.js">
+            <header><h3>tests/cars.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks the car list and finding the Assetto Corsa folder, including cars moved to another drive with junctions.</p>
+            <p>
+              Like the skins tests, each test builds a small fake game folder in the temp folder, plus an "other drive" folder.
+              <code>symlink(target, path, 'junction')</code> makes a junction exactly like <code>mklink /J</code> (on other systems
+              a folder link). Deleting a junction's target afterwards imitates an external drive that isn't plugged in.
+            </p>
+            <ul>
+              <li>A car folder that's a junction is listed; one leading nowhere is counted as <code>unreachable</code> instead of breaking the list.</li>
+              <li>A whole <code>content\cars</code> moved with a junction works; one leading nowhere gives <code>CARS_DRIVE_MISSING</code>, a missing Assetto Corsa folder <code>AC_FOLDER_MISSING</code>.</li>
+              <li>Folders without a model are counted; <code>resolveAcRoot</code> still walks up from <code>content\cars</code> and refuses other folders.</li>
             </ul>
           </article>
 
