@@ -1,25 +1,61 @@
 # EDITRace
 
-A free, open-source desktop livery (skin) editor for **Assetto Corsa**.
+A free, open-source desktop livery (skin) editor for **Assetto Corsa**. Pick a car, try on a look, recolour
+every part, put stickers and numbers on the 3D model, and save a skin the game lists in its skin picker.
+No Photoshop and no templates needed.
 
-Version 0.3 can:
+![EDITRace with the Ferrari 488 GT3 wearing the Rally look](docs/screenshots/designs.jpg)
 
-- find your Assetto Corsa folder and list the installed cars, including cars moved to another drive with a
-  junction (`mklink /J`); cars on a drive that isn't connected are counted, not lost,
-- read a car's `.kn5` 3D model (textures, materials, node tree) and show it in a 3D view you can orbit, pan and zoom,
-- show any of the car's existing skins (with a loading state while switching),
-- change the body colour live (solid, or tinting the livery) and the **finish**: gloss, satin or matte,
-- add **stickers** from the **sticker library** (recolourable shapes, text and numbers in racing fonts,
-  271 country flags, and your own "My stickers" folder) or from any picture (PNG, JPEG, WebP, GIF, BMP, SVG):
-  click to place, drag to move, Shift + wheel to resize, Alt + wheel to rotate, recolour, optionally
-  **mirrored** to the other side of the car; stickers **wrap like vinyl** around curves,
-- undo and redo everything (Ctrl+Z / Ctrl+Y),
-- **photo mode**: camera angles, backgrounds and 4K photos of your livery,
-- **save** with one click: your livery becomes a skin the game lists in its skin picker, and stays editable
-  in EDITRace (stickers stay stickers), with a `preview.jpg` photo for the game's skin list.
+<!-- In-game screenshots: put them in docs/screenshots/ and add them here, for example
+## In the game
+![A skin made with EDITRace on track](docs/screenshots/ingame-1.jpg)
+-->
 
-Encrypted or protected model files are never opened or worked around: EDITRace shows a clear message instead.
-Skins that EDITRace didn't make are never changed; editing one saves a new skin next to it.
+## What it can do
+
+### Designs and looks
+
+Six complete looks (Classic racer, Midnight, Rally, Retro, Neon street, Pastel) and 14 designs: stripes,
+door numbers, a bonnet roundel, flames, a chequered flag and made-up sponsor packs. Hover over a card to
+try it on the car, and click to keep it. *Surprise me* paints a random livery, and *New colours, same design*
+recolours the one you have. You can save your own combinations under *My looks*.
+
+### Paint every part
+
+Body, rims, brake calipers, carbon, window tint and smoked lights each get their own colour. The body can be
+painted solid or tinted over the existing livery, with a gloss, satin or matte finish. *Pick from car* takes
+a colour straight off the 3D model, and the colours already on your car are always one click away.
+
+![The Paint panel: parts, colours and finish](docs/screenshots/paint.jpg)
+
+### Stickers that wrap like vinyl
+
+The sticker library has recolourable shapes, text and numbers in racing fonts, 271 country flags, made-up
+sponsors, and a *My stickers* folder for your own pictures (PNG, JPEG, WebP, GIF, BMP, SVG). Click the car to
+place a sticker, drag to move it, use Shift + wheel to resize, Alt + wheel to rotate and the arrow keys to
+nudge. Stickers bend around curves, can be mirrored to the other side, and can be hidden, locked and renamed.
+
+![The sticker library](docs/screenshots/sticker-library.jpg)
+
+### And also
+
+- Undo and redo everything (Ctrl+Z / Ctrl+Y), or jump back to any step in the History list.
+- A Before view to compare against the original skin, and a showroom spin.
+- Photo mode with camera angles, backgrounds, 4K photos and a shareable livery card.
+- A short guided tour the first time you open the app.
+- It finds your Assetto Corsa folder and lists every car, including cars moved to another drive with a
+  junction (`mklink /J`).
+
+![The car list](docs/screenshots/car-list.jpg)
+
+## Saving
+
+One click on *Save as new skin* turns your livery into a skin the game shows in its skin picker, with a
+`preview.jpg` for the game's skin list. The skin stays editable in EDITRace: stickers stay stickers.
+
+EDITRace respects the people who make skins and cars. It never changes a skin it didn't make (editing one
+saves a new skin next to it), and it never opens or works around encrypted or protected model files. It shows
+a clear message instead.
 
 ## Installing
 
@@ -49,10 +85,11 @@ npm run check-explanation                                             # every fi
 ## How the code works
 
 Open [`explanation/index.html`](explanation/index.html) in a browser (double-click it). It explains
-the architecture, follows a click, a sticker and a save through the code, and describes **every file** in the project.
-To learn the code from scratch, open [`explanation/learn.html`](explanation/learn.html): every file in the order to learn it,
-with a prompt for Claude per step.
+the architecture, follows a click, a sticker and a save through the code, and describes every file in the project.
+To learn the code from scratch, open [`explanation/learn.html`](explanation/learn.html): every file in the order
+to learn it, with a prompt for Claude per step.
 
 Built with Electron, electron-vite, React, Tailwind CSS, three.js and React Three Fiber, in plain JavaScript.
 The flags and fonts in the sticker library are free assets; their licences are in
-[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Screenshots show the Ferrari 488 GT3 that comes with
+Assetto Corsa, painted in EDITRace.
