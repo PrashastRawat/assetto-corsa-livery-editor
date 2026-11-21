@@ -23,6 +23,23 @@ const sideHit = ({ box, probe }, y, z) => probe([box.max.x + 1, y, z], [-1, 0, 0
 /** The paint seen from straight above, at position z along the car. */
 const topHit = ({ box, probe }, z) => probe([0, box.max.y + 1, z], [0, -1, 0])
 
+/**
+ * A sticker lying on top of the car at position z (`across` x `along` metres), projected
+ * straight down from the highest paint under it. A sticker's box reaches only 3 cm above
+ * its centre (decalMath.js), so centring it on one hit of a sloping or vented bonnet cut
+ * off everything higher; and the bonnet's tilted normal could turn the picture upside down.
+ */
+function onTop(surface, z, across, along) {
+  let y = -Infinity
+  for (let i = 0; i <= 4; i++) {
+    for (let j = 0; j <= 4; j++) {
+      const hit = surface.probe([(i / 4 - 0.5) * across, surface.box.max.y + 1, z + (j / 4 - 0.5) * along], [0, -1, 0])
+      if (hit) y = Math.max(y, hit.point.y)
+    }
+  }
+  return { x: 0, y, z, nx: 0, ny: 1, nz: 0, fit: 'project' }
+}
+
 const numberPicture = (number) => renderTextSticker({ text: number, font: 'Racing Sans One', color: '#111111', outline: false })
 
 /**
@@ -90,13 +107,15 @@ export const DESIGNS = [
     preview: 'roundel',
     async make({ surface, accent, number }) {
       const { box } = surface
-      const hit = topHit(surface, box.max.z - size(box, 'z') * 0.17)
+      const z = box.max.z - size(box, 'z') * 0.17
+      const hit = topHit(surface, z)
       if (!hit || hit.normal.y < 0.5) return [] // no bonnet facing up there
       const width = clamp(size(box, 'x') * 0.3, 0.35, 0.6)
       // rotation 180: the number reads the right way up from in front of the car.
-      const roundel = { picked: shapeImage(shapeById('roundel'), { color: accent, color2: '#ffffff' }), ...at(hit), width, rotation: 180 }
+      const place = { ...onTop(surface, z, width, width), rotation: 180 }
+      const roundel = { picked: shapeImage(shapeById('roundel'), { color: accent, color2: '#ffffff' }), ...place, width }
       if (!number.trim()) return [roundel]
-      return [roundel, { picked: await numberPicture(number), ...at(hit), width: width * 0.5, rotation: 180 }]
+      return [roundel, { picked: await numberPicture(number), ...place, width: width * 0.5 }]
     }
   }
 ]
@@ -145,14 +164,12 @@ DESIGNS.push(
     preview: 'flames',
     async make({ surface, accent }) {
       const { box } = surface
-      const hit = topHit(surface, box.max.z - size(box, 'z') * 0.2)
+      const z = box.max.z - size(box, 'z') * 0.2
+      const hit = topHit(surface, z)
       if (!hit || hit.normal.y < 0.5) return []
-      // rotation 180: the flames start at the front and lick backwards.
-      return [{
-        picked: shapeImage(shapeById('flames'), { color: accent }),
-        x: 0, y: hit.point.y, z: hit.point.z, nx: 0, ny: 1, nz: 0,
-        width: size(box, 'x') * 0.85, rotation: 180, fit: 'project'
-      }]
+      const width = size(box, 'x') * 0.85
+      // rotation 180: the flames start at the front and lick backwards. 0.4: the flames picture is 300 x 120.
+      return [{ picked: shapeImage(shapeById('flames'), { color: accent }), ...onTop(surface, z, width, width * 0.4), width, rotation: 180 }]
     }
   },
   {
@@ -240,9 +257,11 @@ DESIGNS.push({
     if (door) items.push({ picked: await renderSponsor({ id: 'veloxa', ...colors }), ...at(door), width: clamp(size(box, 'z') * 0.16, 0.35, 0.7), mirror: true })
     const rear = sideHit(surface, box.min.y + size(box, 'y') * 0.42, box.min.z + size(box, 'z') * 0.2)
     if (rear) items.push({ picked: await renderSponsor({ id: 'novagrip', ...colors }), ...at(rear), width: clamp(size(box, 'z') * 0.1, 0.25, 0.45), mirror: true })
-    const bonnet = topHit(surface, box.max.z - size(box, 'z') * 0.12)
+    const z = box.max.z - size(box, 'z') * 0.12
+    const bonnet = topHit(surface, z)
     if (bonnet && bonnet.normal.y > 0.5) {
-      items.push({ picked: await renderSponsor({ id: 'kronoil', ...colors }), ...at(bonnet), width: clamp(size(box, 'x') * 0.3, 0.3, 0.55), rotation: 180 })
+      const width = clamp(size(box, 'x') * 0.3, 0.3, 0.55)
+      items.push({ picked: await renderSponsor({ id: 'kronoil', ...colors }), ...onTop(surface, z, width, width), width, rotation: 180 })
     }
     return items
   }

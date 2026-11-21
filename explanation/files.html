@@ -294,11 +294,37 @@
 
           <article class="file" id="f-README-md" data-path="README.md">
             <header><h3>README.md</h3><span class="badge tooling">tooling</span></header>
-            <p class="summary">The project's front page: what it does, how to run it, how to build the installer.</p>
+            <p class="summary">The project's front page: what it does (with screenshots), how to run it, how to build the installer.</p>
             <p>
-              Written in Markdown (<code>#</code> = heading, <code>-</code> = bullet, backticks = code). It stays short
-              on purpose and points to this explanation site for the details.
+              Written in Markdown (<code>#</code> = heading, <code>-</code> = bullet, backticks = code,
+              <code>![text](path)</code> = picture). It stays short on purpose and points to this explanation site for the details.
+              The pictures live in <a href="#f-docs-screenshots-designs-jpg">docs/screenshots/</a>.
             </p>
+          </article>
+
+          <article class="file" id="f-docs-screenshots-designs-jpg" data-path="docs/screenshots/designs.jpg">
+            <header><h3>docs/screenshots/designs.jpg</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">README picture: the Ferrari 488 GT3 (from the game) wearing the Rally look, Designs tab open.</p>
+            <p>
+              The README screenshots are taken by a script that drives the real app at 1600×900, starting from the car's plain
+              factory skin so no real sponsor logos show. They are JPEGs (about 150 KB each) because PNGs of a 3D view are
+              several times bigger, and every picture in git stays in its history forever.
+            </p>
+          </article>
+
+          <article class="file" id="f-docs-screenshots-paint-jpg" data-path="docs/screenshots/paint.jpg">
+            <header><h3>docs/screenshots/paint.jpg</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">README picture: the Paint tab (parts, colours, finish). See <a href="#f-docs-screenshots-designs-jpg">designs.jpg</a>.</p>
+          </article>
+
+          <article class="file" id="f-docs-screenshots-sticker-library-jpg" data-path="docs/screenshots/sticker-library.jpg">
+            <header><h3>docs/screenshots/sticker-library.jpg</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">README picture: the sticker library's Shapes tab. See <a href="#f-docs-screenshots-designs-jpg">designs.jpg</a>.</p>
+          </article>
+
+          <article class="file" id="f-docs-screenshots-car-list-jpg" data-path="docs/screenshots/car-list.jpg">
+            <header><h3>docs/screenshots/car-list.jpg</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">README picture: the car list searched for "gt3". See <a href="#f-docs-screenshots-designs-jpg">designs.jpg</a>.</p>
           </article>
         </section>
 
@@ -1176,7 +1202,7 @@
               Every choice goes through <code>pick(makePicture)</code>: it shows "Preparing…", makes the picture (drawing text or
               reading a file can take a moment), hands it to <code>onPick</code>, and keeps any error inside the window. Keys
               typed in the window stop there (<code>stopPropagation</code>), so typing a name or pressing Backspace never
-              triggers the editor's shortcuts; Esc closes it. <code>useBlobUrl</code> is a small custom hook that makes a
+              triggers the editor's shortcuts; Esc closes it. For that the window takes the keyboard focus when it opens (and again after "Pick from car"): otherwise the focus stays on the "Add sticker" button that opened it, outside the window, and Esc did nothing. <code>useBlobUrl</code> is a small custom hook that makes a
               <code>blob:</code> URL for some bytes and frees it again.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a> <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a> <a href="#f-src-renderer-src-stickers-flags-js">flags.js</a> <a href="#f-src-main-stickerLibrary-js">main/stickerLibrary.js</a></p>
@@ -1533,6 +1559,7 @@
               <li><strong>Side stripe</strong>: a ray from the side at 42 % of the car's height finds the door; the stripe is projected sideways and mirrored to the other side (flipped, like an arrow).</li>
               <li><strong>Door numbers</strong>: a number board and a number wrapped onto the door, mirrored but readable on both sides.</li>
               <li><strong>Bonnet roundel</strong>: a ray from above finds the bonnet (it must face up), and the number is turned 180° so it reads from in front of the car.</li>
+              <li><code>onTop()</code>: the bonnet designs (roundel, flames, the sponsor pack's bonnet name) are projected straight down from the <em>highest</em> paint under them, found with 25 rays. Lesson learned: centred on one hit, a sticker's box reached only 3 cm higher, so on the Ferrari 488 GT3's sloping, vented bonnet the roundel was cut in half and the flames came out in blocks; and the bonnet's tilted normal could turn the number upside down.</li>
               <li><strong>Two-tone roof</strong>: 41 rays from above, nose to tail; the roof is the highest run of spots facing up. One square is projected down over just that length, so the colour stops where the roof bends down at the sides. No real roof (an open car): nothing.</li>
               <li><strong>Bonnet flames</strong>: the flames shape projected down onto the bonnet, turned 180° so the flames start at the front and lick backwards.</li>
               <li><strong>Chequered</strong>: a chequered flag on the rear sides, below the windows, mirrored.</li>
@@ -1953,7 +1980,7 @@
             <header><h3>three/photo.js</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">Photos of the car: camera angles, and sharp pictures of the 3D view at any size.</p>
             <ul>
-              <li><code>ANGLES</code> and <code>anglePosition()</code>: where the camera goes for each angle, as a direction times a distance worked out from the car's size and the camera's field of view (the same idea as framing the car when it loads, a bit closer).</li>
+              <li><code>ANGLES</code> and <code>anglePosition()</code>: where the camera goes for each angle, as a direction times a distance worked out from the car's size and the camera's field of view (the same idea as framing the car when it loads, a bit closer). It also takes the view's shape: in a narrow window the car's length is what must fit, so the camera steps back (lesson learned: Rear ¾ cut off the Ferrari's wing).</li>
               <li><code>capturePhoto()</code>: copies the camera (the view itself never moves), resizes the canvas's drawing area to the photo's size (3840 × 2160 for 4K), draws one frame, copies it with <code>canvas.toBlob</code>, and puts the canvas straight back, all before the screen is redrawn, so you never see the big frame. Objects marked <code>userData.editorOnly</code> (the sticker outline) are hidden for that frame. Resizing a canvas wipes it, and the view only draws on demand, so <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel</a> asks for a new frame (<code>invalidate()</code>) right after; without that the car vanished from the screen after every photo (and every save, which takes the <code>preview.jpg</code>).</li>
               <li>Saving a skin uses it too: a 1022 × 575 <code>preview.jpg</code> from the front ¾, the picture the game shows in its skin list.</li>
             </ul>

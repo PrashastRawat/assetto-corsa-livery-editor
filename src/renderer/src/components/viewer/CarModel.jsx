@@ -210,7 +210,7 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
       built && shown
         ? {
             setAngle: (name) => {
-              const { position, target } = anglePosition(name, built.size, camera.fov)
+              const { position, target } = anglePosition(name, built.size, camera.fov, camera.aspect)
               camera.position.copy(position)
               controls?.target.copy(target)
               controls?.update()
@@ -226,7 +226,7 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
             },
             // Glide the camera to a part of the car in 0.7 s (the Paint tab's part buttons).
             flyTo: (part) => {
-              const { position, target } = partView(part, built.size, camera.fov)
+              const { position, target } = partView(part, built.size, camera.fov, camera.aspect)
               const fromPosition = camera.position.clone()
               const fromTarget = controls?.target.clone() ?? target.clone()
               const start = performance.now()

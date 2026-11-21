@@ -20,14 +20,19 @@ export const ANGLES = {
 
 /**
  * Where the camera goes for an angle, for a car of size `carSize` (metres),
- * with a camera field of view of `fov` degrees.
+ * with a camera field of view of `fov` degrees (up and down) and a view
+ * `aspect` (width / height).
  * @returns {{ position: THREE.Vector3, target: THREE.Vector3 }}
  */
-export function anglePosition(name, carSize, fov) {
+export function anglePosition(name, carSize, fov, aspect = 16 / 9) {
   const angle = ANGLES[name] ?? ANGLES.front34
   const radius = carSize.length() / 2
-  // 0.72 of the "whole car always fits" distance: closer, as in a photo; a car is longer than tall.
-  const distance = (radius / Math.sin(THREE.MathUtils.degToRad(fov) / 2)) * 0.72
+  const halfUp = THREE.MathUtils.degToRad(fov) / 2
+  const halfAcross = Math.atan(Math.tan(halfUp) * aspect)
+  // Up and down, 0.72 of the "whole car always fits" distance: closer, as in a photo; a car is longer than tall.
+  // Across, all of it: from the side or ¾ the car (and a wing near the camera) fills the whole width,
+  // so a narrow view steps back.
+  const distance = radius * Math.max(0.72 / Math.sin(halfUp), 1 / Math.sin(halfAcross))
   const direction = new THREE.Vector3(angle.x, angle.y, angle.z).normalize()
   return {
     position: direction.multiplyScalar(distance).add(new THREE.Vector3(0, carSize.y * 0.5, 0)),
@@ -41,7 +46,7 @@ export function anglePosition(name, carSize, fov) {
  * the lights, the side for the windows; anything else, the whole car.
  * @returns {{ position: THREE.Vector3, target: THREE.Vector3 }}
  */
-export function partView(part, carSize, fov) {
+export function partView(part, carSize, fov, aspect) {
   const { x: w, y: h, z: l } = carSize
   if (part === 'rims' || part === 'calipers') {
     return { position: new THREE.Vector3(w * 1.35, h * 0.35, l * 0.55), target: new THREE.Vector3(w * 0.45, h * 0.25, l * 0.3) }
@@ -49,7 +54,7 @@ export function partView(part, carSize, fov) {
   if (part === 'lights') {
     return { position: new THREE.Vector3(w * 0.5, h * 0.6, l * 1.05), target: new THREE.Vector3(0, h * 0.35, l * 0.45) }
   }
-  return anglePosition(part === 'windows' ? 'side' : 'front34', carSize, fov)
+  return anglePosition(part === 'windows' ? 'side' : 'front34', carSize, fov, aspect)
 }
 
 /**
@@ -71,7 +76,7 @@ export async function capturePhoto({ gl, scene, camera, viewSize, dpr, width, he
   const shot = camera.clone()
   shot.aspect = width / height
   if (angle) {
-    const { position, target } = anglePosition(angle, carSize, shot.fov)
+    const { position, target } = anglePosition(angle, carSize, shot.fov, shot.aspect)
     shot.position.copy(position)
     shot.lookAt(target)
   }

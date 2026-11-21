@@ -9,7 +9,7 @@
 // parent then starts placing it on the car. With `editText` set, the window
 // opens on the Text tab to change an existing text sticker.
 
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SHAPES, shapeImage, shapePreviewUrl } from '../stickers/shapes.js'
 import { renderSponsor, SPONSORS } from '../stickers/sponsors.js'
 import ColorField, { ColorContext } from './ColorField.jsx'
@@ -310,6 +310,13 @@ export default function StickerLibrary({ editText = null, onPick, onPickFile, on
   const { picking } = useContext(ColorContext)
   const [tab, setTab] = useState(editText ? 'text' : 'shapes')
   const [busy, setBusy] = useState(false)
+  // Focus starts on the "Add sticker" button outside this window, so its keys (Esc)
+  // would never reach here; move focus in, unless a text box already took it.
+  // Again after "Pick from car", which hid this window and so lost the focus.
+  const box = useRef(null)
+  useEffect(() => {
+    if (!picking && !box.current.contains(document.activeElement)) box.current.focus()
+  }, [picking])
   const [error, setError] = useState(null)
 
   /** Make the picture (may take a moment), hand it over; errors stay in the window. */
@@ -327,7 +334,9 @@ export default function StickerLibrary({ editText = null, onPick, onPickFile, on
 
   return (
     <div
-      className={`fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-6 ${picking ? 'hidden' : ''}`}
+      ref={box}
+      tabIndex={-1}
+      className={`fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-6 outline-none ${picking ? 'hidden' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="Sticker library"

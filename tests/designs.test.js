@@ -66,6 +66,18 @@ describe('designs', () => {
     expect(lines).toMatchObject({ x: 0.85, mirror: true, mirrorFlip: true })
   })
 
+  it('bonnet designs project straight down from the highest paint under them', async () => {
+    // A bonnet rising 30 cm per metre towards the windscreen, with a tilted normal.
+    const slope = { box, probe: (origin) => ({ point: { x: origin[0], y: 1 - 0.3 * origin[2], z: origin[2] }, normal: { x: 0, y: 0.8, z: 0.6 } }) }
+    // (Without a number: drawing one needs a browser canvas. The number shares the roundel's placement.)
+    const [roundel] = await designById('bonnet-roundel').make({ surface: slope, accent: '#1d4ed8', number: ' ' })
+    const z = 2.1 - 4.2 * 0.17
+    expect(roundel).toMatchObject({ nx: 0, ny: 1, nz: 0, fit: 'project', rotation: 180 })
+    expect(roundel.y).toBeCloseTo(1 - 0.3 * (z - roundel.width / 2)) // its back edge, not its centre
+    const [flames] = await designById('bonnet-flames').make({ surface: slope, accent: '#39ff14', number: '' })
+    expect(flames.y).toBeGreaterThan(1 - 0.3 * flames.z)
+  })
+
   it('adding a design again replaces its earlier copy, and nothing else', () => {
     const decals = [{ id: 'a', design: 'racing-stripes' }, { id: 'b' }, { id: 'c', design: 'surprise' }]
     expect(withDesign(decals, 'racing-stripes', [{ id: 'd' }]).map((d) => d.id)).toEqual(['b', 'c', 'd'])
@@ -215,5 +227,14 @@ describe('batch 6: my looks, camera views', () => {
     expect(wheel.target.z).toBeGreaterThan(0) // towards the front
     expect(wheel.position.distanceTo(wheel.target)).toBeLessThan(2.5) // close up
     expect(partView('lights', size, 40).position.z).toBeGreaterThan(3)
+  })
+
+  it('a photo angle steps back in a narrow view so the long car still fits across', async () => {
+    const THREE = await import('three')
+    const { anglePosition } = await import('../src/renderer/src/three/photo.js')
+    const size = new THREE.Vector3(2, 1.2, 4.6)
+    const away = (aspect) => anglePosition('rear34', size, 40, aspect).position.length()
+    expect(away(16 / 9)).toBeCloseTo(away(2.5)) // wide views: height decides, as before
+    expect(away(1.16)).toBeGreaterThan(away(16 / 9) * 1.1)
   })
 })
