@@ -121,6 +121,13 @@ export async function buildCarObject(model, gpu) {
   const center = box.getCenter(new THREE.Vector3())
   car.position.set(-center.x, -box.min.y, -center.z)
   const size = box.getSize(new THREE.Vector3())
+  // Nothing in the car moves: work out where everything is once, not for every frame.
+  car.updateMatrixWorld(true)
+  car.traverse((obj) => {
+    obj.matrixAutoUpdate = false
+  })
+  car.updateMatrix()
+  car.updateMatrixWorld(true)
 
   function dispose() {
     car.traverse((obj) => obj.geometry?.dispose())
@@ -172,6 +179,8 @@ function convertNode(node, materials, stats) {
     object = new THREE.Mesh(geometry, materials[mesh.materialId])
     object.userData.materialId = mesh.materialId
     if (!mesh.visible) object.visible = false
+    object.castShadow = !materials[mesh.materialId]?.transparent // glass lets the light in
+    object.receiveShadow = true
 
     stats.meshes++
     stats.triangles += mesh.indices.length / 3

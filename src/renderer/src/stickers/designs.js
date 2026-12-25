@@ -40,11 +40,12 @@ function onTop(surface, z, across, along) {
   return { x: 0, y, z, nx: 0, ny: 1, nz: 0, fit: 'project' }
 }
 
-const numberPicture = (number) => renderTextSticker({ text: number, font: 'Racing Sans One', color: '#111111', outline: false })
+const numberPicture = (number, font = 'Racing Sans One') => renderTextSticker({ text: number, font, color: '#111111', outline: false })
 
 /**
- * The designs. make({ surface, accent, number, body }) returns the stickers
- * (body: the car's colour if it's painted, for designs that must stand out):
+ * The designs. make({ surface, accent, number, font, body }) returns the stickers
+ * (font: the numbers' font, one of textSticker.js FONTS; body: the car's
+ * colour if it's painted, for designs that must stand out):
  * { picked (the picture), x, y, z, nx, ny, nz, and any other sticker setting }.
  * An empty list means the design found no good spot on this car.
  */
@@ -89,7 +90,7 @@ export const DESIGNS = [
     name: 'Door numbers',
     hint: 'A number board on both doors',
     preview: 'number-board',
-    async make({ surface, number }) {
+    async make({ surface, number, font }) {
       const { box } = surface
       const hit = sideHit(surface, box.min.y + size(box, 'y') * 0.45, middle(box, 'z') + size(box, 'z') * 0.06)
       if (!hit) return []
@@ -97,7 +98,7 @@ export const DESIGNS = [
       const both = { mirror: true, fit: 'wrap' } // the twin reads the right way round
       const board = { picked: shapeImage(shapeById('number-board'), { color: '#111111', color2: '#ffffff' }), ...at(hit), width, ...both }
       if (!number.trim()) return [board]
-      return [board, { picked: await numberPicture(number), ...at(hit), width: width * 0.55, ...both }]
+      return [board, { picked: await numberPicture(number, font), ...at(hit), width: width * 0.55, ...both }]
     }
   },
   {
@@ -105,7 +106,7 @@ export const DESIGNS = [
     name: 'Bonnet roundel',
     hint: 'A number in a roundel on the bonnet',
     preview: 'roundel',
-    async make({ surface, accent, number }) {
+    async make({ surface, accent, number, font }) {
       const { box } = surface
       const z = box.max.z - size(box, 'z') * 0.17
       const hit = topHit(surface, z)
@@ -115,7 +116,7 @@ export const DESIGNS = [
       const place = { ...onTop(surface, z, width, width), rotation: 180 }
       const roundel = { picked: shapeImage(shapeById('roundel'), { color: accent, color2: '#ffffff' }), ...place, width }
       if (!number.trim()) return [roundel]
-      return [roundel, { picked: await numberPicture(number), ...place, width: width * 0.5 }]
+      return [roundel, { picked: await numberPicture(number, font), ...place, width: width * 0.5 }]
     }
   }
 ]
@@ -228,14 +229,14 @@ DESIGNS.push(
     name: 'Roof number',
     hint: 'A big number on the roof, for the TV helicopter',
     preview: 'number-board',
-    async make({ surface, number }) {
+    async make({ surface, number, font }) {
       const { box } = surface
       const hit = topHit(surface, middle(box, 'z'))
       if (!hit || hit.normal.y < 0.8) return []
       const width = clamp(size(box, 'x') * 0.45, 0.4, 0.8)
       const board = { picked: shapeImage(shapeById('number-board'), { color: '#111111', color2: '#ffffff' }), ...at(hit), width }
       if (!number.trim()) return [board]
-      return [board, { picked: await numberPicture(number), ...at(hit), width: width * 0.55 }]
+      return [board, { picked: await numberPicture(number, font), ...at(hit), width: width * 0.55 }]
     }
   }
 )

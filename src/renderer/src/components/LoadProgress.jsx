@@ -13,11 +13,11 @@ export default function LoadProgress({ stage, fileName, loadedBytes, totalBytes 
         : `Preparing 3D view of ${fileName}…`
 
   return (
-    <div className="w-80 rounded-lg border border-zinc-700 bg-zinc-900/90 p-4 shadow-xl" role="status" data-testid="load-progress">
+    <div className="w-96 rounded-lg bg-zinc-900 p-5" role="status" data-testid="load-progress">
       <p className="text-sm text-zinc-200">{text}</p>
       <div className="mt-3 h-1.5 overflow-hidden rounded bg-zinc-700">
         <div
-          className={`h-full bg-rose-500 transition-[width] ${stage === 'reading' ? '' : 'animate-pulse'}`}
+          className={`h-full bg-accent transition-[width] ${stage === 'reading' ? '' : 'animate-pulse'}`}
           style={{ width: stage === 'reading' ? `${percent}%` : '100%' }}
         />
       </div>

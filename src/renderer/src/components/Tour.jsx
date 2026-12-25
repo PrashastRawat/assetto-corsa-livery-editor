@@ -22,12 +22,12 @@ const STEPS = [
   {
     target: '[data-tab="designs"]',
     title: 'Designs',
-    text: 'Whole liveries in one click. Hover over one to try it on, click to keep it. 🎲 Surprise me for a random one.'
+    text: 'Whole liveries in one click. Hover over one to try it on, click to keep it. Surprise me makes a random one.'
   },
   {
     target: '[data-tab="stickers"]',
     title: 'Stickers',
-    text: 'Shapes, numbers, sponsors, flags or your own pictures. Drag them on the car; arrow keys nudge them.'
+    text: 'Shapes, numbers, sponsors, flags or your own pictures. Drag them on the car, fill a whole panel, or cut them to any shape.'
   },
   {
     target: '[data-testid=editor-toolbar]',
@@ -90,7 +90,7 @@ export default function Tour({ onClose }) {
   return (
     <div className="pointer-events-none fixed inset-0 z-50" data-testid="tour">
       <div
-        className="absolute rounded-lg ring-2 ring-rose-500 transition-all duration-300"
+        className="absolute rounded-lg ring-2 ring-accent transition-all duration-300"
         style={{ left: rect.left - 6, top: rect.top - 6, width: rect.width + 12, height: rect.height + 12, boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.55)' }}
       />
       <div
@@ -115,7 +115,7 @@ export default function Tour({ onClose }) {
             )}
             <button
               onClick={() => (index + 1 < steps.length ? setIndex(index + 1) : finish())}
-              className="rounded bg-rose-600 px-3 py-1 text-sm font-medium text-white hover:bg-rose-500"
+              className="rounded bg-accent px-3 py-1 text-sm font-medium text-ink hover:bg-accent-hot"
               data-testid="tour-next"
             >
               {index + 1 < steps.length ? 'Next' : 'Done'}

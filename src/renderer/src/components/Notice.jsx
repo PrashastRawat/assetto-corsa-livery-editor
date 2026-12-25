@@ -1,9 +1,11 @@
 // A coloured message box used for errors, warnings and info everywhere in the UI.
 
+import { X } from 'lucide-react'
+
 const STYLES = {
-  error: 'border-red-500/40 bg-red-500/10 text-red-200',
-  warning: 'border-amber-500/40 bg-amber-500/10 text-amber-100',
-  info: 'border-sky-500/40 bg-sky-500/10 text-sky-100'
+  error: 'border-red-500/40 bg-[#2a1213] text-red-200',
+  warning: 'border-amber-500/40 bg-[#2a2010] text-amber-100',
+  info: 'border-sky-500/40 bg-[#0f2029] text-sky-100'
 }
 
 export default function Notice({ kind = 'info', title, children, onClose }) {
@@ -16,7 +18,7 @@ export default function Notice({ kind = 'info', title, children, onClose }) {
         </div>
         {onClose && (
           <button onClick={onClose} className="opacity-70 hover:opacity-100" aria-label="Dismiss">
-            ✕
+            <X size={16} />
           </button>
         )}
       </div>

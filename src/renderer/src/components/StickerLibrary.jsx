@@ -9,6 +9,7 @@
 // parent then starts placing it on the car. With `editText` set, the window
 // opens on the Text tab to change an existing text sticker.
 
+import { X } from 'lucide-react'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { SHAPES, shapeImage, shapePreviewUrl } from '../stickers/shapes.js'
 import { renderSponsor, SPONSORS } from '../stickers/sponsors.js'
@@ -54,7 +55,7 @@ function ShapesTab({ onPick }) {
             onClick={() => onPick(async () => shapeImage(shape, colors))}
             title={shape.name}
             data-shape={shape.id}
-            className="flex flex-col items-center gap-1 rounded-md border border-zinc-800 bg-zinc-800/60 p-2 hover:border-rose-500"
+            className="flex flex-col items-center gap-1 rounded-md border border-zinc-800 bg-zinc-800/60 p-2 hover:border-accent"
           >
             <img src={shapePreviewUrl(shape, colors)} alt="" className="h-14 w-full object-contain" />
             <span className="w-full truncate text-center text-[11px] text-zinc-400">{shape.name}</span>
@@ -93,7 +94,7 @@ function TextTab({ editText, onPick }) {
         onChange={(e) => set({ text: e.target.value })}
         maxLength={40}
         placeholder="Name, number, sponsor..."
-        className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-lg outline-none focus:border-rose-500"
+        className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-lg outline-none focus:border-accent"
         data-testid="text-input"
       />
       <div className="grid grid-cols-3 gap-2">
@@ -102,7 +103,7 @@ function TextTab({ editText, onPick }) {
             key={font.family}
             onClick={() => set({ font: font.family })}
             data-font={font.family}
-            className={`rounded-md border px-2 py-1.5 text-left ${spec.font === font.family ? 'border-rose-500 bg-zinc-800' : 'border-zinc-800 hover:border-zinc-600'}`}
+            className={`rounded-md border px-2 py-1.5 text-left ${spec.font === font.family ? 'border-accent bg-zinc-800' : 'border-zinc-800 hover:border-zinc-600'}`}
           >
             <span className="block truncate text-xl leading-tight" style={{ fontFamily: `"${font.family}"`, fontWeight: font.weight }}>
               {spec.text.trim() || '42'}
@@ -129,7 +130,7 @@ function TextTab({ editText, onPick }) {
       <button
         onClick={() => onPick(() => renderTextSticker(spec))}
         disabled={!spec.text.trim()}
-        className="w-full rounded bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-500 disabled:opacity-40"
+        className="w-full rounded bg-accent px-3 py-2 text-sm font-medium text-ink hover:bg-accent-hot disabled:opacity-40"
         data-testid="text-add"
       >
         {editText ? 'Update text' : 'Add text sticker'}
@@ -163,7 +164,7 @@ function FlagsTab({ onPick }) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={`Search ${flags.FLAGS.length} flags...`}
-        className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm outline-none focus:border-rose-500"
+        className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm outline-none focus:border-accent"
         data-testid="flag-search"
       />
       <div className="grid grid-cols-5 gap-2">
@@ -173,7 +174,7 @@ function FlagsTab({ onPick }) {
             onClick={() => onPick(async () => flags.flagImage(flag))}
             title={flag.name}
             data-flag={flag.code}
-            className="flex flex-col items-center gap-1 rounded-md border border-zinc-800 p-1.5 hover:border-rose-500"
+            className="flex flex-col items-center gap-1 rounded-md border border-zinc-800 p-1.5 hover:border-accent"
           >
             <img src={flag.previewUrl} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-sm object-cover" />
             <span className="w-full truncate text-center text-[11px] text-zinc-400">{flag.name}</span>
@@ -197,7 +198,7 @@ function MineItem({ item, onPick }) {
       })}
       title={item.name}
       data-mine={item.name}
-      className="flex flex-col items-center gap-1 rounded-md border border-zinc-800 p-1.5 hover:border-rose-500"
+      className="flex flex-col items-center gap-1 rounded-md border border-zinc-800 p-1.5 hover:border-accent"
     >
       {url ? (
         <img src={url} alt="" className="h-16 w-full object-contain" />
@@ -248,7 +249,7 @@ function SponsorsTab({ onPick }) {
           <button
             key={sponsor.id}
             onClick={() => onPick(async () => renderSponsor({ id: sponsor.id, color, color2 }))}
-            className="flex h-20 items-center justify-center rounded border border-zinc-800 bg-zinc-900 p-2 hover:border-rose-500"
+            className="flex h-20 items-center justify-center rounded border border-zinc-800 bg-zinc-900 p-2 hover:border-accent"
             title={sponsor.name}
             data-sponsor={sponsor.id}
           >
@@ -351,7 +352,7 @@ export default function StickerLibrary({ editText = null, onPick, onPickFile, on
           <h2 className="text-lg font-semibold">{editText ? 'Edit text' : 'Add a sticker'}</h2>
           {busy && <span className="animate-pulse text-xs text-zinc-400">Preparing...</span>}
           <button onClick={onClose} className="ml-auto rounded px-2 py-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100" aria-label="Close" data-testid="library-close">
-            ✕
+            <X size={18} />
           </button>
         </header>
         {!editText && (
@@ -363,7 +364,7 @@ export default function StickerLibrary({ editText = null, onPick, onPickFile, on
                 aria-selected={tab === key}
                 onClick={() => setTab(key)}
                 data-library-tab={key}
-                className={`border-b-2 px-3 py-2 text-sm ${tab === key ? 'border-rose-500 text-zinc-100' : 'border-transparent text-zinc-400 hover:text-zinc-200'}`}
+                className={`border-b-2 px-3 py-2 text-sm ${tab === key ? 'border-accent text-zinc-100' : 'border-transparent text-zinc-400 hover:text-zinc-200'}`}
               >
                 {label}
               </button>

@@ -1,35 +1,35 @@
-// Soft "photo studio" lighting for the 3D view.
+// What the car reflects, and most of its light.
 //
 // Shiny materials (paint, chrome, glass) need something to REFLECT, not just
-// lights. three.js ships a small virtual room (RoomEnvironment) made for this.
-// PMREMGenerator pre-blurs it so rough and smooth surfaces both look right.
-// It's generated in code, so it works offline (no image download).
+// lights. We photograph the garage's lamps (lightRoom, three/garageLights.js)
+// from where the car stands; PMREMGenerator turns that into blurred versions,
+// so rough and smooth surfaces both look right. All made in code: no download.
 
 import { useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { disposeTree, lightRoom, MOODS } from '../../three/garageLights.js'
 
-export default function StudioEnvironment() {
+export default function StudioEnvironment({ mood }) {
   const gl = useThree((state) => state.gl)
   const scene = useThree((state) => state.scene)
   const invalidate = useThree((state) => state.invalidate)
 
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl)
-    const room = new RoomEnvironment()
-    const envMap = pmrem.fromScene(room, 0.04).texture
-    scene.environment = envMap
-    scene.environmentIntensity = 0.8 // a bit dimmer so reflections don't wash out paint
+    const room = lightRoom(MOODS[mood])
+    // 1024: sharp enough to see the hexagons in the bonnet.
+    const envMap = pmrem.fromScene(room, 0, 0.1, 100, { size: 1024, position: new THREE.Vector3(0, 0.9, 0) })
+    scene.environment = envMap.texture
+    disposeTree(room)
+    pmrem.dispose()
     invalidate() // ask for a redraw (we only render when something changes)
 
     return () => {
       scene.environment = null
       envMap.dispose()
-      room.dispose()
-      pmrem.dispose()
     }
-  }, [gl, scene, invalidate])
+  }, [gl, scene, invalidate, mood])
 
   return null // nothing to draw itself; it only sets scene.environment
 }

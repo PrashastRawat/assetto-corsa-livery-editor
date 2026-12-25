@@ -34,7 +34,7 @@ const infos = NAMES.map(([name, shader], id) => ({ id, name, shader, diffuseText
 
 describe('guessPartMaterialIds', () => {
   it('finds rims, calipers and carbon by name, and nothing else', () => {
-    expect(guessPartMaterialIds(infos, [0])).toEqual({ rims: [1, 2, 3], calipers: [4, 5, 14], carbon: [11], windows: [17, 18], lights: [19, 21] })
+    expect(guessPartMaterialIds(infos, [0])).toEqual({ rims: [1, 2, 3], calipers: [4, 5, 14], carbon: [11], windows: [17, 18], lights: [19, 21], details: [] })
   })
 
   it('windows: only see-through glass, never light covers', () => {

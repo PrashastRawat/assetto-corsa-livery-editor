@@ -9,17 +9,20 @@
 // They add ordinary stickers, so all of it can be changed afterwards in the
 // Stickers tab, and one Ctrl+Z takes a whole design away again.
 
+import { Dices, Eye, EyeOff, Palette, Star, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { DESIGNS, designById, surprise } from '../stickers/designs.js'
 import { captureLook, loadMyLooks, LOOKS, lookEdit, lookPreviewUrl, makeLook, remixColours, saveMyLooks } from '../stickers/looks.js'
 import { shapeById, shapeImage, shapePreviewUrl } from '../stickers/shapes.js'
 import { renderSponsor } from '../stickers/sponsors.js'
+import { FONTS } from '../stickers/textSticker.js'
 import { carSurface } from '../three/carSurface.js'
 import ColorField from './ColorField.jsx'
 
 export default function DesignsPanel({ editor, built }) {
   const [accent, setAccent] = useState('#ffffff')
   const [number, setNumber] = useState('7')
+  const [font, setFont] = useState(FONTS[0].family) // the numbers' font
   const [busy, setBusy] = useState(null) // the design being added
   const [note, setNote] = useState(null) // { kind: 'ok' | 'error', text }
   const [myLooks, setMyLooks] = useState(loadMyLooks)
@@ -96,9 +99,9 @@ export default function DesignsPanel({ editor, built }) {
 
   const body = editor.edit.paint.enabled ? editor.edit.paint.color : null
   const makeDesign = (design) => async (surface) => ({
-    items: (await design.make({ surface, accent, number, body })).map((item) => ({ ...item, from: design.id }))
+    items: (await design.make({ surface, accent, number, font, body })).map((item) => ({ ...item, from: design.id }))
   })
-  const designKey = (design) => `design:${design.id}:${accent}:${number}`
+  const designKey = (design) => `design:${design.id}:${accent}:${number}:${font}`
   const addDesign = (design) => run(design.name, design.id, makeDesign(design), designKey(design))
 
   // A whole livery: the stickers, and (in the same undo step) the body and
@@ -179,28 +182,28 @@ export default function DesignsPanel({ editor, built }) {
       <button
         onClick={surpriseMe}
         disabled={Boolean(busy)}
-        className="w-full rounded-md bg-gradient-to-r from-rose-600 to-orange-500 px-3 py-3 text-base font-semibold text-white shadow hover:brightness-110 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-3 py-3 text-base font-semibold text-ink shadow hover:brightness-110 disabled:opacity-50"
         data-testid="surprise"
       >
-        🎲 Surprise me
+        <Dices size={20} aria-hidden /> Surprise me
       </button>
       <p className="-mt-2 text-xs text-zinc-500">A random paint job: body colour, accent colour, and one or two designs. Press again for another one.</p>
       <button
         onClick={newColours}
         disabled={Boolean(busy)}
-        className="w-full rounded-md border border-zinc-700 px-3 py-2 text-sm text-zinc-100 hover:bg-zinc-800 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-md border border-zinc-700 px-3 py-2 text-sm text-zinc-100 hover:bg-zinc-800 disabled:opacity-50"
         data-testid="new-colours"
         title="Keep your design, try a new colour combination"
       >
-        🎨 New colours, same design
+        <Palette size={16} aria-hidden /> New colours, same design
       </button>
 
-      <p className="rounded bg-zinc-900 px-2 py-1.5 text-xs text-zinc-400">
-        👆 Hover over a look or design to <strong className="text-zinc-200">try it on</strong>; click to keep it.
+      <p className="text-xs text-zinc-400">
+        Hover over a look or design to <strong className="font-semibold text-zinc-200">try it on</strong>; click to keep it.
       </p>
 
       <section className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Complete looks</h3>
+        <h3 className="text-sm font-semibold text-zinc-100">Complete looks</h3>
         <div className="grid grid-cols-2 gap-2">
           {[...myLooks, ...LOOKS].map((look) => (
             <div key={look.id} className="relative">
@@ -209,14 +212,14 @@ export default function DesignsPanel({ editor, built }) {
                 onMouseEnter={() => tryOn(`look:${look.id}`, 'look', makeLookItems(look))}
                 onMouseLeave={endTryOn}
                 disabled={Boolean(busy)}
-                className={`w-full rounded-md border bg-zinc-900 p-1.5 text-center hover:border-rose-500 disabled:opacity-50 ${
-                  editor.previewKey === `look:${look.id}` ? 'border-rose-500' : 'border-zinc-800'
+                className={`w-full rounded-md border bg-zinc-900 p-1.5 text-center hover:border-accent disabled:opacity-50 ${
+                  editor.previewKey === `look:${look.id}` ? 'border-accent' : 'border-zinc-800'
                 }`}
                 data-look={look.id}
               >
                 <img src={lookPreviewUrl(look)} alt="" className="h-12 w-full object-contain" />
                 <span className="block truncate text-sm text-zinc-100">
-                  {look.mine && '★ '}
+                  {look.mine && <Star size={12} className="mr-1 inline fill-current text-accent" aria-label="Your look" />}
                   {look.name}
                 </span>
               </button>
@@ -227,7 +230,7 @@ export default function DesignsPanel({ editor, built }) {
                   title="Delete this saved look"
                   data-testid="delete-look"
                 >
-                  ✕
+                  <X size={14} />
                 </button>
               )}
             </div>
@@ -239,7 +242,7 @@ export default function DesignsPanel({ editor, built }) {
             className="w-full rounded border border-dashed border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-900"
             data-testid="save-look"
           >
-            ★ Save this car's look
+            Save this car's look
           </button>
         ) : (
           <div className="flex gap-1">
@@ -255,7 +258,7 @@ export default function DesignsPanel({ editor, built }) {
               className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-sm"
               data-testid="look-name"
             />
-            <button onClick={saveLook} className="rounded bg-rose-600 px-2 text-sm text-white hover:bg-rose-500" data-testid="look-save">
+            <button onClick={saveLook} className="rounded bg-accent px-2 text-sm text-ink hover:bg-accent-hot" data-testid="look-save">
               Save
             </button>
             <button onClick={() => setSaveName(null)} className="rounded px-2 text-sm text-zinc-400 hover:bg-zinc-800">
@@ -266,7 +269,7 @@ export default function DesignsPanel({ editor, built }) {
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Or add a design</h3>
+        <h3 className="text-sm font-semibold text-zinc-100">Or add a design</h3>
         <ColorField label="Colour" value={accent} onChange={setAccent} testId="design-color" />
         <label className="flex items-center gap-2 text-xs text-zinc-400">
           <span className="w-16 shrink-0">Number</span>
@@ -276,6 +279,21 @@ export default function DesignsPanel({ editor, built }) {
             className="w-20 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-sm text-zinc-100"
             data-testid="design-number"
           />
+          <select
+            value={font}
+            onChange={(e) => setFont(e.target.value)}
+            aria-label="Number font"
+            title="The font of the numbers"
+            className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-sm text-zinc-100"
+            style={{ fontFamily: `"${font}"` }}
+            data-testid="design-font"
+          >
+            {FONTS.map((f) => (
+              <option key={f.family} value={f.family} style={{ fontFamily: `"${f.family}"`, fontWeight: f.weight }}>
+                {f.family}
+              </option>
+            ))}
+          </select>
         </label>
         <div className="grid grid-cols-2 gap-2">
           {DESIGNS.map((design) => (
@@ -285,8 +303,8 @@ export default function DesignsPanel({ editor, built }) {
               onMouseEnter={() => tryOn(designKey(design), design.id, makeDesign(design))}
               onMouseLeave={endTryOn}
               disabled={Boolean(busy)}
-              className={`flex flex-col items-center gap-1 rounded-md border bg-zinc-900 p-2 text-center hover:border-rose-500 disabled:opacity-50 ${
-                editor.previewKey === designKey(design) ? 'border-rose-500' : 'border-zinc-800'
+              className={`flex flex-col items-center gap-1 rounded-md border bg-zinc-900 p-2 text-center hover:border-accent disabled:opacity-50 ${
+                editor.previewKey === designKey(design) ? 'border-accent' : 'border-zinc-800'
               }`}
               data-design={design.id}
               title={design.hint}
@@ -301,7 +319,7 @@ export default function DesignsPanel({ editor, built }) {
 
       {groups.length > 0 && (
         <section className="space-y-1" data-testid="design-groups">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">On your car</h3>
+          <h3 className="text-sm font-semibold text-zinc-100">On your car</h3>
           {groups.map((group) => (
             <div key={group.tag} className="flex items-center gap-2 rounded bg-zinc-900 px-2 py-1 text-sm" data-group={group.tag}>
               <span className={`min-w-0 flex-1 truncate ${group.hidden ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>
@@ -313,7 +331,7 @@ export default function DesignsPanel({ editor, built }) {
                 title={group.hidden ? 'Show this design' : 'Hide this design'}
                 data-testid="group-hide"
               >
-                {group.hidden ? '◌' : '👁'}
+                {group.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
               <button
                 onClick={() => editor.removeDesign(group.tag)}
@@ -321,7 +339,7 @@ export default function DesignsPanel({ editor, built }) {
                 title="Remove this design (Ctrl+Z brings it back)"
                 data-testid="group-remove"
               >
-                🗑
+                <Trash2 size={15} />
               </button>
             </div>
           ))}

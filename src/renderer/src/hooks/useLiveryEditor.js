@@ -20,6 +20,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { describeChange } from '../historyLabels.js'
 import { withDesign } from '../stickers/designs.js'
+import { shapeById, shapeImage } from '../stickers/shapes.js'
 import { defaultPart, PART_IDS, toggleMaterial } from '../three/paintParts.js'
 import { stickerAspect } from '../three/stickerTexture.js'
 
@@ -138,9 +139,12 @@ export function useLiveryEditor() {
   const [images, setImages] = useState(() => new Map())
   const [selectedDecalId, setSelectedDecalId] = useState(null)
   const [placingImageId, setPlacingImageId] = useState(null)
+  // The paint brush: null (off) or { color, size (metres) }. See brushDab.
+  const [brush, setBrush] = useState(null)
+  const brushImage = useRef(null) // the round picture every dab uses (white, tinted)
   const [savedEdit, setSavedEdit] = useState(edit)
-  const latest = useRef({ edit, images })
-  latest.current = { edit, images }
+  const latest = useRef({ edit, images, brush })
+  latest.current = { edit, images, brush }
 
   /** Drop pictures nothing uses (a design that was only tried on). Their GPU textures go with them. */
   const forgetImages = useCallback((ids) => {
@@ -273,7 +277,54 @@ export function useLiveryEditor() {
     [addImage, change]
   )
 
+  /** Put a cut picture (stickers/cut.js) on a sticker, with its new size and place, as one undo step. */
+  const cutSticker = useCallback(
+    async (decalId, picked, changes) => {
+      const { id } = await addImage(picked)
+      change((e) => ({ ...e, decals: e.decals.map((d) => (d.id === decalId ? { ...d, ...changes, imageId: id } : d)) }))
+    },
+    [addImage, change]
+  )
+
   const cancelPlacing = useCallback(() => setPlacingImageId(null), [])
+
+  /** Brush on (with its settings) or off. Placing a sticker and the brush don't mix. */
+  const setBrushOn = useCallback(
+    async (settings) => {
+      if (settings && !brushImage.current) brushImage.current = await addImage(shapeImage(shapeById('circle'), { color: '#ffffff' }))
+      setBrush(settings)
+      if (settings) {
+        setPlacingImageId(null)
+        setSelectedDecalId(null)
+      }
+    },
+    [addImage]
+  )
+
+  /**
+   * Dabs of the brush (several per screen frame) where the mouse went: each a small round sticker in the
+   * brush colour, projected straight on. All dabs of one stroke share
+   * `brush: strokeId` and one undo step.
+   * shortcut: every dab is a sticker, so very long painting slows redrawing; upgrade to painting into a texture if that bites.
+   */
+  const brushDab = useCallback(
+    (hits, strokeId) => {
+      const image = brushImage.current
+      const settings = latest.current.brush
+      if (!image || !settings) return
+      const dabs = hits.map(({ point, normal }) =>
+        newDecal(
+          { id: image.id, name: 'Brush', aspect: 1 },
+          { x: point.x, y: point.y, z: point.z, nx: normal.x, ny: normal.y, nz: normal.z, width: settings.size, tint: settings.color, fit: 'project', brush: strokeId }
+        )
+      )
+      change((e) => ({ ...e, decals: [...e.decals, ...dabs] }), `brush:${strokeId}`)
+    },
+    [change]
+  )
+
+  /** Remove everything painted with the brush (one undo step). */
+  const clearBrush = useCallback(() => change((e) => ({ ...e, decals: e.decals.filter((d) => !d.brush) })), [change])
 
   /**
    * Add a whole ready-made design (stickers/designs.js) as ONE undo step:
@@ -451,6 +502,7 @@ export function useLiveryEditor() {
     addSticker,
     addStickerImage,
     replaceStickerImage,
+    cutSticker,
     addDesign,
     previewEdit, // the edit with the design being tried on, or null
     previewKey: preview?.key ?? null,
@@ -461,6 +513,10 @@ export function useLiveryEditor() {
     updateDesign,
     removeDesign,
     cancelPlacing,
+    brush,
+    setBrush: setBrushOn,
+    brushDab,
+    clearBrush,
     placeSticker,
     selectSticker: setSelectedDecalId,
     updateSticker,

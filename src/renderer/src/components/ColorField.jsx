@@ -8,6 +8,7 @@
 //     like the paint shop of a racing game.
 // The palette and the picking come from ColorContext, provided by App.
 
+import { ChevronDown, ChevronUp, Pipette } from 'lucide-react'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { COLOUR_PRESETS, hexToHsv, hsvToHex, matchingColours } from '../liveryColors.js'
 
@@ -28,7 +29,7 @@ function Swatches({ title, colors, value, onChange }) {
           title={color.toUpperCase()}
           aria-label={`Use colour ${color}`}
           data-swatch={color}
-          className={`h-5 w-5 rounded-full border ${value?.toLowerCase() === color ? 'border-white ring-2 ring-rose-500' : 'border-zinc-600'}`}
+          className={`h-5 w-5 rounded-full border ${value?.toLowerCase() === color ? 'border-white ring-2 ring-accent' : 'border-zinc-600'}`}
           style={{ backgroundColor: color }}
         />
       ))}
@@ -136,11 +137,11 @@ export default function ColorField({ label, value, onChange, testId }) {
           <button
             type="button"
             onClick={pick}
-            className="ml-auto shrink-0 rounded border border-zinc-700 px-2 py-0.5 text-xs hover:bg-zinc-800"
+            className="ml-auto flex shrink-0 items-center gap-1.5 rounded border border-zinc-700 px-2 py-1 text-xs hover:bg-zinc-800"
             title="Click a spot on the car to take its exact colour"
             data-testid={testId ? `${testId}-pick` : undefined}
           >
-            ⌖ Pick from car
+            <Pipette size={13} aria-hidden /> Pick from car
           </button>
         )}
       </div>
@@ -150,11 +151,12 @@ export default function ColorField({ label, value, onChange, testId }) {
         <button
           type="button"
           onClick={() => setMore(!more)}
-          className="ml-auto shrink-0 text-[11px] text-zinc-400 hover:text-zinc-200"
+          className="ml-auto flex shrink-0 items-center gap-0.5 text-xs text-zinc-400 hover:text-zinc-200"
           aria-expanded={more}
           data-testid={testId ? `${testId}-more` : undefined}
         >
-          {more ? '▴ Fewer' : '▾ More'}
+          {more ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+          {more ? 'Fewer' : 'More'}
         </button>
       </div>
       {more && <MoreColours value={value} onChange={onChange} testId={testId} />}

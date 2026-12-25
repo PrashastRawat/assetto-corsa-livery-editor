@@ -1,5 +1,37 @@
 /* Tailwind generates all its utility classes (bg-zinc-900, p-4, ...) from this line. */
 @import 'tailwindcss';
+/* Saira: one font whose letters can also be narrow or wide ("wdth"). It ships with the app. */
+@import '@fontsource-variable/saira/wdth.css';
+
+/* The app's look. `accent` is the yellow of a marshal's vest: it marks what is
+   selected and the main button, nothing else, so it never argues with the
+   car's paint. `ink` is the text on top of it. The zinc greys are replaced
+   by our own carbon greys, so every zinc-... class follows. */
+@theme {
+  --font-sans: 'Saira Variable', 'Segoe UI', sans-serif;
+
+  --color-accent: #dfff2e;
+  --color-accent-hot: #efff8a;
+  --color-ink: #11130a;
+
+  --color-zinc-950: #0b0c0d;
+  --color-zinc-900: #141618;
+  --color-zinc-800: #212427;
+  --color-zinc-700: #353a3f;
+  --color-zinc-600: #525960;
+  --color-zinc-500: #8d949c;
+  --color-zinc-400: #a9b0b7;
+  --color-zinc-300: #cbd0d5;
+  --color-zinc-200: #e1e4e7;
+  --color-zinc-100: #f4f5f6;
+
+  --radius-sm: 2px;
+  --radius: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
 
 html,
 body,
@@ -8,18 +40,70 @@ body,
   margin: 0;
 }
 
-/* Tell Chromium the page is dark, so built-in parts (scrollbars, dropdowns,
-   the colour picker) are drawn dark too instead of bright white. */
+/* Tell Chromium the page is dark, so built-in parts (dropdowns, the colour
+   picker) are drawn dark too instead of bright white. */
 :root {
   color-scheme: dark;
+  accent-color: var(--color-accent);
 }
 
 body {
-  background: #0b0d12;
-  color: #e4e4e7;
-  font-family: system-ui, 'Segoe UI', sans-serif;
+  background: var(--color-zinc-950);
+  color: var(--color-zinc-200);
   /* The app is a tool, not a document: no page-level scrolling. */
   overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  button {
+    transition: background-color 150ms, color 150ms, border-color 150ms;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-ink);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-zinc-700) transparent;
+  }
+
+  /* Sliders: a thin rail and a tall narrow handle, like a mixing desk. */
+  input[type='range']:not(.color-bar) {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 20px;
+    background: linear-gradient(var(--color-zinc-700), var(--color-zinc-700)) center / 100% 3px no-repeat;
+  }
+  input[type='range']:not(.color-bar)::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 8px;
+    height: 18px;
+    border-radius: 2px;
+    background: var(--color-accent);
+    cursor: grab;
+  }
+  input[type='checkbox'] {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+}
+
+/* Names and headings: the wide, heavy cut of the font. */
+@utility font-wide {
+  font-stretch: 118%;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 /* The colour bars of "More colours" (ColorField.jsx): the track is the
@@ -29,7 +113,6 @@ body {
   appearance: none;
   height: 10px;
   border-radius: 9999px;
-  outline: none;
 }
 .color-bar::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -40,4 +123,11 @@ body {
   border: 2px solid #18181b;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
   cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

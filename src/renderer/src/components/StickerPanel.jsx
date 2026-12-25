@@ -2,12 +2,15 @@
 // as layers, and adjust the selected one (size, rotation, colours, opacity,
 // mirror to the other side, keep it on one panel, flip, edit its text).
 
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, FlipHorizontal2, Lock, LockOpen, Maximize, Paintbrush, Plus, Scissors, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { cutPlacement } from '../stickers/cut.js'
 import { designById } from '../stickers/designs.js'
 import { shapeById, shapeImage } from '../stickers/shapes.js'
 import { renderSponsor, sponsorById } from '../stickers/sponsors.js'
 import { renderTextSticker } from '../stickers/textSticker.js'
 import ColorField from './ColorField.jsx'
+import CutDialog from './CutDialog.jsx'
 import StickerLibrary from './StickerLibrary.jsx'
 
 function Slider({ label, value, min, max, step, unit, onChange, testId }) {
@@ -27,7 +30,7 @@ function Slider({ label, value, min, max, step, unit, onChange, testId }) {
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-1 w-full accent-rose-500"
+        className="mt-1 w-full accent-accent"
         data-testid={testId}
       />
     </label>
@@ -201,7 +204,7 @@ function LayerName({ decal, onRename }) {
       title="Double-click to rename"
     >
       {decal.name}
-      {design && <span className="ml-1.5 text-[10px] text-zinc-500">{design}</span>}
+      {design && <span className="ml-1.5 text-[11px] text-zinc-500">{design}</span>}
     </span>
   )
 }
@@ -215,21 +218,86 @@ function LayerToggle({ on, onClick, title, testId, children }) {
       aria-label={title}
       aria-pressed={on}
       data-testid={testId}
-      className={`h-7 w-7 shrink-0 rounded text-sm hover:bg-zinc-800 ${on ? 'opacity-100' : 'opacity-50'}`}
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded text-sm hover:bg-zinc-800 ${on ? 'opacity-100' : 'opacity-50'}`}
     >
       {children}
     </button>
   )
 }
 
-export default function StickerPanel({ editor, onError }) {
-  const { decals } = editor.edit
+/** The paint brush: on/off, colour, size, and wiping what was painted. */
+function BrushControls({ editor }) {
+  const { brush } = editor
+  const [settings, setSettings] = useState({ color: '#e11d48', size: 0.06 })
+  const painted = editor.edit.decals.some((d) => d.brush)
+  const change = (next) => {
+    setSettings(next)
+    if (brush) editor.setBrush(next)
+  }
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <button
+          onClick={() => editor.setBrush(brush ? null : settings)}
+          aria-pressed={Boolean(brush)}
+          className={`flex flex-1 items-center justify-center gap-2 rounded px-3 py-1.5 text-sm ${brush ? 'bg-accent text-ink' : 'bg-zinc-800 hover:bg-zinc-700'}`}
+          data-testid="brush"
+        >
+          <Paintbrush size={16} aria-hidden /> {brush ? 'Painting: drag on the car' : 'Paint brush'}
+        </button>
+        {painted && (
+          <button onClick={editor.clearBrush} className="rounded bg-zinc-800 px-2 text-xs hover:bg-zinc-700" data-testid="brush-clear">
+            Clear brush
+          </button>
+        )}
+      </div>
+      {brush && (
+        <div className="space-y-2 text-xs text-zinc-400">
+          {/* ColorField: also the car's own colours and "Pick from car". */}
+          <ColorField label="Colour" value={settings.color} onChange={(color) => change({ ...settings, color })} testId="brush-color" />
+          <label className="flex items-center gap-2">
+            Size
+            <input
+              type="range"
+              min="1"
+              max="30"
+              value={Math.round(settings.size * 100)}
+              onChange={(e) => change({ ...settings, size: Number(e.target.value) / 100 })}
+              className="flex-1 accent-accent"
+              data-testid="brush-size"
+            />
+            <span className="w-10 text-right">{Math.round(settings.size * 100)} cm</span>
+          </label>
+        </div>
+      )}
+      {brush && <p className="text-[11px] text-zinc-500">Drag on the car to paint. Drag off the car to turn the view. Undo removes a whole stroke.</p>}
+    </div>
+  )
+}
+
+export default function StickerPanel({ editor, view, onError }) {
+  const decals = editor.edit.decals.filter((d) => !d.brush) // brush dabs aren't listed one by one
   const selected = decals.find((d) => d.id === editor.selectedDecalId)
   const placingImage = editor.placingImageId ? editor.images.get(editor.placingImageId) : null
   const selectedImage = selected ? editor.images.get(selected.imageId) : null
   const update = (changes, kind) => editor.updateSticker(selected.id, changes, `${kind}:${selected.id}`)
   // The library window: null (closed), { mode: 'add' } or { mode: 'edit', decalId, text }.
   const [library, setLibrary] = useState(null)
+  const [cutting, setCutting] = useState(false)
+
+  /** Cover the whole panel (door, bonnet...) under the sticker. */
+  function fillPanel() {
+    const changes = view.current?.fillPanel(selected)
+    if (changes) update(changes)
+    else onError('There’s no panel under this sticker’s centre. Drag it onto the bodywork first.')
+  }
+
+  /** The cut picture replaces the sticker's; the piece that's left stays where it was on the car. */
+  async function applyCut({ picked, box }) {
+    const { size, dx, dy } = cutPlacement(selected, box)
+    const moved = Math.hypot(dx, dy) > 0.001 ? view.current?.slide(selected, dx, dy) : {}
+    await editor.cutSticker(selected.id, picked, { ...moved, ...size })
+  }
 
   /** A picture chosen in the library: place a new sticker, or replace the edited one's. */
   async function libraryPick(picked) {
@@ -252,11 +320,12 @@ export default function StickerPanel({ editor, onError }) {
     <div className="space-y-4 p-4" data-testid="sticker-panel">
       <button
         onClick={() => setLibrary({ mode: 'add' })}
-        className="w-full rounded bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-500"
+        className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-3 py-2.5 text-base font-semibold text-ink hover:bg-accent-hot"
         data-testid="add-sticker"
       >
-        + Add sticker…
+        <Plus size={18} aria-hidden /> Add sticker…
       </button>
+      <BrushControls editor={editor} />
       {library && (
         <StickerLibrary
           editText={library.mode === 'edit' ? library.text : null}
@@ -266,8 +335,10 @@ export default function StickerPanel({ editor, onError }) {
         />
       )}
 
+      {cutting && selectedImage && <CutDialog image={selectedImage} onCut={applyCut} onClose={() => setCutting(false)} />}
+
       {placingImage && (
-        <div className="rounded border border-rose-500/50 bg-rose-500/10 p-2 text-xs text-rose-100" data-testid="placing-hint">
+        <div className="rounded border border-accent/50 bg-accent/10 p-2 text-xs text-zinc-100" data-testid="placing-hint">
           Click on the car’s paint to place <strong>{placingImage.name}</strong>.{' '}
           <button onClick={editor.cancelPlacing} className="underline">
             Cancel
@@ -293,7 +364,7 @@ export default function StickerPanel({ editor, onError }) {
                   onClick={() => editor.selectSticker(decal.id)}
                   data-sticker-id={decal.id}
                   className={`flex min-w-0 flex-1 items-center gap-2 rounded px-2 py-1 text-left ${
-                    isSelected ? 'bg-zinc-800 ring-1 ring-rose-500' : 'hover:bg-zinc-900'
+                    isSelected ? 'bg-zinc-800 ring-1 ring-accent' : 'hover:bg-zinc-800/60'
                   }`}
                 >
                   {image ? (
@@ -302,7 +373,7 @@ export default function StickerPanel({ editor, onError }) {
                     <span className="h-8 w-8 shrink-0 rounded bg-zinc-700" />
                   )}
                   <LayerName decal={decal} onRename={(name) => editor.updateSticker(decal.id, { name })} />
-                  {decal.mirror && <span className="text-xs text-zinc-500" title="On both sides">⇋</span>}
+                  {decal.mirror && <span className="text-xs text-zinc-500" title="On both sides"><FlipHorizontal2 size={14} /></span>}
                 </button>
                 <LayerToggle
                   on={!decal.hidden}
@@ -310,7 +381,7 @@ export default function StickerPanel({ editor, onError }) {
                   title={decal.hidden ? 'Show this sticker' : 'Hide this sticker'}
                   testId="layer-hide"
                 >
-                  {decal.hidden ? '◌' : '👁'}
+                  {decal.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
                 </LayerToggle>
                 <LayerToggle
                   on={decal.locked}
@@ -318,7 +389,7 @@ export default function StickerPanel({ editor, onError }) {
                   title={decal.locked ? 'Unlock: can be moved again' : 'Lock: can’t be moved by accident'}
                   testId="layer-lock"
                 >
-                  {decal.locked ? '🔒' : '🔓'}
+                  {decal.locked ? <Lock size={15} /> : <LockOpen size={15} />}
                 </LayerToggle>
               </li>
             )
@@ -327,7 +398,15 @@ export default function StickerPanel({ editor, onError }) {
       )}
 
       {selected && (
-        <section className="space-y-3 rounded-md border border-zinc-800 p-3" data-testid="sticker-settings">
+        <section className="space-y-3 border-t border-zinc-800 pt-4" data-testid="sticker-settings">
+          <div className="grid grid-cols-2 gap-2">
+            <button onClick={fillPanel} className="flex items-center justify-center gap-2 rounded bg-zinc-800 px-3 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700" title="Cover the whole door, bonnet... under this sticker, cut off at its edges" data-testid="fill-panel">
+              <Maximize size={16} aria-hidden /> Fill panel
+            </button>
+            <button onClick={() => setCutting(true)} disabled={!selectedImage} className="flex items-center justify-center gap-2 rounded bg-zinc-800 px-3 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700 disabled:opacity-40" title="Cut the picture to any shape you draw" data-testid="cut-sticker">
+              <Scissors size={16} aria-hidden /> Cut…
+            </button>
+          </div>
           <p className="text-xs text-zinc-500">
             Drag the sticker on the car to move it. Shift + wheel: size, Alt + wheel: rotate.
           </p>
@@ -335,7 +414,7 @@ export default function StickerPanel({ editor, onError }) {
             label="Size"
             value={Math.round(selected.width * 100)}
             min={2}
-            max={400}
+            max={600}
             step={1}
             unit=" cm"
             onChange={(cm) => update({ width: cm / 100 }, 'size')}
@@ -382,7 +461,7 @@ export default function StickerPanel({ editor, onError }) {
 
           <div>
             <p className="text-xs text-zinc-400">Fit on the car</p>
-            <div className="mt-1 grid grid-cols-2 gap-1 rounded-md bg-zinc-900 p-1" role="radiogroup" aria-label="Fit on the car">
+            <div className="mt-1 grid grid-cols-2 gap-1 rounded-md bg-zinc-950 p-1" role="radiogroup" aria-label="Fit on the car">
               {FITS.map(([key, label]) => (
                 <button
                   key={key}
@@ -391,7 +470,7 @@ export default function StickerPanel({ editor, onError }) {
                   onClick={() => update({ fit: key })}
                   data-fit={key}
                   className={`rounded px-1 py-1 text-xs ${
-                    (selected.fit ?? 'project') === key ? 'bg-rose-600 text-white' : 'text-zinc-300 hover:bg-zinc-800'
+                    (selected.fit ?? 'project') === key ? 'bg-accent text-ink' : 'text-zinc-300 hover:bg-zinc-800'
                   }`}
                 >
                   {label}
@@ -439,22 +518,22 @@ export default function StickerPanel({ editor, onError }) {
           <Option label="Flip picture" checked={selected.flip} onChange={(flip) => update({ flip })} />
 
           <div className="grid grid-cols-4 gap-1 pt-1 text-xs">
-            <button onClick={() => editor.moveStickerLayer(selected.id, 1)} className="rounded border border-zinc-700 py-1 hover:bg-zinc-800" title="Bring forward">
-              ↑ Up
+            <button onClick={() => editor.moveStickerLayer(selected.id, 1)} className="flex items-center justify-center gap-1 rounded border border-zinc-700 py-1.5 hover:bg-zinc-800" title="Bring forward">
+              <ArrowUp size={14} aria-hidden /> Up
             </button>
-            <button onClick={() => editor.moveStickerLayer(selected.id, -1)} className="rounded border border-zinc-700 py-1 hover:bg-zinc-800" title="Send backward">
-              ↓ Down
+            <button onClick={() => editor.moveStickerLayer(selected.id, -1)} className="flex items-center justify-center gap-1 rounded border border-zinc-700 py-1.5 hover:bg-zinc-800" title="Send backward">
+              <ArrowDown size={14} aria-hidden /> Down
             </button>
-            <button onClick={() => editor.duplicateSticker(selected.id)} className="rounded border border-zinc-700 py-1 hover:bg-zinc-800" title="Duplicate (Ctrl+D)">
-              Copy
+            <button onClick={() => editor.duplicateSticker(selected.id)} className="flex items-center justify-center gap-1 rounded border border-zinc-700 py-1.5 hover:bg-zinc-800" title="Duplicate (Ctrl+D)">
+              <Copy size={14} aria-hidden /> Copy
             </button>
             <button
               onClick={() => editor.removeSticker(selected.id)}
-              className="rounded border border-red-500/50 py-1 text-red-300 hover:bg-red-500/10"
+              className="flex items-center justify-center gap-1 rounded border border-red-500/50 py-1.5 text-red-300 hover:bg-red-500/10"
               title="Delete (Del)"
               data-testid="sticker-delete"
             >
-              Delete
+              <Trash2 size={14} aria-hidden /> Delete
             </button>
           </div>
         </section>

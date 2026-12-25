@@ -22,7 +22,8 @@ const edit = {
     calipers: defaultPart('calipers'),
     carbon: defaultPart('carbon'),
     windows: { ...defaultPart('windows'), enabled: true, darkness: 0.8 },
-    lights: defaultPart('lights')
+    lights: defaultPart('lights'),
+    details: defaultPart('details')
   },
   decals: [decal]
 }

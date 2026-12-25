@@ -26,7 +26,9 @@ export const PARTS = [
   { id: 'calipers', label: 'Calipers', color: '#d4001c' },
   { id: 'carbon', label: 'Carbon', color: '#1f1f22' },
   { id: 'windows', label: 'Windows', color: '#141a22' },
-  { id: 'lights', label: 'Lights', color: '#111111' }
+  { id: 'lights', label: 'Lights', color: '#111111' },
+  // Anything else with its own colour: the grille, a badge... Picked by clicking on the car.
+  { id: 'details', label: 'Grille & badges', color: '#111111' }
 ]
 
 export const PART_IDS = PARTS.map((part) => part.id)
@@ -35,6 +37,7 @@ const LIGHT_WORDS = /light|lamp|faro|fari|fanal|lens|scheinwerfer/i
 // "rim" only at the start of a word: "trim" and "primer" are not rims.
 const RIM = /(^|[^a-z])rim|cerchi|felge|jante|(^|[^a-z])wheel/i
 const PART_WORDS = {
+  details: /grill|griglia/i,
   rims: RIM,
   calipers: /caliper|pinza|bremssattel|etrier|(^|[^a-z])brakes?([^a-z]|$)/i,
   carbon: /carbon|(^|[^a-z])carb([^a-z]|$)|(^|[^a-z])cf([^a-z]|$)/i,

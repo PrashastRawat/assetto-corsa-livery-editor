@@ -18,18 +18,18 @@ export default function SkinPicker({ skins, status, selectedSkinId, loadingSkinI
   useEffect(() => () => iconUrls.forEach((url) => URL.revokeObjectURL(url)), [iconUrls])
 
   return (
-    <section className="border-b border-zinc-800 p-4" data-testid="skin-picker">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
-        Skin {skins.length > 0 && <span className="font-normal normal-case text-zinc-500">({skins.length})</span>}
+    <section className="p-4" data-testid="skin-picker">
+      <h2 className="font-wide text-lg text-zinc-100">
+        Skins {skins.length > 0 && <span className="text-sm font-normal text-zinc-500">{skins.length}</span>}
       </h2>
 
       {status === 'loading' && <p className="mt-2 text-sm text-zinc-400">Reading skins…</p>}
       {status === 'ready' && skins.length === 0 && (
-        <p className="mt-2 text-sm text-zinc-400">This car has no skins yet. You can save one below.</p>
+        <p className="mt-2 text-sm text-zinc-400">This car has no skins yet. Paint it and save the first one.</p>
       )}
       {error && <p className="mt-2 rounded bg-red-500/10 px-2 py-1 text-xs text-red-200">{error}</p>}
 
-      <ul className="mt-2 max-h-52 space-y-0.5 overflow-y-auto pr-1">
+      <ul className="mt-3 space-y-0.5">
         {skins.map((skin) => {
           const selected = skin.id === selectedSkinId
           const detail = [skin.number && skin.number !== '0' ? `#${skin.number}` : '', skin.driver]
@@ -40,24 +40,24 @@ export default function SkinPicker({ skins, status, selectedSkinId, loadingSkinI
               <button
                 onClick={() => onSelect(skin.id)}
                 data-skin-id={skin.id}
-                className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left ${
-                  selected ? 'bg-zinc-800 ring-1 ring-rose-500' : 'hover:bg-zinc-900'
+                className={`flex w-full items-center gap-3 rounded px-2 py-1.5 text-left ${
+                  selected ? 'bg-zinc-800 ring-1 ring-accent' : 'hover:bg-zinc-800/60'
                 }`}
               >
                 {iconUrls.has(skin.id) ? (
-                  <img src={iconUrls.get(skin.id)} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                  <img src={iconUrls.get(skin.id)} alt="" className="h-9 w-9 shrink-0 rounded object-cover" />
                 ) : (
-                  <span className="h-7 w-7 shrink-0 rounded-full bg-zinc-700" />
+                  <span className="h-9 w-9 shrink-0 rounded bg-zinc-700" />
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm">{skin.name}</span>
                   <span className="block truncate text-xs text-zinc-500">{detail || skin.id}</span>
                 </span>
                 {skin.id === loadingSkinId && (
-                  <span className="shrink-0 animate-pulse text-[10px] text-zinc-400" data-testid="skin-loading">Loading…</span>
+                  <span className="shrink-0 animate-pulse text-[11px] text-zinc-400" data-testid="skin-loading">Loading…</span>
                 )}
                 {skin.editable && (
-                  <span className="shrink-0 rounded bg-rose-500/15 px-1.5 text-[10px] font-medium text-rose-300" title="Made with EDITRace: open it to keep editing">
+                  <span className="shrink-0 rounded bg-accent/15 px-1.5 text-[11px] font-medium text-accent" title="Made with EDITRace: open it to keep editing">
                     EDITRace
                   </span>
                 )}

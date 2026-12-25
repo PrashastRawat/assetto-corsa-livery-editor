@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('editrace', {
   getSettings: () => ipcRenderer.invoke(IPC.getSettings),
   pickAcFolder: () => ipcRenderer.invoke(IPC.pickAcFolder),
   listCars: () => ipcRenderer.invoke(IPC.listCars),
+  /** JPEG bytes of a small picture of the car, or null. */
+  carPreview: (carId) => ipcRenderer.invoke(IPC.carPreview, { carId }),
   loadCarModel: (carId, kn5File) => ipcRenderer.invoke(IPC.loadCarModel, { carId, kn5File }),
   listSkins: (carId) => ipcRenderer.invoke(IPC.listSkins, { carId }),
   loadSkin: (carId, skinId) => ipcRenderer.invoke(IPC.loadSkin, { carId, skinId }),

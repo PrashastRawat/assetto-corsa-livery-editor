@@ -1,33 +1,34 @@
-// The strip across the top: app name, version, current AC folder, "Change…" button.
+// The strip across the top: app name, the button that shows the car list, the
+// tour, and the current AC folder with its "Change…" button.
 
+import { CarFront, CircleHelp } from 'lucide-react'
 // The version comes straight from package.json (Vite can import JSON files).
 import { version } from '../../../../package.json'
 
-export default function TopBar({ acFolder, onChooseFolder, onHelp }) {
+export default function TopBar({ acFolder, onChooseFolder, onHelp, listOpen, onToggleList }) {
+  const button = 'flex shrink-0 items-center gap-1.5 rounded px-2.5 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100'
   return (
-    <header className="flex h-11 shrink-0 items-center gap-4 border-b border-zinc-800 bg-zinc-950 px-4">
-      <span className="font-semibold tracking-tight">
-        EDIT<span className="text-rose-500">Race</span>
+    <header className="flex h-12 shrink-0 items-center gap-4 border-b border-zinc-800 bg-zinc-950 px-4">
+      <span className="font-wide text-lg leading-none" title={`Version ${version}`}>
+        EDIT<span className="text-accent">RACE</span>
       </span>
-      <span className="text-xs text-zinc-600">v{version}</span>
-      <div className="ml-auto flex min-w-0 items-center gap-2 text-xs text-zinc-400">
+      {onToggleList && (
+        <button onClick={onToggleList} aria-pressed={listOpen} className={`${button} ${listOpen ? 'bg-zinc-800 text-zinc-100' : ''}`} data-testid="toggle-cars">
+          <CarFront size={17} aria-hidden />
+          Cars
+        </button>
+      )}
+      <div className="ml-auto flex min-w-0 items-center gap-1">
         {onHelp && (
-          <button
-            onClick={onHelp}
-            className="shrink-0 rounded-full border border-zinc-700 px-2 py-0.5 text-zinc-200 hover:bg-zinc-800"
-            title="Show the guided tour again"
-            data-testid="help"
-          >
-            ? Tour
+          <button onClick={onHelp} className={button} title="Show the guided tour again" data-testid="help">
+            <CircleHelp size={16} aria-hidden />
+            Tour
           </button>
         )}
-        <span className="truncate" title={acFolder}>
+        <span className="ml-3 truncate text-xs text-zinc-500" title={acFolder}>
           {acFolder}
         </span>
-        <button
-          onClick={onChooseFolder}
-          className="shrink-0 rounded border border-zinc-700 px-2 py-1 text-zinc-200 hover:bg-zinc-800"
-        >
+        <button onClick={onChooseFolder} className={button}>
           Change…
         </button>
       </div>

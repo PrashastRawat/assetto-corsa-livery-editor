@@ -340,8 +340,8 @@ export function unfoldAround(surface, start, radius) {
  * there, so neighbouring pieces line up across the gap, and from there the
  * piece is unrolled like the rest.
  *
- * Pieces that STICK OUT of the surface under the sticker (part of them more
- * than the box's 3 cm in front of it, like a side mirror on a door) are
+ * Pieces that STICK OUT of the surface under the sticker (mostly further in
+ * front of it than the box reaches, like a side mirror on a door) are
  * "blocked" instead: real vinyl on the door doesn't go onto the mirror, so
  * they get no sticker at all, not even the projected fallback.
  * @param {ReturnType<typeof buildSurface>} surface
@@ -355,7 +355,7 @@ export function pieceSeeds(surface, start, toBox, radius) {
   const { positions: P, normals: N, pieces } = surface
   const own = new Set(start.nodes.map((node) => pieces[node]))
   const best = new Map() // piece -> { node, distance }
-  const blocked = new Set()
+  const inFront = new Map() // piece -> [corners under the sticker sticking out, all corners under it]
   const p = new THREE.Vector3()
   const inBox = new THREE.Vector3()
   for (let i = 0; i < pieces.length; i++) {
@@ -366,13 +366,21 @@ export function pieceSeeds(surface, start, toBox, radius) {
     if (d > radius) continue
     inBox.copy(p).applyMatrix4(toBox)
     const underSticker = Math.abs(inBox.x) <= 0.6 && Math.abs(inBox.y) <= 0.6
-    if (underSticker && inBox.z > 0.5) blocked.add(piece) // rises out in front of the surface
+    if (underSticker) {
+      const count = inFront.get(piece) ?? [0, 0]
+      if (inBox.z > 0.5) count[0]++ // rises out in front of the surface
+      count[1]++
+      inFront.set(piece, count)
+    }
     if (d >= (best.get(piece)?.distance ?? Infinity)) continue
     const facing = N[i * 3] * start.normal.x + N[i * 3 + 1] * start.normal.y + N[i * 3 + 2] * start.normal.z
     if (facing < 0.5) continue // faces away: the inside or the other side
     if (!underSticker || Math.abs(inBox.z) > 0.5) continue
     best.set(piece, { node: i, distance: d })
   }
+  // Blocked: pieces that MOSTLY stick out (a mirror). A body panel that only
+  // rises a little past a crease is wrapped like the rest.
+  const blocked = new Set([...inFront].filter(([, [out, all]]) => out > all / 2).map(([piece]) => piece))
   const seeds = [...best.entries()]
     .filter(([piece]) => !blocked.has(piece))
     .map(([, { node }]) => {

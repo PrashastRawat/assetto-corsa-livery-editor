@@ -14,16 +14,17 @@
 
 import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { buildCarObject } from '../../three/buildCarObject.js'
+import { buildCarObject, isShown } from '../../three/buildCarObject.js'
 import { detectGpuTextureSupport } from '../../three/kn5Textures.js'
-import { LiveryCompositor } from '../../three/liveryCompositor.js'
+import { LiveryCompositor, liveryMeshes } from '../../three/liveryCompositor.js'
 import { noStickerMaterialIds, PART_IDS } from '../../three/paintParts.js'
 import { anglePosition, capturePhoto, partView } from '../../three/photo.js'
 import { applySkinTextures, createSkinTextureSet } from '../../three/skinTextures.js'
+import { fillPanel, slideOnSurface } from '../../three/stickerPlacement.js'
 import { createStickerTexture } from '../../three/stickerTexture.js'
 import StickerTool from './StickerTool.jsx'
 
-export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, viewRef, colorPick, showOriginal, onBuilt, onBuildError, onSkinApplied }) {
+export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, viewRef, colorPick, showOriginal, onBuilt, onBuildError, onSkinApplied, onShown }) {
   const gl = useThree((state) => state.gl)
   const camera = useThree((state) => state.camera)
   const controls = useThree((state) => state.controls)
@@ -39,7 +40,7 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
   // Keep the latest callbacks in a ref so effects can call them without
   // re-running (and rebuilding the car) every time the parent re-renders.
   const latest = useRef({})
-  latest.current = { onBuilt, onBuildError, onSkinApplied, skinData }
+  latest.current = { onBuilt, onBuildError, onSkinApplied, skinData, bodyIds: edit.bodyIds }
 
   const compositor = useMemo(() => new LiveryCompositor(gl), [gl])
   useEffect(() => () => compositor.dispose(), [compositor])
@@ -73,16 +74,13 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
   // 2. Frame the car: a 3/4 front view from a distance that fits it.
   useEffect(() => {
     if (!built) return
-    const { size } = built
-    const radius = size.length() / 2
-    const fov = (camera.fov * Math.PI) / 180
-    const distance = (radius / Math.sin(fov / 2)) * 0.9
-    camera.position.set(distance * 0.62, size.y * 0.5 + distance * 0.28, distance * 0.73)
-    camera.near = Math.max(0.01, distance / 200)
-    camera.far = distance * 30
+    const { position, target } = anglePosition('front34', built.size, camera.fov, camera.aspect)
+    camera.position.copy(position)
+    camera.near = Math.max(0.01, position.length() / 200)
+    camera.far = position.length() * 30
     camera.updateProjectionMatrix()
     if (controls) {
-      controls.target.set(0, size.y * 0.4, 0)
+      controls.target.copy(target)
       controls.update()
     }
     invalidate()
@@ -116,6 +114,12 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
       cancelled = true
     }
   }, [built, skinData, skinPending, gl])
+
+  // The car (with this skin) is now really in the scene: its shadows can be drawn.
+  // Not from onSkinApplied: that runs before the car is there.
+  useEffect(() => {
+    if (built && shown) onShown?.()
+  }, [built, shown, skinVersion, onShown])
 
   // When the car itself goes away, its skin textures go too.
   useEffect(
@@ -206,6 +210,7 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
   // Hand App the camera angles and photos (PhotoPanel.jsx, and preview.jpg when saving).
   useEffect(() => {
     if (!viewRef) return
+    const stickerMeshes = () => liveryMeshes(built, latest.current.bodyIds, noStickerIds).filter(isShown)
     viewRef.current =
       built && shown
         ? {
@@ -216,6 +221,9 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
               controls?.update()
               invalidate()
             },
+            // Fitting a sticker to the body (StickerPanel.jsx): the fields that change.
+            slide: (decal, dx, dy) => slideOnSurface(built, stickerMeshes(), decal, dx, dy),
+            fillPanel: (decal) => fillPanel(built, stickerMeshes(), decal),
             // Taking a photo resizes the canvas, which wipes what's on screen; we only
             // draw on demand, so ask for a new frame or the view stays empty. (The
             // canvas is already back to its size when capturePhoto returns.)
@@ -243,7 +251,7 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
             }
           }
         : null
-  }, [built, shown, camera, controls, gl, scene, viewSize, dpr, invalidate, viewRef])
+  }, [built, shown, camera, controls, gl, scene, viewSize, dpr, invalidate, viewRef, noStickerIds])
 
   if (!built || !shown) return null
   return (
@@ -256,6 +264,8 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
         noStickerIds={noStickerIds}
         selectedId={editor.selectedDecalId}
         placing={Boolean(editor.placingImageId)}
+        brush={editor.brush}
+        onDab={editor.brushDab}
         colorPick={colorPick}
         onPlace={editor.placeSticker}
         onSelect={editor.selectSticker}

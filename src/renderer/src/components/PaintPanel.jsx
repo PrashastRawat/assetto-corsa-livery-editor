@@ -3,23 +3,24 @@
 // shop of a racing game: one part at a time, and painting the rims never
 // touches the tyres or the body.
 
-import { useState } from 'react'
+import { Crosshair } from 'lucide-react'
+import { useContext, useState } from 'react'
 import { FINISHES } from '../three/finishes.js'
 import { layerOf, PARTS } from '../three/paintParts.js'
-import ColorField from './ColorField.jsx'
+import ColorField, { ColorContext } from './ColorField.jsx'
 
 const LAYERS = [{ id: 'body', label: 'Body' }, ...PARTS]
 const labelOf = (id) => LAYERS.find((layer) => layer.id === id)?.label ?? id
 
 function Heading({ children }) {
-  return <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{children}</h3>
+  return <h3 className="text-sm font-semibold text-zinc-100">{children}</h3>
 }
 
 function FinishPicker({ value, onChange, supported }) {
   return (
     <section>
       <Heading>Finish</Heading>
-      <div className="mt-2 grid grid-cols-4 gap-1 rounded-md bg-zinc-900 p-1" role="radiogroup" aria-label="Finish">
+      <div className="mt-2 grid grid-cols-4 gap-1 rounded-md bg-zinc-950 p-1" role="radiogroup" aria-label="Finish">
         {Object.entries(FINISHES).map(([key, { label }]) => (
           <button
             key={key}
@@ -27,7 +28,7 @@ function FinishPicker({ value, onChange, supported }) {
             aria-checked={value === key}
             onClick={() => onChange(key)}
             data-finish={key}
-            className={`rounded px-1 py-1 text-xs ${value === key ? 'bg-rose-600 text-white' : 'text-zinc-300 hover:bg-zinc-800'}`}
+            className={`rounded px-1 py-1 text-xs ${value === key ? 'bg-accent text-ink' : 'text-zinc-300 hover:bg-zinc-800'}`}
           >
             {label}
           </button>
@@ -80,7 +81,7 @@ function MaterialList({ title, layer, materials, edit, onToggle, open, hint }) {
                   </span>
                 </span>
                 {owner && owner !== layer && (
-                  <span className="shrink-0 rounded bg-zinc-800 px-1 text-[10px] text-zinc-400">{labelOf(owner)}</span>
+                  <span className="shrink-0 rounded bg-zinc-800 px-1 text-[11px] text-zinc-400">{labelOf(owner)}</span>
                 )}
               </label>
             </li>
@@ -143,6 +144,12 @@ function PartPanel({ editor, materials, part }) {
   const count = settings.materialIds.length
   const set = (changes, kind) => editor.setPart(part.id, changes, kind ? `${kind}:${part.id}` : undefined)
   const supported = materials.some((m) => settings.materialIds.includes(m.id) && m.hasFinishTexture)
+  const { pickFromCar, picking } = useContext(ColorContext)
+  /** Click a part on the car: it joins (or, clicked again, leaves) this part. */
+  async function pickPart() {
+    const id = await pickFromCar?.('material')
+    if (id != null) editor.toggleLayerMaterial(part.id, id)
+  }
   return (
     <>
       <section className="space-y-3" data-testid="part-panel">
@@ -169,7 +176,7 @@ function PartPanel({ editor, materials, part }) {
               max={100}
               value={Math.round(settings.darkness * 100)}
               onChange={(e) => set({ darkness: Number(e.target.value) / 100, enabled: true }, 'part-darkness')}
-              className="mt-1 w-full accent-rose-500"
+              className="mt-1 w-full accent-accent"
               data-testid="part-darkness"
             />
             <span className="text-zinc-500">
@@ -199,6 +206,18 @@ function PartPanel({ editor, materials, part }) {
 
       {!('darkness' in settings) && <FinishPicker value={settings.finish} onChange={(finish) => set({ finish })} supported={supported} />}
 
+      <button
+        onClick={pickPart}
+        className={`flex w-full items-center justify-center gap-2 rounded px-3 py-1.5 text-sm ${picking ? 'bg-accent text-ink' : 'bg-zinc-800 hover:bg-zinc-700'}`}
+        data-testid="pick-part"
+      >
+        <Crosshair size={16} aria-hidden />
+        {picking ? 'Click a part on the car… (Esc to cancel)' : 'Click a part on the car'}
+      </button>
+      <p className="-mt-3 text-[11px] text-zinc-500">
+        Gives that whole 3D part this colour. Parts that share one material change together. Click it again to take it out.
+      </p>
+
       <section>
         <MaterialList
           title={`${part.label} materials`}
@@ -223,7 +242,7 @@ export default function PaintPanel({ editor, materials, onFocusPart }) {
 
   return (
     <div className="space-y-5 p-4" data-testid="paint-panel">
-      <div className="grid grid-cols-3 gap-1 rounded-md bg-zinc-900 p-1" role="tablist" aria-label="Part of the car">
+      <div className="grid grid-cols-3 gap-1 rounded-md bg-zinc-950 p-1" role="tablist" aria-label="Part of the car">
         {LAYERS.map(({ id, label }) => (
           <button
             key={id}
@@ -235,7 +254,7 @@ export default function PaintPanel({ editor, materials, onFocusPart }) {
             }}
             data-layer={id}
             className={`flex items-center justify-center gap-1 rounded px-1 py-2 text-xs ${
-              layer === id ? 'bg-rose-600 text-white' : 'text-zinc-300 hover:bg-zinc-800'
+              layer === id ? 'bg-accent text-ink' : 'text-zinc-300 hover:bg-zinc-800'
             }`}
           >
             {dotOf(id) && <span className="h-2 w-2 shrink-0 rounded-full border border-white/40" style={{ backgroundColor: dotOf(id) }} />}

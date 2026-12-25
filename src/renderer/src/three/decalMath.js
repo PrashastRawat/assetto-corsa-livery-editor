@@ -52,11 +52,12 @@ export function decalBasis(decal) {
   const height = decal.width * decal.aspect
   // The box the picture is projected through. Car bodies curve INWARDS away
   // from the sticker's centre, so the box reaches deep into the body (to
-  // wrap around curves) but only 3 cm outwards: parts that stick out in
-  // front of the surface, like side mirrors, are not painted. (The shader
-  // also ignores surfaces facing away, so it never shows on the inside.)
+  // wrap around curves) and a little outwards: enough for a body that rises
+  // towards you past a crease (a fender line), but not far enough to paint
+  // parts that stick right out, like side mirrors. (The shader also ignores
+  // surfaces facing away, so it never shows on the inside.)
   const inward = 0.6 * Math.max(width, height) + 0.05
-  const outward = 0.03
+  const outward = 0.03 + 0.2 * Math.max(width, height)
   const depth = inward + outward
   const boxCenter = center.clone().addScaledVector(n, (outward - inward) / 2)
   return { center, boxCenter, n, u, r, width, height, depth }
@@ -147,16 +148,3 @@ export function wrapToPicture(decal) {
   return [(rx * flip) / width, ux / height, (ry * flip) / width, uy / height]
 }
 
-/** The 4 corners of the sticker, a few millimetres above the surface (selection outline). */
-export function decalCorners(decal) {
-  const { center, r, u, n, width, height } = decalBasis(decal)
-  const lift = n.clone().multiplyScalar(0.004)
-  return [
-    [-0.5, -0.5],
-    [0.5, -0.5],
-    [0.5, 0.5],
-    [-0.5, 0.5]
-  ].map(([a, b]) =>
-    center.clone().add(lift).addScaledVector(r, a * width).addScaledVector(u, b * height)
-  )
-}

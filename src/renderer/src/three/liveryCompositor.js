@@ -634,7 +634,13 @@ export class LiveryCompositor {
       if (!Number.isNaN(coords[node * 2])) return [coords[node * 2], coords[node * 2 + 1]]
       const from = nodes.find((n) => !Number.isNaN(coords[n * 2]))
       step.set(P[node * 3] - P[from * 3], P[node * 3 + 1] - P[from * 3 + 1], P[node * 3 + 2] - P[from * 3 + 2])
-      return [coords[from * 2] + step.dot(right), coords[from * 2 + 1] + step.dot(up)]
+      // Keep the step's full length: round a sharp bend, a short flat step
+      // would pull a far corner back into the picture (a long red "fin").
+      const x = step.dot(right)
+      const y = step.dot(up)
+      const flat = Math.hypot(x, y)
+      const scale = flat > 1e-9 ? step.length() / flat : 0
+      return [coords[from * 2] + x * scale, coords[from * 2 + 1] + y * scale]
     }
     const reached = { uvs: [], flat: [] }
     const keepClean = { uvs: [], flat: [] }
@@ -644,15 +650,20 @@ export class LiveryCompositor {
       if (m === undefined || surface.boxes[m].distanceToPoint(center) > radius) continue
       const nodeOf = surface.vertexNode[m]
       const { uv } = mesh.geometry.attributes
-      const index = mesh.geometry.index
-      const triangles = index ? index.count : mesh.geometry.attributes.position.count
+      const index = mesh.geometry.index?.array
+      const triangles = index ? index.length : mesh.geometry.attributes.position.count
       for (let t = 0; t < triangles; t += 3) {
-        const vs = [0, 1, 2].map((k) => (index ? index.getX(t + k) : t + k))
-        const nodes = vs.map((v) => nodeOf[v])
+        // This runs for every triangle near the sticker, for every step of a
+        // drag: nothing is created until a triangle turns out to be needed.
+        const a = index ? index[t] : t
+        const b = index ? index[t + 1] : t + 1
+        const c = index ? index[t + 2] : t + 2
         let target = null
-        if (nodes.some((node) => !Number.isNaN(coords[node * 2]))) target = reached
-        else if (blocked.has(surface.pieces[nodes[0]])) target = keepClean
+        if (!Number.isNaN(coords[nodeOf[a] * 2]) || !Number.isNaN(coords[nodeOf[b] * 2]) || !Number.isNaN(coords[nodeOf[c] * 2])) target = reached
+        else if (blocked.size > 0 && blocked.has(surface.pieces[nodeOf[a]])) target = keepClean
         if (!target) continue
+        const vs = [a, b, c]
+        const nodes = vs.map((v) => nodeOf[v])
         vs.forEach((v, k) => corner[k].fromBufferAttribute(uv, v))
         const shift = mesh.userData.uvWraps ? tileShift(...corner) : null
         for (let k = 0; k < 3; k++) {

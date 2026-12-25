@@ -9,6 +9,11 @@ vi.mock('../src/renderer/src/stickers/sponsors.js', async (importOriginal) => ({
   ...(await importOriginal()),
   renderSponsor: async (spec) => ({ name: 'Sponsor', mime: 'image/png', bytes: new Uint8Array(), sponsor: spec })
 }))
+// The same for text (the numbers).
+vi.mock('../src/renderer/src/stickers/textSticker.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  renderTextSticker: async (spec) => ({ name: spec.text, mime: 'image/png', bytes: new Uint8Array(), text: spec })
+}))
 
 const box = { min: { x: -0.9, y: 0.1, z: -2.1 }, max: { x: 0.9, y: 1.4, z: 2.1 } }
 const rays = []
@@ -42,6 +47,13 @@ describe('designs', () => {
     const items = await designById('door-numbers').make({ surface, accent: '#ffffff', number: ' ' })
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({ mirror: true, fit: 'wrap', picked: { shape: { id: 'number-board' } } })
+  })
+
+  it('numbers use the chosen font, and Racing Sans One when none is chosen', async () => {
+    const [, number] = await designById('door-numbers').make({ surface, accent: '#ffffff', number: '7', font: 'Orbitron' })
+    expect(number.picked.text).toMatchObject({ text: '7', font: 'Orbitron' })
+    const [, roof] = await designById('roof-number').make({ surface, accent: '#ffffff', number: '12' })
+    expect(roof.picked.text.font).toBe('Racing Sans One')
   })
 
   it('two-tone roof: only as long as the highest part of the car', async () => {

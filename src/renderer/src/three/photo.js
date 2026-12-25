@@ -10,8 +10,8 @@ import * as THREE from 'three'
 
 /** Camera angles: where the camera sits, as parts of the "fit the whole car" distance. */
 export const ANGLES = {
-  front34: { label: 'Front ¾', x: 0.62, y: 0.28, z: 0.73 },
-  rear34: { label: 'Rear ¾', x: 0.62, y: 0.28, z: -0.73 },
+  front34: { label: 'Front ¾', x: 0.62, y: 0.17, z: 0.73 },
+  rear34: { label: 'Rear ¾', x: 0.62, y: 0.17, z: -0.73 },
   side: { label: 'Side', x: 1, y: 0.12, z: 0 },
   front: { label: 'Front', x: 0, y: 0.2, z: 1 },
   rear: { label: 'Rear', x: 0, y: 0.2, z: -1 },
@@ -51,7 +51,7 @@ export function partView(part, carSize, fov, aspect) {
   if (part === 'rims' || part === 'calipers') {
     return { position: new THREE.Vector3(w * 1.35, h * 0.35, l * 0.55), target: new THREE.Vector3(w * 0.45, h * 0.25, l * 0.3) }
   }
-  if (part === 'lights') {
+  if (part === 'lights' || part === 'details') { // the grille is at the front too
     return { position: new THREE.Vector3(w * 0.5, h * 0.6, l * 1.05), target: new THREE.Vector3(0, h * 0.35, l * 0.45) }
   }
   return anglePosition(part === 'windows' ? 'side' : 'front34', carSize, fov, aspect)

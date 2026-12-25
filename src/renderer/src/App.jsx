@@ -3,9 +3,10 @@
 //
 // Layout once a folder is chosen:
 //   ┌──────────────────── TopBar ─────────────────────┐
-//   │ CarList │  3D view (CarViewer)   [toolbar] │ Skins       │
-//   │         │                                  │ Paint/Stickers/Model │
+//   │ CarList │  3D view (CarViewer)   [toolbar] │ Skins / Paint / Designs │
+//   │         │  [car name]           [lighting] │ / Stickers / Model      │
 //   └─────────┴──────────────────────────────────┴─────────────┘
+// The car list closes when a car opens ("Cars" in the top bar shows it again).
 //
 // The livery being edited lives in the useLiveryEditor hook; skins in
 // useSkins; the car model in useCarModel; saving in useSkinSaving.
@@ -14,17 +15,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CarList from './components/CarList.jsx'
 import CarLoadError from './components/CarLoadError.jsx'
 import { ColorContext } from './components/ColorField.jsx'
-import EditorSidebar from './components/EditorSidebar.jsx'
+import EditorSidebar, { SIDEBAR } from './components/EditorSidebar.jsx'
 import EditorToolbar from './components/EditorToolbar.jsx'
+import LightSwitch from './components/LightSwitch.jsx'
 import LoadProgress from './components/LoadProgress.jsx'
 import Notice from './components/Notice.jsx'
 import PhotoPanel from './components/PhotoPanel.jsx'
 import SaveSkinDialog from './components/SaveSkinDialog.jsx'
+import StartScreen from './components/StartScreen.jsx'
 import TopBar from './components/TopBar.jsx'
 import Tour, { TOUR_SEEN } from './components/Tour.jsx'
 import WelcomeScreen from './components/WelcomeScreen.jsx'
 import CarViewer from './components/viewer/CarViewer.jsx'
 import { useCarModel } from './hooks/useCarModel.js'
+import { useCarPicks } from './hooks/useCarPicks.js'
 import { useEditorShortcuts } from './hooks/useEditorShortcuts.js'
 import { emptyEdit, useLiveryEditor } from './hooks/useLiveryEditor.js'
 import { useSkinSaving } from './hooks/useSkinSaving.js'
@@ -58,12 +62,15 @@ export default function App() {
   const car = useCarModel(selectedCarId, selectedKn5)
   const skin = useSkins(selectedCarId)
   const editor = useLiveryEditor()
+  const picks = useCarPicks() // favourite and recently opened cars
+  const { addRecent } = picks
   const liveryRef = useRef(null) // filled by the 3D view: { exportSkin }
   const viewRef = useRef(null) // filled by the 3D view: { setAngle, capture } (photos)
   const [photoMode, setPhotoMode] = useState(false)
   const [photoSaving, setPhotoSaving] = useState(false)
-  const [background, setBackground] = useState('#16181d')
+  const [background, setBackground] = useState('studio')
   const [showOriginal, setShowOriginal] = useState(false) // "Before": held button or B key
+  const [listOpen, setListOpen] = useState(false) // the car list, while a car is open
   const [spin, setSpin] = useState(false) // showroom turntable
   const [touring, setTouring] = useState(false) // the guided tour is showing
 
@@ -144,18 +151,24 @@ export default function App() {
   // While picking, the next click on the car answers this request (StickerTool).
   const [pickRequest, setPickRequest] = useState(null) // { resolve } or null
   const [recentColors, setRecentColors] = useState([]) // picked from the car, newest first
+  // kind 'material': resolve with the clicked part's material id instead of its colour.
   const pickFromCar = useCallback(
-    () =>
+    (kind = 'color') =>
       new Promise((resolve) => {
         setPickRequest((current) => {
           current?.resolve(null) // a new pick replaces an unfinished one
-          return { resolve }
+          return { resolve, kind }
         })
       }),
     []
   )
   const finishPick = useCallback(
-    (color) => {
+    (color, materialId = null) => {
+      if (pickRequest?.kind === 'material') {
+        pickRequest.resolve(color ? materialId : null)
+        setPickRequest(null)
+        return
+      }
       pickRequest?.resolve(color)
       setPickRequest(null)
       if (color) setRecentColors((list) => [color, ...list.filter((c) => c !== color)].slice(0, 8))
@@ -233,8 +246,10 @@ export default function App() {
       setSelectedCarId(id)
       setSelectedKn5(cars.find((c) => c.id === id)?.defaultKn5 ?? null)
       setMessage(null)
+      addRecent(id)
+      setListOpen(false) // the car gets the room; "Cars" in the top bar brings the list back
     },
-    [cars, selectedCarId, confirmDiscard]
+    [cars, selectedCarId, confirmDiscard, addRecent]
   )
 
   const selectKn5 = (file) => confirmDiscard() && setSelectedKn5(file)
@@ -369,21 +384,26 @@ export default function App() {
   const puttingOnSkin = car.stage === 'ready' && !carShown
   // Switching to another skin while the car is on screen.
   const skinLoading = carShown && skin.pending
+  const onLight = background === '#ffffff' || background === '#e5e7eb' // dark text over a light backdrop
   const loadingSkinId = skin.pending ? skin.selectedSkinId : null
 
   return (
     <ColorContext.Provider value={colorContext}>
     <div className="flex h-full flex-col">
-      <TopBar acFolder={acFolder} onChooseFolder={chooseFolder} onHelp={carShown ? () => setTouring(true) : null} />
+      <TopBar acFolder={acFolder} onChooseFolder={chooseFolder} onHelp={carShown ? () => setTouring(true) : null} listOpen={listOpen} onToggleList={selectedCar ? () => setListOpen((open) => !open) : null} />
       <div className="flex min-h-0 flex-1">
-        <CarList
-          cars={cars}
-          status={carsStatus}
-          hiddenWithoutModel={hiddenWithoutModel}
-          unreachable={unreachable}
-          selectedCarId={selectedCarId}
-          onSelect={selectCar}
-        />
+        {(!selectedCar || listOpen) && (
+          <CarList
+            cars={cars}
+            status={carsStatus}
+            hiddenWithoutModel={hiddenWithoutModel}
+            unreachable={unreachable}
+            selectedCarId={selectedCarId}
+            onSelect={selectCar}
+            favourites={picks.favourites}
+            onToggleFavourite={picks.toggleFavourite}
+          />
+        )}
 
         {/* @container: the toolbar shows its buttons' names only when this area is wide enough. */}
         <main className="@container relative min-w-0 flex-1">
@@ -408,28 +428,8 @@ export default function App() {
                 }}
               />
 
-              {/* Car name + model file picker (left) and toolbar (right), over the 3D view;
-                  photo mode's bar below them. In a narrow window the toolbar moves under the name. */}
-              <div className="pointer-events-none absolute inset-x-4 top-3 z-10 flex flex-wrap items-start justify-between gap-3">
-                <div className="pointer-events-auto rounded-md bg-zinc-950/70 px-3 py-2 backdrop-blur">
-                  <h2 className="text-base font-semibold leading-tight" data-testid="car-title">
-                    {selectedCar.name}
-                  </h2>
-                  <select
-                    value={selectedKn5 ?? ''}
-                    onChange={(e) => selectKn5(e.target.value)}
-                    className="mt-1 max-w-64 rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 text-xs text-zinc-300"
-                    title="Which .kn5 file of this car to show"
-                    data-testid="kn5-select"
-                  >
-                    {selectedCar.kn5Files.map((f) => (
-                      <option key={f.file} value={f.file}>
-                        {f.file} ({(f.sizeBytes / 1024 / 1024).toFixed(1)} MB)
-                        {f.file === selectedCar.defaultKn5 ? ' – main model' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              {/* The toolbar, over the 3D view; photo mode's bar below it. */}
+              <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-wrap items-start justify-end gap-3">
                 {carShown && (
                   <EditorToolbar
                     editor={editor}
@@ -446,8 +446,6 @@ export default function App() {
                 {carShown && photoMode && (
                   <div className="flex basis-full justify-end">
                     <PhotoPanel
-                      background={background}
-                      onBackground={setBackground}
                       onAngle={(name) => viewRef.current?.setAngle(name)}
                       onSave={savePhoto}
                       onCard={saveLiveryCard}
@@ -483,7 +481,7 @@ export default function App() {
 
               {pickRequest && (
                 <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center">
-                  <span className="rounded-full bg-rose-600 px-4 py-1.5 text-sm font-medium text-white shadow-lg" data-testid="picking-banner">
+                  <span className="rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-ink shadow-lg" data-testid="picking-banner">
                     Click the car to pick a colour · Esc to cancel
                   </span>
                 </div>
@@ -491,28 +489,49 @@ export default function App() {
 
               {skinLoading && (
                 <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center">
-                  <span className="animate-pulse rounded-full bg-zinc-950/80 px-4 py-1.5 text-sm text-zinc-200" data-testid="skin-loading-banner">
+                  <span className="animate-pulse rounded-full bg-zinc-950/90 px-4 py-1.5 text-sm text-zinc-200" data-testid="skin-loading-banner">
                     Loading skin…
                   </span>
                 </div>
               )}
 
-              {carShown && (
-                <p className="pointer-events-none absolute bottom-3 left-4 text-xs text-zinc-500">
-                  Drag to orbit · right-drag to pan · scroll to zoom
-                </p>
-              )}
+              {/* Bottom: the car's name and model file (left), the lighting (right). */}
+              <div className="pointer-events-none absolute inset-x-5 bottom-4 flex flex-wrap items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className={`font-wide text-3xl leading-tight ${onLight ? 'text-zinc-950' : 'text-zinc-100'}`} data-testid="car-title">
+                    {selectedCar.name}
+                  </h2>
+                  <div className={`mt-1 flex items-center gap-3 text-xs ${onLight ? 'text-zinc-700' : 'text-zinc-400'}`}>
+                    {selectedCar.kn5Files.length > 1 && (
+                      <select
+                        value={selectedKn5 ?? ''}
+                        onChange={(e) => selectKn5(e.target.value)}
+                        className="pointer-events-auto max-w-56 rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 text-xs text-zinc-300"
+                        title="Which .kn5 file of this car to show"
+                        data-testid="kn5-select"
+                      >
+                        {selectedCar.kn5Files.map((f) => (
+                          <option key={f.file} value={f.file}>
+                            {f.file} ({(f.sizeBytes / 1024 / 1024).toFixed(1)} MB)
+                            {f.file === selectedCar.defaultKn5 ? ' – main model' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {carShown && <p>Drag to orbit · right-drag to pan · scroll to zoom</p>}
+                  </div>
+                </div>
+                {carShown && <LightSwitch background={background} onBackground={setBackground} />}
+              </div>
             </>
           ) : (
-            <div className="flex h-full items-center justify-center text-zinc-500">
-              Pick a car on the left.
-            </div>
+            <StartScreen cars={cars} recent={picks.recent} favourites={picks.favourites} onSelect={selectCar} />
           )}
 
           {errorNotice && <div className="absolute inset-x-4 top-4 z-10">{errorNotice}</div>}
 
           {message && (
-            <div className="absolute inset-x-4 bottom-10 z-10" data-testid="message">
+            <div className="absolute inset-x-4 bottom-24 z-10 mx-auto max-w-2xl" data-testid="message">
               <Notice kind={message.kind} title={message.title} onClose={() => setMessage(null)}>
                 {message.text}
               </Notice>
@@ -520,6 +539,7 @@ export default function App() {
           )}
         </main>
 
+        {selectedCar && !carShown && <aside className={SIDEBAR} />}
         {carShown && (
           <EditorSidebar
             skin={skin}
@@ -531,6 +551,7 @@ export default function App() {
             onFocusPart={(part) => viewRef.current?.flyTo(part)}
             loaded={loaded}
             built={car.built}
+            view={viewRef}
             onError={(text) => setMessage({ kind: 'error', title: 'Couldn’t add the sticker', text })}
           />
         )}

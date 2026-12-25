@@ -12,6 +12,8 @@ export const IPC = {
   pickAcFolder: 'acFolder:pick',
   /** List the cars in <AC folder>/content/cars. */
   listCars: 'cars:list',
+  /** A small picture of a car (from its first skin's preview.jpg), or null. */
+  carPreview: 'cars:preview',
   /** Read and parse one car's .kn5 model file. */
   loadCarModel: 'car:loadModel',
   /** List one car's skins (name, number, icon, texture file names). */

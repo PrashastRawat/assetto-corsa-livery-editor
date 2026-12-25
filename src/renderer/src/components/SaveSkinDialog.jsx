@@ -33,7 +33,7 @@ export default function SaveSkinDialog({ car, baseSkin, saving, error, onClose, 
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={60}
-            className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 outline-none focus:border-rose-500"
+            className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 outline-none focus:border-accent"
             data-testid="skin-name"
           />
         </label>
@@ -51,7 +51,7 @@ export default function SaveSkinDialog({ car, baseSkin, saving, error, onClose, 
           <button
             type="submit"
             disabled={!canSave}
-            className="rounded bg-rose-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-rose-500 disabled:opacity-40"
+            className="rounded bg-accent px-4 py-1.5 text-sm font-medium text-ink hover:bg-accent-hot disabled:opacity-40"
             data-testid="save-skin-confirm"
           >
             {saving ? 'Saving…' : 'Save skin'}

@@ -10,6 +10,7 @@ import { IPC } from '@shared/ipcChannels.js'
 import { resolveAcRoot } from './acFolder.js'
 import { AppError } from './appError.js'
 import { loadCarModel } from './carModel.js'
+import { carPreview } from './carPreview.js'
 import { listCars } from './cars.js'
 import { Kn5Error } from './kn5/Kn5Error.js'
 import { loadSettings, saveSettings } from './settings.js'
@@ -73,6 +74,7 @@ export function registerIpcHandlers() {
   })
 
   handle(IPC.listCars, async () => listCars(await requireAcFolder()))
+  handle(IPC.carPreview, async (_event, { carId }) => carPreview(await requireAcFolder(), carId))
 
   // Progress updates are pushed to the window with webContents.send while the
   // file is read; the final result comes back as the normal reply.

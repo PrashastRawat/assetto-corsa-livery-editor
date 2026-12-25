@@ -1,9 +1,11 @@
-// The right-hand side: the skin list, then four tabs.
+// The right-hand side: a rail of tabs next to the 3D view, and the chosen tab.
+//   Skins     the car's skins to start from      (SkinPicker)
 //   Paint     body and parts (rims...): colour, finish, materials (PaintPanel)
 //   Designs   ready-made looks, one click each   (DesignsPanel)
 //   Stickers  add / adjust stickers             (StickerPanel)
 //   Model     facts about the kn5 file          (ModelInfo)
 
+import { Box, PaintBucket, Shapes, Sticker, SwatchBook } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import DesignsPanel from './DesignsPanel.jsx'
 import ModelInfo from './ModelInfo.jsx'
@@ -12,14 +14,19 @@ import SkinPicker from './SkinPicker.jsx'
 import StickerPanel from './StickerPanel.jsx'
 
 const TABS = [
-  ['paint', 'Paint'],
-  ['designs', 'Designs'],
-  ['stickers', 'Stickers'],
-  ['model', 'Model']
+  ['skins', 'Skins', SwatchBook],
+  ['paint', 'Paint', PaintBucket],
+  ['designs', 'Designs', Shapes],
+  ['stickers', 'Stickers', Sticker],
+  ['model', 'Model', Box]
 ]
 
-export default function EditorSidebar({ skin, loadingSkinId, skinProblems, onSelectSkin, editor, materials, loaded, built, onError, onFocusPart }) {
-  const [tab, setTab] = useState('paint')
+/** The sidebar's place, kept free while a car loads so the 3D view doesn't jump. */
+export const SIDEBAR = 'w-[25.5rem] shrink-0 border-l border-zinc-800 bg-zinc-900'
+
+export default function EditorSidebar({ skin, loadingSkinId, skinProblems, onSelectSkin, editor, materials, loaded, built, view, onError, onFocusPart }) {
+  const [tab, setTab] = useState('skins')
+  const stickers = editor.edit.decals.filter((d) => !d.brush).length
 
   // Picking a sticker (on the car or while placing one) opens its tab.
   useEffect(() => {
@@ -27,41 +34,43 @@ export default function EditorSidebar({ skin, loadingSkinId, skinProblems, onSel
   }, [editor.selectedDecalId, editor.placingImageId])
 
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-l border-zinc-800 bg-zinc-950/60" data-testid="editor-sidebar">
-      <SkinPicker
-        skins={skin.skins}
-        status={skin.status}
-        selectedSkinId={skin.selectedSkinId}
-        loadingSkinId={loadingSkinId}
-        onSelect={onSelectSkin}
-        error={skin.error}
-        problems={skinProblems}
-      />
-
-      <div role="tablist" className="flex shrink-0 border-b border-zinc-800 px-2">
-        {TABS.map(([key, label]) => (
+    <aside className={`flex ${SIDEBAR}`} data-testid="editor-sidebar">
+      <div role="tablist" aria-orientation="vertical" className="flex w-[4.75rem] shrink-0 flex-col bg-zinc-950">
+        {TABS.map(([key, label, Icon]) => (
           <button
             key={key}
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             data-tab={key}
-            className={`flex-1 border-b-2 px-2 py-2 text-sm ${
-              tab === key ? 'border-rose-500 text-zinc-100' : 'border-transparent text-zinc-400 hover:text-zinc-200'
+            className={`relative flex h-[4.25rem] flex-col items-center justify-center gap-1.5 text-xs focus-visible:-outline-offset-2 ${
+              tab === key ? 'bg-accent font-semibold text-ink' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'
             }`}
           >
+            <Icon size={21} strokeWidth={1.75} aria-hidden />
             {label}
-            {key === 'stickers' && editor.edit.decals.length > 0 && (
-              <span className="ml-1 text-xs text-zinc-500">{editor.edit.decals.length}</span>
+            {key === 'stickers' && stickers > 0 && (
+              <span className={`absolute right-2 top-1.5 min-w-4 rounded-sm px-1 text-[11px] leading-4 ${tab === key ? 'bg-ink text-accent' : 'bg-zinc-700 text-zinc-100'}`}>{stickers}</span>
             )}
           </button>
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-w-0 flex-1 overflow-y-auto">
+        {tab === 'skins' && (
+          <SkinPicker
+            skins={skin.skins}
+            status={skin.status}
+            selectedSkinId={skin.selectedSkinId}
+            loadingSkinId={loadingSkinId}
+            onSelect={onSelectSkin}
+            error={skin.error}
+            problems={skinProblems}
+          />
+        )}
         {tab === 'paint' && <PaintPanel editor={editor} materials={materials} onFocusPart={onFocusPart} />}
         {tab === 'designs' && <DesignsPanel editor={editor} built={built} />}
-        {tab === 'stickers' && <StickerPanel editor={editor} onError={onError} />}
+        {tab === 'stickers' && <StickerPanel editor={editor} view={view} onError={onError} />}
         {tab === 'model' && <ModelInfo loaded={loaded} built={built} skinFiles={skin.skinData?.textures} />}
       </div>
     </aside>

@@ -1,8 +1,9 @@
-// The History list (toolbar 🕘): every step of this edit, newest first.
+// The History list (in the toolbar): every step of this edit, newest first.
 // Click a step to go back (or forward) to how the livery was right after
 // it; nothing is lost, the other steps stay in the list until you change
 // something new, just like Undo and Redo.
 
+import { History } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 export default function HistoryMenu({ editor }) {
@@ -31,13 +32,13 @@ export default function HistoryMenu({ editor }) {
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className={`whitespace-nowrap rounded px-2.5 py-1 text-sm ${open ? 'bg-zinc-700 text-white' : 'hover:bg-zinc-800'}`}
+        className={`flex items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1.5 text-sm ${open ? 'bg-zinc-700 text-white' : 'hover:bg-zinc-800'}`}
         title="History: every step, click one to go back to it"
         aria-label="History"
         data-testid="history"
       >
         {/* The name hides when the 3D view is narrow, like EditorToolbar's Label. */}
-        🕘<span className="ml-1 hidden @min-[66rem]:inline">History</span>
+        <History size={16} aria-hidden /><span className="hidden @min-[66rem]:inline">History</span>
       </button>
       {open && (
           <ol
@@ -51,13 +52,13 @@ export default function HistoryMenu({ editor }) {
                   <button
                     onClick={() => editor.jumpTo(step.index)}
                     className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-zinc-800 ${
-                      step.index === current ? 'bg-rose-600/20 text-zinc-100' : undone ? 'italic text-zinc-500' : 'text-zinc-300'
+                      step.index === current ? 'bg-accent/15 text-zinc-100' : undone ? 'italic text-zinc-500' : 'text-zinc-300'
                     }`}
                     data-step={step.index}
                   >
                     <span className="w-6 shrink-0 text-right text-[11px] text-zinc-500">{step.index}</span>
                     <span className="min-w-0 flex-1 truncate">{step.label}</span>
-                    {step.index === current && <span className="text-[11px] text-rose-300">now</span>}
+                    {step.index === current && <span className="text-[11px] text-accent">now</span>}
                     {undone && <span className="text-[11px]">undone</span>}
                   </button>
                 </li>

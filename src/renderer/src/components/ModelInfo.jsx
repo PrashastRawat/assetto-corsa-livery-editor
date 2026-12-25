@@ -23,7 +23,7 @@ export default function ModelInfo({ loaded, built, skinFiles }) {
   const problems = (built?.textureProblems ?? []).filter((p) => !fromSkin.has(p.texture.toLowerCase()))
   return (
     <section className="p-4 text-xs" data-testid="model-info">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-400">Model</h2>
+      <h2 className="font-wide text-lg text-zinc-100">Model</h2>
       <dl className="mt-3 space-y-1">
         <Row label="File" value={loaded.kn5File} />
         <Row label="Size" value={mb(loaded.fileSizeBytes)} />
@@ -57,7 +57,7 @@ export default function ModelInfo({ loaded, built, skinFiles }) {
       {model.warnings.length > 0 && (
         <ul className="mt-4 space-y-1 text-amber-200">
           {model.warnings.map((w) => (
-            <li key={w}>⚠ {w}</li>
+            <li key={w}>{w}</li>
           ))}
         </ul>
       )}
