@@ -20,11 +20,11 @@ import { LiveryCompositor, liveryMeshes } from '../../three/liveryCompositor.js'
 import { noStickerMaterialIds, PART_IDS } from '../../three/paintParts.js'
 import { anglePosition, capturePhoto, partView } from '../../three/photo.js'
 import { applySkinTextures, createSkinTextureSet } from '../../three/skinTextures.js'
-import { fillPanel, slideOnSurface } from '../../three/stickerPlacement.js'
+import { aroundPiece, fillPanel } from '../../three/stickerPlacement.js'
 import { createStickerTexture } from '../../three/stickerTexture.js'
 import StickerTool from './StickerTool.jsx'
 
-export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, viewRef, colorPick, showOriginal, onBuilt, onBuildError, onSkinApplied, onShown }) {
+export default function CarModel({ model, skinData, skinPending, edit, images, editor, liveryRef, viewRef, colorPick, cutting, onCutLine, showOriginal, onBuilt, onBuildError, onSkinApplied, onShown }) {
   const gl = useThree((state) => state.gl)
   const camera = useThree((state) => state.camera)
   const controls = useThree((state) => state.controls)
@@ -77,7 +77,6 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
     const { position, target } = anglePosition('front34', built.size, camera.fov, camera.aspect)
     camera.position.copy(position)
     camera.near = Math.max(0.01, position.length() / 200)
-    camera.far = position.length() * 30
     camera.updateProjectionMatrix()
     if (controls) {
       controls.target.copy(target)
@@ -207,7 +206,7 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
         : null
   }, [built, shown, compositor, gl, liveryRef])
 
-  // Hand App the camera angles and photos (PhotoPanel.jsx, and preview.jpg when saving).
+  // Hand App the camera angles and photos (ShowBar.jsx, and preview.jpg when saving).
   useEffect(() => {
     if (!viewRef) return
     const stickerMeshes = () => liveryMeshes(built, latest.current.bodyIds, noStickerIds).filter(isShown)
@@ -222,7 +221,7 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
               invalidate()
             },
             // Fitting a sticker to the body (StickerPanel.jsx): the fields that change.
-            slide: (decal, dx, dy) => slideOnSurface(built, stickerMeshes(), decal, dx, dy),
+            around: (decal, changes) => aroundPiece(built, stickerMeshes(), decal, changes),
             fillPanel: (decal) => fillPanel(built, stickerMeshes(), decal),
             // Taking a photo resizes the canvas, which wipes what's on screen; we only
             // draw on demand, so ask for a new frame or the view stays empty. (The
@@ -267,6 +266,9 @@ export default function CarModel({ model, skinData, skinPending, edit, images, e
         brush={editor.brush}
         onDab={editor.brushDab}
         colorPick={colorPick}
+        cutting={cutting}
+        pictureAt={(decal, point, hit) => compositor.pictureAt(decal, point, hit)}
+        onCutLine={onCutLine}
         onPlace={editor.placeSticker}
         onSelect={editor.selectSticker}
         onMove={(id, position) => editor.updateSticker(id, position, `move:${id}`)}

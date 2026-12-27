@@ -2,10 +2,10 @@
 // show. Child components receive data and callbacks as "props".
 //
 // Layout once a folder is chosen:
-//   ┌──────────────────── TopBar ─────────────────────┐
-//   │ CarList │  3D view (CarViewer)   [toolbar] │ Skins / Paint / Designs │
-//   │         │  [car name]           [lighting] │ / Stickers / Model      │
-//   └─────────┴──────────────────────────────────┴─────────────┘
+//   ┌───────────────────────────── TopBar ──────────────────────────┐
+//   │ CarList │  3D view (CarViewer)   [toolbar] │ Skins / Paint /   │
+//   │         │  [car name]              [place] │ Designs / Stickers│
+//   └─────────┴──────────────────────────────────┴───────────────────┘
 // The car list closes when a car opens ("Cars" in the top bar shows it again).
 //
 // The livery being edited lives in the useLiveryEditor hook; skins in
@@ -15,13 +15,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CarList from './components/CarList.jsx'
 import CarLoadError from './components/CarLoadError.jsx'
 import { ColorContext } from './components/ColorField.jsx'
+import CutBar from './components/CutBar.jsx'
 import EditorSidebar, { SIDEBAR } from './components/EditorSidebar.jsx'
 import EditorToolbar from './components/EditorToolbar.jsx'
-import LightSwitch from './components/LightSwitch.jsx'
 import LoadProgress from './components/LoadProgress.jsx'
 import Notice from './components/Notice.jsx'
-import PhotoPanel from './components/PhotoPanel.jsx'
+import PlacePicker from './components/PlacePicker.jsx'
 import SaveSkinDialog from './components/SaveSkinDialog.jsx'
+import ShowBar from './components/ShowBar.jsx'
 import StartScreen from './components/StartScreen.jsx'
 import TopBar from './components/TopBar.jsx'
 import Tour, { TOUR_SEEN } from './components/Tour.jsx'
@@ -36,6 +37,7 @@ import { useSkins } from './hooks/useSkins.js'
 import { liveryColors } from './liveryColors.js'
 import { makeLiveryCard } from './liveryCard.js'
 import { editFromProject } from './skinProject.js'
+import { cutPicture, trimAfterCut } from './stickers/cut.js'
 import { cleanShapeSpec } from './stickers/shapes.js'
 import { cleanSponsorSpec } from './stickers/sponsors.js'
 import { cleanTextSpec } from './stickers/textSticker.js'
@@ -66,9 +68,12 @@ export default function App() {
   const { addRecent } = picks
   const liveryRef = useRef(null) // filled by the 3D view: { exportSkin }
   const viewRef = useRef(null) // filled by the 3D view: { setAngle, capture } (photos)
-  const [photoMode, setPhotoMode] = useState(false)
+  const [show, setShow] = useState(false) // show mode: only the car, on the whole screen
+  const [cutting, setCutting] = useState(null) // { id } of the sticker being cut on the car (a new object = start the line again)
+  const [cutLine, setCutLine] = useState(null) // the closed line, points on its picture
+  const [cutBusy, setCutBusy] = useState(false)
   const [photoSaving, setPhotoSaving] = useState(false)
-  const [background, setBackground] = useState('studio')
+  const [background, setBackground] = useState('studio') // where the car stands (three/places.js)
   const [showOriginal, setShowOriginal] = useState(false) // "Before": held button or B key
   const [listOpen, setListOpen] = useState(false) // the car list, while a car is open
   const [spin, setSpin] = useState(false) // showroom turntable
@@ -194,6 +199,76 @@ export default function App() {
     }),
     [editor.edit, editor.images, recentColors, pickFromCar, pickRequest]
   )
+
+  // --- cutting a sticker on the car (CutBar.jsx, viewer/StickerTool.jsx) -------
+
+  const startCut = useCallback((id) => {
+    setCutLine(null)
+    setCutting(id ? { id } : null)
+  }, [])
+  // The sticker went away or another one was selected: stop cutting.
+  useEffect(() => {
+    if (cutting && editor.selectedDecalId !== cutting.id) startCut(null)
+  }, [cutting, editor.selectedDecalId, startCut])
+
+  const applyCut = async (keepInside) => {
+    const decal = editor.edit.decals.find((d) => d.id === cutting.id)
+    const image = editor.images.get(decal?.imageId)
+    if (!image) return startCut(null)
+    const trim = trimAfterCut(cutLine, keepInside, decal.trim)
+    if (!trim) {
+      startCut(cutting.id)
+      setMessage({ kind: 'warning', title: 'Nothing to cut there', text: 'Draw the line over the sticker itself.' })
+      return
+    }
+    setCutBusy(true)
+    try {
+      await editor.cutSticker(decal.id, await cutPicture(image, cutLine, keepInside), { trim })
+      setMessage(null)
+    } catch (err) {
+      setMessage({ kind: 'error', title: 'Couldn’t cut the sticker', text: err.message })
+    } finally {
+      setCutBusy(false)
+      startCut(null)
+    }
+  }
+
+  // --- show mode --------------------------------------------------------------
+
+  const { selectSticker, cancelPlacing, setBrush } = editor
+  const openShow = useCallback(() => {
+    selectSticker(null)
+    cancelPlacing()
+    setBrush(null)
+    setMessage(null)
+    setShow(true)
+    setSpin(true)
+    // (If full screen is refused, the car still fills the window.)
+    document.documentElement.requestFullscreen().catch(() => {})
+  }, [selectSticker, cancelPlacing, setBrush])
+  const closeShow = useCallback(() => {
+    setShow(false)
+    setSpin(false)
+    if (document.fullscreenElement) document.exitFullscreen()
+  }, [])
+
+  // Esc: leave show mode, or stop cutting. In full screen Esc never reaches the page; leaving it does.
+  useEffect(() => {
+    if (!show && !cutting) return undefined
+    const stop = () => (show ? closeShow() : startCut(null))
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      stop()
+    }
+    const onFullscreen = () => show && !document.fullscreenElement && closeShow()
+    window.addEventListener('keydown', onKey, true)
+    document.addEventListener('fullscreenchange', onFullscreen)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('fullscreenchange', onFullscreen)
+    }
+  }, [show, cutting, closeShow, startCut])
 
   // Hold B to see the car before your changes (not while typing in a text box).
   useEffect(() => {
@@ -353,7 +428,7 @@ export default function App() {
     if (!seen) setTouring(true)
   }, [carShown])
   useEditorShortcuts(editor, {
-    enabled: carShown && !saveAsOpen && !saving.saving,
+    enabled: carShown && !saveAsOpen && !saving.saving && !show && !cutBusy,
     onSave: () => (canUpdate ? editor.dirty && saveUpdate() : openSaveAs())
   })
 
@@ -384,15 +459,16 @@ export default function App() {
   const puttingOnSkin = car.stage === 'ready' && !carShown
   // Switching to another skin while the car is on screen.
   const skinLoading = carShown && skin.pending
-  const onLight = background === '#ffffff' || background === '#e5e7eb' // dark text over a light backdrop
+  const placing = editor.placingImageId ? editor.images.get(editor.placingImageId) : null
+  const cutImage = cutting && editor.images.get(editor.edit.decals.find((d) => d.id === cutting.id)?.imageId)
   const loadingSkinId = skin.pending ? skin.selectedSkinId : null
 
   return (
     <ColorContext.Provider value={colorContext}>
     <div className="flex h-full flex-col">
-      <TopBar acFolder={acFolder} onChooseFolder={chooseFolder} onHelp={carShown ? () => setTouring(true) : null} listOpen={listOpen} onToggleList={selectedCar ? () => setListOpen((open) => !open) : null} />
+      {!show && <TopBar acFolder={acFolder} onChooseFolder={chooseFolder} onHelp={carShown ? () => setTouring(true) : null} listOpen={listOpen} onToggleList={selectedCar ? () => setListOpen((open) => !open) : null} />}
       <div className="flex min-h-0 flex-1">
-        {(!selectedCar || listOpen) && (
+        {(!selectedCar || listOpen) && !show && (
           <CarList
             cars={cars}
             status={carsStatus}
@@ -417,6 +493,8 @@ export default function App() {
                 liveryRef={liveryRef}
                 viewRef={viewRef}
                 colorPick={pickRequest ? finishPick : null}
+                cutting={cutting}
+                onCutLine={setCutLine}
                 showOriginal={showOriginal}
                 spin={spin}
                 background={background}
@@ -428,31 +506,18 @@ export default function App() {
                 }}
               />
 
-              {/* The toolbar, over the 3D view; photo mode's bar below it. */}
+              {/* The toolbar, over the 3D view. */}
               <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-wrap items-start justify-end gap-3">
-                {carShown && (
+                {carShown && !show && (
                   <EditorToolbar
                     editor={editor}
                     canUpdate={canUpdate}
                     saving={saving.saving}
                     onSave={saveUpdate}
                     onSaveAs={openSaveAs}
-                    onPhoto={() => setPhotoMode((on) => !on)}
+                    onShow={openShow}
                     onCompare={setShowOriginal}
-                    spin={spin}
-                    onSpin={() => setSpin((on) => !on)}
                   />
-                )}
-                {carShown && photoMode && (
-                  <div className="flex basis-full justify-end">
-                    <PhotoPanel
-                      onAngle={(name) => viewRef.current?.setAngle(name)}
-                      onSave={savePhoto}
-                      onCard={saveLiveryCard}
-                      saving={photoSaving}
-                      onClose={() => setPhotoMode(false)}
-                    />
-                  </div>
                 )}
               </div>
 
@@ -482,8 +547,23 @@ export default function App() {
               {pickRequest && (
                 <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center">
                   <span className="rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-ink shadow-lg" data-testid="picking-banner">
-                    Click the car to pick a colour · Esc to cancel
+                    {pickRequest.kind === 'material' ? 'Click a part of the car' : 'Click the car to pick a colour'} · Esc to cancel
                   </span>
+                </div>
+              )}
+
+              {placing && !pickRequest && (
+                <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center">
+                  <span className="pointer-events-auto flex items-center gap-3 rounded-full bg-accent py-1.5 pl-4 pr-1.5 text-sm font-medium text-ink shadow-lg" data-testid="placing-hint">
+                    Click the car where “{placing.name}” should go
+                    <button onClick={editor.cancelPlacing} className="rounded-full bg-ink px-3 py-1 text-accent hover:bg-zinc-800">Cancel</button>
+                  </span>
+                </div>
+              )}
+
+              {cutting && (
+                <div className="pointer-events-none absolute inset-x-4 top-20 z-40 flex justify-center">
+                  <CutBar ready={Boolean(cutLine)} busy={cutBusy} plainAfter={Boolean(cutImage?.text || cutImage?.shape || cutImage?.sponsor)} onCut={applyCut} onAgain={() => startCut(cutting.id)} onCancel={() => startCut(null)} />
                 </div>
               )}
 
@@ -495,34 +575,35 @@ export default function App() {
                 </div>
               )}
 
-              {/* Bottom: the car's name and model file (left), the lighting (right). */}
-              <div className="pointer-events-none absolute inset-x-5 bottom-4 flex flex-wrap items-end justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className={`font-wide text-3xl leading-tight ${onLight ? 'text-zinc-950' : 'text-zinc-100'}`} data-testid="car-title">
-                    {selectedCar.name}
-                  </h2>
-                  <div className={`mt-1 flex items-center gap-3 text-xs ${onLight ? 'text-zinc-700' : 'text-zinc-400'}`}>
-                    {selectedCar.kn5Files.length > 1 && (
-                      <select
-                        value={selectedKn5 ?? ''}
-                        onChange={(e) => selectKn5(e.target.value)}
-                        className="pointer-events-auto max-w-56 rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 text-xs text-zinc-300"
-                        title="Which .kn5 file of this car to show"
-                        data-testid="kn5-select"
-                      >
-                        {selectedCar.kn5Files.map((f) => (
-                          <option key={f.file} value={f.file}>
-                            {f.file} ({(f.sizeBytes / 1024 / 1024).toFixed(1)} MB)
-                            {f.file === selectedCar.defaultKn5 ? ' – main model' : ''}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    {carShown && <p>Drag to orbit · right-drag to pan · scroll to zoom</p>}
+              {/* Bottom: the car's name (left), the place around it (right). */}
+              {show ? (
+                <ShowBar
+                  carName={selectedCar.name}
+                  skinName={editor.dirty ? 'My livery' : currentSkin?.name}
+                  background={background}
+                  onBackground={setBackground}
+                  spin={spin}
+                  onSpin={() => setSpin((on) => !on)}
+                  onAngle={(name) => {
+                    setSpin(false)
+                    viewRef.current?.setAngle(name)
+                  }}
+                  onPhoto={savePhoto}
+                  onCard={saveLiveryCard}
+                  saving={photoSaving}
+                  onClose={closeShow}
+                />
+              ) : (
+                <div className="pointer-events-none absolute inset-x-5 bottom-4 flex flex-wrap items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="font-wide text-3xl leading-tight text-zinc-100" data-testid="car-title">
+                      {selectedCar.name}
+                    </h2>
+                    {carShown && <p className="mt-0.5 text-sm text-zinc-300">Drag to turn the car, scroll to zoom</p>}
                   </div>
+                  {carShown && <PlacePicker background={background} onBackground={setBackground} />}
                 </div>
-                {carShown && <LightSwitch background={background} onBackground={setBackground} />}
-              </div>
+              )}
             </>
           ) : (
             <StartScreen cars={cars} recent={picks.recent} favourites={picks.favourites} onSelect={selectCar} />
@@ -542,12 +623,17 @@ export default function App() {
         {selectedCar && !carShown && <aside className={SIDEBAR} />}
         {carShown && (
           <EditorSidebar
+            hidden={show}
             skin={skin}
             loadingSkinId={loadingSkinId}
             skinProblems={skinProblems}
             onSelectSkin={selectSkin}
             editor={editor}
             materials={materials}
+            onCut={startCut}
+            car={selectedCar}
+            kn5File={selectedKn5}
+            onKn5={selectKn5}
             onFocusPart={(part) => viewRef.current?.flyTo(part)}
             loaded={loaded}
             built={car.built}
@@ -567,7 +653,7 @@ export default function App() {
           onSave={saveNew}
         />
       )}
-      {touring && <Tour onClose={() => setTouring(false)} />}
+      {touring && !show && <Tour onClose={() => setTouring(false)} />}
     </div>
     </ColorContext.Provider>
   )

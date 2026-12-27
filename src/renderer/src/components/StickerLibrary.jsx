@@ -58,7 +58,7 @@ function ShapesTab({ onPick }) {
             className="flex flex-col items-center gap-1 rounded-md border border-zinc-800 bg-zinc-800/60 p-2 hover:border-accent"
           >
             <img src={shapePreviewUrl(shape, colors)} alt="" className="h-14 w-full object-contain" />
-            <span className="w-full truncate text-center text-[11px] text-zinc-400">{shape.name}</span>
+            <span className="w-full truncate text-center text-xs text-zinc-400">{shape.name}</span>
           </button>
         ))}
       </div>
@@ -108,7 +108,7 @@ function TextTab({ editText, onPick }) {
             <span className="block truncate text-xl leading-tight" style={{ fontFamily: `"${font.family}"`, fontWeight: font.weight }}>
               {spec.text.trim() || '42'}
             </span>
-            <span className="block truncate text-[11px] text-zinc-500">{font.family}</span>
+            <span className="block truncate text-xs text-zinc-500">{font.family}</span>
           </button>
         ))}
       </div>
@@ -177,7 +177,7 @@ function FlagsTab({ onPick }) {
             className="flex flex-col items-center gap-1 rounded-md border border-zinc-800 p-1.5 hover:border-accent"
           >
             <img src={flag.previewUrl} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-sm object-cover" />
-            <span className="w-full truncate text-center text-[11px] text-zinc-400">{flag.name}</span>
+            <span className="w-full truncate text-center text-xs text-zinc-400">{flag.name}</span>
           </button>
         ))}
       </div>
@@ -203,9 +203,9 @@ function MineItem({ item, onPick }) {
       {url ? (
         <img src={url} alt="" className="h-16 w-full object-contain" />
       ) : (
-        <span className="flex h-16 w-full items-center justify-center text-[11px] text-zinc-500">No preview</span>
+        <span className="flex h-16 w-full items-center justify-center text-xs text-zinc-500">No preview</span>
       )}
-      <span className="w-full truncate text-center text-[11px] text-zinc-400">{item.name}</span>
+      <span className="w-full truncate text-center text-xs text-zinc-400">{item.name}</span>
     </button>
   )
 }

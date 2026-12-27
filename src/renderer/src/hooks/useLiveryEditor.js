@@ -277,7 +277,7 @@ export function useLiveryEditor() {
     [addImage, change]
   )
 
-  /** Put a cut picture (stickers/cut.js) on a sticker, with its new size and place, as one undo step. */
+  /** Put a cut picture (stickers/cut.js) on a sticker, with the part that's left (`trim`), as one undo step. */
   const cutSticker = useCallback(
     async (decalId, picked, changes) => {
       const { id } = await addImage(picked)

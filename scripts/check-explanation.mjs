@@ -8,7 +8,7 @@
 // plus new ones not ignored by .gitignore (so node_modules/ and out/ are skipped).
 
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
@@ -19,17 +19,20 @@ const projectFiles = execFileSync('git', ['ls-files', '--cached', '--others', '-
 })
   .split('\n')
   .map((f) => f.trim())
-  .filter(Boolean)
+  .filter((f) => f && existsSync(join(root, f))) // git lists a deleted file until that's committed
 
 // Every file card on the page is <article class="file" ... data-path="src/main/index.js">.
 // Matching only <article> tags skips examples of the attribute in the text.
+// A path ending in "/" is one card for everything in that folder (pictures).
 const html = readFileSync(join(root, 'explanation', 'files.html'), 'utf8')
 const explained = new Set([...html.matchAll(/<article\b[^>]*\bdata-path="([^"]+)"/g)].map((m) => m[1]))
 
-const missing = projectFiles.filter((f) => !explained.has(f))
-const outdated = [...explained].filter((f) => !projectFiles.includes(f))
+const covers = (card, file) => (card.endsWith('/') ? file.startsWith(card) : file === card)
 
-console.log(`${projectFiles.length} project files, ${explained.size} explained.`)
+const missing = projectFiles.filter((f) => ![...explained].some((card) => covers(card, f)))
+const outdated = [...explained].filter((card) => !projectFiles.some((f) => covers(card, f)))
+
+console.log(`${projectFiles.length} project files, ${explained.size} cards.`)
 if (missing.length) console.log('\nNot explained yet:\n  ' + missing.join('\n  '))
 if (outdated.length) console.log('\nExplained but no longer in the project:\n  ' + outdated.join('\n  '))
 

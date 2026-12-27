@@ -112,7 +112,7 @@ export default memo(function CarList({
           {unreachable > 0 && (
             <p
               className="text-amber-200"
-              title="These car folders are junctions (links) to a folder that can't be reached right now, for example on an external drive that isn't plugged in. Connect it, then click Change… and pick the same folder to read the cars again."
+              title="These car folders are junctions (links) to a folder that can't be reached right now, for example on an external drive that isn't plugged in. Connect it, then click Game folder… and pick the same folder to read the cars again."
             >
               {folders(unreachable)} on a drive that isn’t connected {unreachable === 1 ? 'is' : 'are'} hidden.
             </p>

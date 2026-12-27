@@ -54,10 +54,10 @@ export default function SkinPicker({ skins, status, selectedSkinId, loadingSkinI
                   <span className="block truncate text-xs text-zinc-500">{detail || skin.id}</span>
                 </span>
                 {skin.id === loadingSkinId && (
-                  <span className="shrink-0 animate-pulse text-[11px] text-zinc-400" data-testid="skin-loading">Loading…</span>
+                  <span className="shrink-0 animate-pulse text-xs text-zinc-400" data-testid="skin-loading">Loading…</span>
                 )}
                 {skin.editable && (
-                  <span className="shrink-0 rounded bg-accent/15 px-1.5 text-[11px] font-medium text-accent" title="Made with EDITRace: open it to keep editing">
+                  <span className="shrink-0 rounded bg-accent/15 px-1.5 text-xs font-medium text-accent" title="Made with EDITRace: open it to keep editing">
                     EDITRace
                   </span>
                 )}

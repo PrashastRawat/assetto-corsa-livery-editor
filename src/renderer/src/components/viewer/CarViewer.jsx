@@ -14,11 +14,10 @@ import { OrbitControls } from '@react-three/drei'
 import { Canvas, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useState } from 'react'
 import * as THREE from 'three'
-import { GARAGE_HALF, MOODS } from '../../three/garageLights.js'
 import { groundShadow } from '../../three/groundShadow.js'
+import { placeOf } from '../../three/places.js'
 import CarModel from './CarModel.jsx'
-import GarageScene from './GarageScene.jsx'
-import StudioEnvironment from './StudioEnvironment.jsx'
+import PlaceScene from './PlaceScene.jsx'
 
 /** The lamp above the car. It gives the body, wheel arches and cabin real shadows. */
 function KeyLight({ color, stamp }) {
@@ -65,10 +64,8 @@ function GroundShadow({ stamp }) {
   return null
 }
 
-export default function CarViewer({ model, skinData, skinPending, editor, liveryRef, viewRef, colorPick, showOriginal = false, spin = false, background = 'studio', onBuilt, onBuildError, onSkinApplied }) {
+export default function CarViewer({ model, skinData, skinPending, editor, liveryRef, viewRef, colorPick, cutting, onCutLine, showOriginal = false, spin = false, background = 'studio', onBuilt, onBuildError, onSkinApplied }) {
   const [stamp, setStamp] = useState(0) // +1 = the car or its skin changed: draw the shadows again
-  const inGarage = Boolean(MOODS[background]) // otherwise `background` is a plain colour
-  const mood = inGarage ? background : 'studio'
 
   const drawShadows = useCallback(() => setStamp((n) => n + 1), [])
 
@@ -81,12 +78,11 @@ export default function CarViewer({ model, skinData, skinPending, editor, livery
       // default (ACES) looks filmic but washes out saturated paint; Neutral
       // keeps the colour you pick close to the colour you see.
       gl={{ toneMapping: THREE.NeutralToneMapping, powerPreference: 'high-performance' }}
-      camera={{ fov: 35, position: [5, 2, 6], near: 0.05, far: 200 }}
+      camera={{ fov: 35, position: [5, 2, 6], near: 0.05, far: 2000 }} // Tokyo's sky is a kilometre away
       data-testid="car-canvas"
     >
-      {inGarage ? <GarageScene mood={mood} /> : <color attach="background" args={[background]} />}
-      <StudioEnvironment mood={mood} />
-      <KeyLight color={MOODS[mood].hex} stamp={stamp} />
+      <PlaceScene background={background} live={spin} />
+      <KeyLight color={placeOf(background).key} stamp={stamp} />
 
       <CarModel
         model={model}
@@ -98,6 +94,8 @@ export default function CarViewer({ model, skinData, skinPending, editor, livery
         liveryRef={liveryRef}
         viewRef={viewRef}
         colorPick={colorPick}
+        cutting={cutting}
+        onCutLine={onCutLine}
         showOriginal={showOriginal}
         onBuilt={onBuilt}
         onBuildError={onBuildError}
@@ -113,7 +111,7 @@ export default function CarViewer({ model, skinData, skinPending, editor, livery
         makeDefault
         enableDamping
         minDistance={0.5}
-        maxDistance={inGarage ? GARAGE_HALF - 1.5 : 60} // stay inside the garage
+        maxDistance={10} // about as far as the walls of a place
         maxPolarAngle={Math.PI * 0.49}
         autoRotate={spin}
         autoRotateSpeed={1.5}

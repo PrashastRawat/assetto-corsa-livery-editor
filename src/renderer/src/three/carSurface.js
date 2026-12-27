@@ -14,7 +14,7 @@ import { noStickerMaterialIds } from './paintParts.js'
  * @param {object} edit   the livery being edited (which materials are paint, which are parts)
  * @returns {{ box: THREE.Box3, empty: boolean,
  *   probe: (origin: number[], direction: number[]) => ({ point: THREE.Vector3, normal: THREE.Vector3 } | null) }}
- *   box: the size of everything that can carry stickers; probe: the first paint hit by a ray
+ *   box: the size of everything that can carry stickers (without a thin antenna on top); probe: the first paint hit by a ray
  */
 export function carSurface(built, edit) {
   const meshes = liveryMeshes(built, edit.bodyIds, noStickerMaterialIds(built.materials, edit.parts)).filter(isShown)
@@ -37,6 +37,13 @@ export function carSurface(built, edit) {
     if (normal.dot(towards) > 0) normal.negate() // facing the ray, i.e. outwards
     return { point: hit.point.clone().applyMatrix4(toCar), normal: normal.transformDirection(toCar) }
   }
+
+  // The top is the roof or the wing, not the tip of an antenna: the designs go by the car's height.
+  const tops = Array.from({ length: 20 }, (_, i) => {
+    const z = THREE.MathUtils.lerp(box.min.z, box.max.z, (i + 0.5) / 20)
+    return probe([0.12, box.max.y + 1, z], [0, -1, 0])?.point.y ?? -Infinity
+  })
+  if (Math.max(...tops) > box.min.y) box.max.y = Math.max(...tops)
 
   return { box, probe, empty: meshes.length === 0 }
 }

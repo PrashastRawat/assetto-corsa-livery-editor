@@ -2,8 +2,9 @@
 
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
+import { decalBasis, visiblePart } from '../src/renderer/src/three/decalMath.js'
 import { labelParts } from '../src/renderer/src/three/carParts.js'
-import { fillPanel, outlineOnSurface, slideOnSurface, speedUpRays } from '../src/renderer/src/three/stickerPlacement.js'
+import { aroundPiece, fillPanel, outlineOnSurface, slideOnSurface, speedUpRays } from '../src/renderer/src/three/stickerPlacement.js'
 
 /** Door: x 0..1, y 0..0.5. Wing: x 1.1..2.1. Both face +Z. */
 function car() {
@@ -55,5 +56,20 @@ describe('slideOnSurface and outlineOnSurface', () => {
     const points = outlineOnSurface(built, meshes, { ...decal, z: 0.03 })
     expect(points).toHaveLength(40)
     for (const p of points) expect(p.z).toBeCloseTo(0.004, 5)
+  })
+})
+
+describe('aroundPiece', () => {
+  const middle = (d) => {
+    const { center, r, u } = decalBasis(d)
+    const { dx, dy } = visiblePart(d)
+    return center.addScaledVector(r, dx).addScaledVector(u, dy)
+  }
+  it.each([{ width: 0.2 }, { rotation: 75 }, { aspect: 1.5 }, { flip: true }])('a cut piece stays in place while it changes: %o', (changes) => {
+    const { built, meshes } = car()
+    const cut = { ...decal, x: 0.5, y: 0.25, rotation: 20, trim: { x: 0.6, y: 0.1, w: 0.3, h: 0.4 } }
+    const after = { ...cut, ...aroundPiece(built, meshes, cut, changes) }
+    expect(middle(after).distanceTo(middle(cut))).toBeLessThan(1e-4)
+    expect(after).toMatchObject(Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, typeof v === 'number' ? expect.closeTo(v, 3) : v])))
   })
 })

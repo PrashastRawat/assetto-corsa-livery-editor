@@ -54,7 +54,7 @@ function MaterialList({ title, layer, materials, edit, onToggle, open, hint }) {
   return (
     <details open={open} data-testid="material-list">
       <summary className="cursor-pointer text-sm text-zinc-300">
-        {title} ({ids.length} of {materials.length} selected)
+        {title}
       </summary>
       {hint && <p className="mt-1 text-xs text-zinc-500">{hint}</p>}
       {materials.length > 12 && (
@@ -81,7 +81,7 @@ function MaterialList({ title, layer, materials, edit, onToggle, open, hint }) {
                   </span>
                 </span>
                 {owner && owner !== layer && (
-                  <span className="shrink-0 rounded bg-zinc-800 px-1 text-[11px] text-zinc-400">{labelOf(owner)}</span>
+                  <span className="shrink-0 rounded bg-zinc-800 px-1 text-xs text-zinc-400">{labelOf(owner)}</span>
                 )}
               </label>
             </li>
@@ -125,7 +125,7 @@ function BodyPanel({ editor, materials }) {
           </p>
         )}
         <MaterialList
-          title="Paint materials"
+          title="Something missing or wrong?"
           layer="body"
           materials={materials}
           edit={editor.edit}
@@ -154,13 +154,9 @@ function PartPanel({ editor, materials, part }) {
     <>
       <section className="space-y-3" data-testid="part-panel">
         <Heading>{part.label} colour</Heading>
-        {count === 0 ? (
+        {count === 0 && (
           <p className="rounded bg-amber-500/10 px-2 py-1.5 text-xs text-amber-200" data-testid="part-missing">
-            No {name} were recognised on this car. Tick their materials below.
-          </p>
-        ) : (
-          <p className="text-xs text-zinc-500">
-            Paints only the {name} ({count} material{count === 1 ? '' : 's'}), never the tyres or the body.
+            No {name} were recognised on this car. Click them on the car with the button below, or tick them in the list.
           </p>
         )}
         <ColorField label="Colour" value={settings.color} onChange={(color) => set({ color, enabled: true }, 'part-color')} testId="part-color" />
@@ -214,13 +210,13 @@ function PartPanel({ editor, materials, part }) {
         <Crosshair size={16} aria-hidden />
         {picking ? 'Click a part on the car… (Esc to cancel)' : 'Click a part on the car'}
       </button>
-      <p className="-mt-3 text-[11px] text-zinc-500">
+      <p className="-mt-3 text-xs text-zinc-500">
         Gives that whole 3D part this colour. Parts that share one material change together. Click it again to take it out.
       </p>
 
       <section>
         <MaterialList
-          title={`${part.label} materials`}
+          title="Something missing or wrong?"
           layer={part.id}
           materials={materials}
           edit={editor.edit}

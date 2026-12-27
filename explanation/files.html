@@ -13,141 +13,17 @@
         <a class="brand" href="index.html">EDIT<span>Race</span> explained</a>
         <p class="brand-sub">Every file, explained</p>
         <input class="search" type="search" placeholder="Search files…  ( / )" data-search aria-label="Search files" />
-        <nav>
+        <nav data-file-list>
           <a href="index.html">← Overview</a>
           <a href="learn.html">Learn it step by step</a>
           <a href="kn5-format.html">The kn5 format</a>
-
-          <h4>Project root</h4>
-          <a class="file-link" href="#f-package-json">package.json</a>
-          <a class="file-link" href="#f-package-lock-json">package-lock.json</a>
-          <a class="file-link" href="#f-electron-vite-config-mjs">electron.vite.config.mjs</a>
-          <a class="file-link" href="#f-vitest-config-mjs">vitest.config.mjs</a>
-          <a class="file-link" href="#f-electron-builder-yml">electron-builder.yml</a>
-          <a class="file-link" href="#f-build-icon-png">build/icon.png</a>
-          <a class="file-link" href="#f-THIRD-PARTY-NOTICES-md">THIRD-PARTY-NOTICES.md</a>
-          <a class="file-link" href="#f--gitignore">.gitignore</a>
-          <a class="file-link" href="#f-README-md">README.md</a>
-
-          <h4>src/main</h4>
-          <a class="file-link" href="#f-src-main-index-js">index.js</a>
-          <a class="file-link" href="#f-src-main-ipc-js">ipc.js</a>
-          <a class="file-link" href="#f-src-main-settings-js">settings.js</a>
-          <a class="file-link" href="#f-src-main-appError-js">appError.js</a>
-          <a class="file-link" href="#f-src-main-acFolder-js">acFolder.js</a>
-          <a class="file-link" href="#f-src-main-looseJson-js">looseJson.js</a>
-          <a class="file-link" href="#f-src-main-cars-js">cars.js</a>
-          <a class="file-link" href="#f-src-main-skins-js">skins.js</a>
-          <a class="file-link" href="#f-src-main-carModel-js">carModel.js</a>
-          <a class="file-link" href="#f-src-main-safeName-js">safeName.js</a>
-          <a class="file-link" href="#f-src-main-stickerImages-js">stickerImages.js</a>
-          <a class="file-link" href="#f-src-main-stickerLibrary-js">stickerLibrary.js</a>
-          <a class="file-link" href="#f-src-main-photos-js">photos.js</a>
-
-          <h4>src/main/kn5</h4>
-          <a class="file-link" href="#f-src-main-kn5-parseKn5-js">parseKn5.js</a>
-          <a class="file-link" href="#f-src-main-kn5-BinaryReader-js">BinaryReader.js</a>
-          <a class="file-link" href="#f-src-main-kn5-Kn5Error-js">Kn5Error.js</a>
-
-          <h4>src/preload</h4>
-          <a class="file-link" href="#f-src-preload-index-js">index.js</a>
-
-          <h4>src/shared</h4>
-          <a class="file-link" href="#f-src-shared-ipcChannels-js">ipcChannels.js</a>
-          <a class="file-link" href="#f-src-shared-kn5Model-js">kn5Model.js</a>
-
-          <h4>src/renderer</h4>
-          <a class="file-link" href="#f-src-renderer-index-html">index.html</a>
-          <a class="file-link" href="#f-src-renderer-src-main-jsx">src/main.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-index-css">src/index.css</a>
-          <a class="file-link" href="#f-src-renderer-src-App-jsx">src/App.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-skinProject-js">src/skinProject.js</a>
-
-          <h4>…/components</h4>
-          <a class="file-link" href="#f-src-renderer-src-components-Notice-jsx">Notice.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-WelcomeScreen-jsx">WelcomeScreen.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-TopBar-jsx">TopBar.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-CarList-jsx">CarList.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-LoadProgress-jsx">LoadProgress.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-CarLoadError-jsx">CarLoadError.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-EditorToolbar-jsx">EditorToolbar.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-EditorSidebar-jsx">EditorSidebar.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-SkinPicker-jsx">SkinPicker.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-PhotoPanel-jsx">PhotoPanel.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a>
-
-          <h4>…/components/viewer</h4>
-          <a class="file-link" href="#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a>
-          <a class="file-link" href="#f-src-renderer-src-components-viewer-StudioEnvironment-jsx">StudioEnvironment.jsx</a>
-
-          <h4>…/hooks</h4>
-          <a class="file-link" href="#f-src-renderer-src-hooks-useCarModel-js">useCarModel.js</a>
-          <a class="file-link" href="#f-src-renderer-src-hooks-useSkins-js">useSkins.js</a>
-          <a class="file-link" href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a>
-          <a class="file-link" href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a>
-          <a class="file-link" href="#f-src-renderer-src-hooks-useEditorShortcuts-js">useEditorShortcuts.js</a>
-
-          <h4>…/stickers</h4>
-          <a class="file-link" href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a>
-          <a class="file-link" href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a>
-          <a class="file-link" href="#f-src-renderer-src-stickers-flags-js">flags.js</a>
-
-          <h4>…/three</h4>
-          <a class="file-link" href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-kn5Materials-js">kn5Materials.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-kn5Textures-js">kn5Textures.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-dds-js">dds.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-bodyPaint-js">bodyPaint.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-skinTextures-js">skinTextures.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-carParts-js">carParts.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-stickerTexture-js">stickerTexture.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-finishes-js">finishes.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-textureImage-js">textureImage.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-photo-js">photo.js</a>
-          <a class="file-link" href="#f-src-renderer-src-three-ddsWriter-js">ddsWriter.js</a>
-
-          <h4>tests</h4>
-          <a class="file-link" href="#f-tests-kn5Parser-test-js">kn5Parser.test.js</a>
-          <a class="file-link" href="#f-tests-dds-test-js">dds.test.js</a>
-          <a class="file-link" href="#f-tests-ddsWriter-test-js">ddsWriter.test.js</a>
-          <a class="file-link" href="#f-tests-skins-test-js">skins.test.js</a>
-          <a class="file-link" href="#f-tests-decalMath-test-js">decalMath.test.js</a>
-          <a class="file-link" href="#f-tests-carParts-test-js">carParts.test.js</a>
-          <a class="file-link" href="#f-tests-vinylWrap-test-js">vinylWrap.test.js</a>
-          <a class="file-link" href="#f-tests-skinProject-test-js">skinProject.test.js</a>
-          <a class="file-link" href="#f-tests-stickerLibrary-test-js">stickerLibrary.test.js</a>
-          <a class="file-link" href="#f-tests-looseJson-test-js">looseJson.test.js</a>
-          <a class="file-link" href="#f-tests-helpers-kn5Builder-js">helpers/kn5Builder.js</a>
-
-          <h4>scripts</h4>
-          <a class="file-link" href="#f-scripts-scan-kn5-mjs">scan-kn5.mjs</a>
-          <a class="file-link" href="#f-scripts-check-explanation-mjs">check-explanation.mjs</a>
-
-          <h4>explanation</h4>
-          <a class="file-link" href="#f-explanation-index-html">index.html</a>
-          <a class="file-link" href="#f-explanation-images-app-screen-jpg">images/app-screen.jpg</a>
-          <a class="file-link" href="#f-explanation-files-html">files.html</a>
-          <a class="file-link" href="#f-explanation-learn-html">learn.html</a>
-          <a class="file-link" href="#f-explanation-kn5-format-html">kn5-format.html</a>
-          <a class="file-link" href="#f-explanation-style-css">style.css</a>
-          <a class="file-link" href="#f-explanation-site-js">site.js</a>
         </nav>
       </aside>
 
       <main class="content">
         <h1>Every file, explained</h1>
         <p class="lead">
-          One card per file, grouped by folder. Each says what the file does, how it works, and which files it
+          One card per file, grouped by folder (pictures that belong together share one). Each says what the file does, how it works, and which files it
           talks to. Press <code>/</code> to search.
         </p>
         <p>
@@ -268,11 +144,12 @@
 
           <article class="file" id="f-THIRD-PARTY-NOTICES-md" data-path="THIRD-PARTY-NOTICES.md">
             <header><h3>THIRD-PARTY-NOTICES.md</h3><span class="badge tooling">tooling</span></header>
-            <p class="summary">The licences of the free flags and fonts in the sticker library.</p>
+            <p class="summary">The licences of the free flags, fonts and scanned materials.</p>
             <p>
-              The country flags come from <em>flag-icons</em> (MIT licence) and the six racing-style fonts from the
-              <em>@fontsource</em> packages (SIL Open Font License). Both licences let anyone use them in a free app, on one
-              condition: their licence text travels with the app. This file holds those texts, and
+              The country flags come from <em>flag-icons</em> (MIT licence), the app's own font and the six racing-style fonts from
+              the <em>@fontsource</em> packages (SIL Open Font License). Both licences let anyone use them in a free app, on one
+              condition: their licence text travels with the app. The models and scanned materials in the
+              <a href="#f-src-renderer-src-assets-places-">places</a> are CC0: free for anything, without conditions. This file holds those texts, and
               <a href="#f-electron-builder-yml">electron-builder.yml</a> installs it next to <code>EDITRace.exe</code>.
             </p>
             <p>
@@ -320,6 +197,13 @@
           <article class="file" id="f-docs-screenshots-sticker-library-jpg" data-path="docs/screenshots/sticker-library.jpg">
             <header><h3>docs/screenshots/sticker-library.jpg</h3><span class="badge tooling">tooling</span></header>
             <p class="summary">README picture: the sticker library's Shapes tab. See <a href="#f-docs-screenshots-designs-jpg">designs.jpg</a>.</p>
+          </article>
+
+          <article class="file" id="f-docs-screenshots-show-car-jpg" data-path="docs/screenshots/show-car.jpg">
+            <header><h3>docs/screenshots/show-car.jpg</h3><span class="badge tooling">tooling</span></header>
+            <p class="summary">README picture: show mode, in Tokyo at night. See <a href="#f-docs-screenshots-designs-jpg">designs.jpg</a>.</p>
+
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-ShowBar-jsx">ShowBar.jsx</a></p>
           </article>
 
           <article class="file" id="f-docs-screenshots-car-list-jpg" data-path="docs/screenshots/car-list.jpg">
@@ -826,7 +710,9 @@
               <li><code>cars</code>, <code>carsStatus</code>, <code>hiddenWithoutModel</code>, <code>selectedCarId</code>, <code>selectedKn5</code>: the car list and what you clicked.</li>
               <li><code>applied</code>: which loaded model the 3D view is <em>actually showing</em> (reported by <code>onSkinApplied</code>). <code>carShown</code> compares it with the loaded model. The toolbar, the sidebar and the shortcuts only appear once the car is really on screen, wearing its skin.</li>
               <li><code>message</code> (saved / errors over the 3D view), <code>saveAsOpen</code>, <code>saveAsError</code>, <code>skinProblems</code>, <code>error</code>.</li>
-              <li><code>spin</code>: the showroom turntable is on. <code>touring</code>: the <a href="#f-src-renderer-src-components-Tour-jsx">guided tour</a> is showing (started by itself the first time a car is on screen). <code>saveLiveryCard</code> takes a 1600 × 900 photo, makes the <a href="#f-src-renderer-src-liveryCard-js">livery card</a> and saves it like a photo.</li>
+              <li><code>show</code>: show mode, the car alone on the whole screen (<a href="#f-src-renderer-src-components-ShowBar-jsx">ShowBar.jsx</a>). <code>spin</code>: the car turns by itself. <code>background</code>: where it stands (<a href="#f-src-renderer-src-three-places-js">places.js</a>).</li>
+              <li><code>cutting</code>: which sticker is being cut. <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> draws the line on the car and reports it (<code>cutLine</code>), <a href="#f-src-renderer-src-components-CutBar-jsx">CutBar.jsx</a> asks what to keep, and <code>applyCut()</code> cuts the picture (<a href="#f-src-renderer-src-stickers-cut-js">cut.js</a>).</li>
+              <li><code>touring</code>: the <a href="#f-src-renderer-src-components-Tour-jsx">guided tour</a> is showing (started by itself the first time a car is on screen). <code>saveLiveryCard</code> takes a 1600 × 900 photo, makes the <a href="#f-src-renderer-src-liveryCard-js">livery card</a> and saves it like a photo.</li>
               <li>The sidebar's <code>onFocusPart</code> calls <code>viewRef.current.flyTo(part)</code>, so choosing a part in the Paint tab moves the camera to it.</li>
               <li><code>showOriginal</code>: true while "Before" is held (the toolbar button, or the B key: a <code>keydown</code>/<code>keyup</code> pair that ignores typing in text boxes). A banner says what you're looking at.</li>
             </ul>
@@ -868,9 +754,9 @@
             <h4>Layout</h4>
             <p>
               <a href="#f-src-renderer-src-components-TopBar-jsx">TopBar</a> across the top; below it the
-              <a href="#f-src-renderer-src-components-CarList-jsx">CarList</a>, the 3D view with floating overlays (car name + kn5
-              picker on the left, <a href="#f-src-renderer-src-components-EditorToolbar-jsx">EditorToolbar</a> on the right,
-              progress, "Loading skin…", messages), and the <a href="#f-src-renderer-src-components-EditorSidebar-jsx">EditorSidebar</a>
+              <a href="#f-src-renderer-src-components-CarList-jsx">CarList</a>, the 3D view with floating overlays
+              (<a href="#f-src-renderer-src-components-EditorToolbar-jsx">EditorToolbar</a> at the top, the car's name and the
+              <a href="#f-src-renderer-src-components-PlacePicker-jsx">place</a> at the bottom, progress, "Loading skin…", messages), and the <a href="#f-src-renderer-src-components-EditorSidebar-jsx">EditorSidebar</a>
               on the right.
             </p>
             <h4>React worth knowing</h4>
@@ -893,7 +779,7 @@
             <ul>
               <li><code>buildProject({ carId, edit, materials, images, bases, baseSkinId, appVersion })</code> returns the JSON text plus the files to store next to it: <code>base/…</code> (the clean textures) and <code>images/…</code> (sticker pictures). Only pictures a sticker still uses are saved, so deleted stickers don't leave their pictures behind. A text sticker's picture also stores how it was made (its <code>text</code> settings), a library shape its id and colours (<code>shape</code>), a sponsor its id and colours (<code>sponsor</code>), so both can be changed after reopening.</li>
               <li>Paint materials are saved by <strong>name</strong> (<code>"CAR_Livrea"</code>), not by number, and so are the materials of each part (<code>"parts": { "rims": { "enabled", "color", "keepTexture", "finish", "materials": ["CAR_Cerchione"] } }</code>). If a car mod is updated and its materials end up in a different order, the names still match.</li>
-              <li><code>editFromProject(data, materials, fallbackBodyIds, fallbackPartIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, settings added in later versions start the way those older stickers looked (<code>mirrorFlip</code>, <code>panelOnly</code>, <code>hidden</code> and <code>locked</code> off, <code>fit</code> "project", <code>tint</code> white), and missing material names fall back to the guess. A hand-edited or damaged file can't crash the editor.</li>
+              <li><code>editFromProject(data, materials, fallbackBodyIds, fallbackPartIds)</code> reads it back <em>defensively</em>: an unknown finish becomes "original", stickers with missing or non-number values are dropped, settings added in later versions start the way those older stickers looked (<code>mirrorFlip</code>, <code>panelOnly</code>, <code>hidden</code> and <code>locked</code> off, <code>fit</code> "project", <code>tint</code> white), and missing material names fall back to the guess. A cut sticker's <code>trim</code> is only used if it lies inside the picture. A hand-edited or damaged file can't crash the editor.</li>
               <li><code>partsFromProject()</code> does the same for the parts. A project from before parts existed gets the guessed parts, switched off. A material is only used once: one already in the body (or an earlier part) is skipped, because a material can only have one colour.</li>
             </ul>
             <p>
@@ -961,7 +847,7 @@
               says it's 0 × 0 after <code>close()</code>, and the band's position was read <em>after</em> closing. The size
               is now read first (<code>const { width, height: top } = picture</code>).
             </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-PhotoPanel-jsx">PhotoPanel.jsx</a> <a href="#f-src-renderer-src-liveryColors-js">liveryColors.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-ShowBar-jsx">ShowBar.jsx</a> <a href="#f-src-renderer-src-liveryColors-js">liveryColors.js</a></p>
           </article>
         </section>
 
@@ -992,8 +878,8 @@
 
           <article class="file" id="f-src-renderer-src-components-TopBar-jsx" data-path="src/renderer/src/components/TopBar.jsx">
             <header><h3>components/TopBar.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The top strip: app name, Cars, Tour, and the Assetto Corsa folder with "Change…".</p>
-            <p><strong>Cars</strong> shows or hides the car list while a car is open (the list closes by itself when you open one, to give the car the room). <code>truncate</code> cuts long paths with "…"; the full path is in the tooltip. The version (tooltip of the name) is imported straight from <a href="#f-package-json">package.json</a>, so it can't get out of date. The icons come from <code>lucide-react</code>.</p>
+            <p class="summary">The top strip: app name, Cars, Tour, and "Game folder…".</p>
+            <p><strong>Cars</strong> shows or hides the car list while a car is open (the list closes by itself when you open one, to give the car the room). <strong>Game folder…</strong> lets you choose another Assetto Corsa folder; its tooltip says which one is used now. The version (tooltip of the name) is imported straight from <a href="#f-package-json">package.json</a>, so it can't get out of date. The icons come from <code>lucide-react</code>.</p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-CarList-jsx">CarList.jsx</a> <a href="#f-src-renderer-src-components-Tour-jsx">Tour.jsx</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a></p>
           </article>
 
@@ -1060,24 +946,15 @@
 
           <article class="file" id="f-src-renderer-src-components-EditorToolbar-jsx" data-path="src/renderer/src/components/EditorToolbar.jsx">
             <header><h3>components/EditorToolbar.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The floating bar over the 3D view: Undo, Redo, "● Unsaved", Save (v0.3).</p>
+            <p class="summary">The floating bar over the 3D view: Undo, Redo, History, Before, Show car and Save.</p>
             <ul>
-              <li><strong>📷 Photo</strong> switches photo mode on and off (<a href="#f-src-renderer-src-components-PhotoPanel-jsx">PhotoPanel</a>).</li>
-              <li>Undo/Redo are greyed out when there's nothing to undo or redo (<code>canUndo</code>/<code>canRedo</code> from <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor</a>).</li>
-              <li>The <strong>Save</strong> button changes with the skin: on a skin EDITRace made it says "Save" and rewrites that skin (disabled when nothing changed); on any other skin it says "Save as new skin…", because Kunos' and other people's skins are never overwritten.</li>
-              <li>"Save as…" appears next to "Save" to make a copy of an EDITRace skin under a new name.</li>
+              <li>Undo/Redo are greyed out when there's nothing to undo or redo (<code>canUndo</code>/<code>canRedo</code> from <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor</a>). <strong>History</strong> is the list of every step (<a href="#f-src-renderer-src-components-HistoryMenu-jsx">HistoryMenu</a>).</li>
+              <li><strong>Before</strong>: hold it, or hold the B key, to see the car without your changes. It works with <code>onPointerDown</code> / <code>onPointerUp</code> (and <code>onPointerLeave</code>, in case the mouse slides off while held), not <code>onClick</code>.</li>
+              <li><strong>Show car</strong>: the car on the whole screen (<a href="#f-src-renderer-src-components-ShowBar-jsx">ShowBar</a>).</li>
+              <li>The <strong>Save</strong> button changes with the skin: on a skin EDITRace made it says "Save" and rewrites that skin (disabled when nothing changed); on any other skin it says "Save as new skin…", because Kunos' and other people's skins are never overwritten. "Save as…" makes a copy of an EDITRace skin under a new name.</li>
             </ul>
-            <p><strong>🕘 History</strong>: the list of every step (<a href="#f-src-renderer-src-components-HistoryMenu-jsx">HistoryMenu</a>).</p>
-            <p><strong>⟳ Spin</strong>: a showroom turntable; the camera turns slowly around the car until clicked again (<code>autoRotate</code> in <a href="#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer</a>).</p>
-            <p><strong>◐ Before</strong> (v0.3+): hold it, or hold the B key, to see the car without your changes; let go to see them again. It works with <code>onPointerDown</code> / <code>onPointerUp</code> (and <code>onPointerLeave</code>, in case the mouse slides off while held), not <code>onClick</code>.</p>
-            <p>
-              <strong>Fitting in.</strong> The buttons' names (<code>Label</code>) only show when the 3D view is wide enough; otherwise
-              just their icons, with the name as tooltip and <code>aria-label</code>. That's a <em>container query</em>:
-              <code>@min-[66rem]:inline</code> looks at the width of <code>&lt;main&gt;</code> (marked <code>@container</code> in
-              App.jsx), not of the whole window, because the two sidebars take a fixed share. In the smallest window the buttons
-              wrap onto a second line (<code>flex-wrap</code>) instead of running under the skin list.
-            </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a></p>
+            <p><strong>Fitting in.</strong> The buttons' names (<code>Label</code>) only show when the 3D view is wide enough; otherwise just their icons, with the name as tooltip and <code>aria-label</code>. That's a <em>container query</em>: <code>@min-[66rem]:inline</code> looks at the width of <code>&lt;main&gt;</code> (marked <code>@container</code> in App.jsx), not of the whole window. In the smallest window the buttons wrap onto a second line (<code>flex-wrap</code>).</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-SaveSkinDialog-jsx">SaveSkinDialog.jsx</a> <a href="#f-src-renderer-src-components-ShowBar-jsx">ShowBar.jsx</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-HistoryMenu-jsx" data-path="src/renderer/src/components/HistoryMenu.jsx">
@@ -1097,10 +974,34 @@
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-EditorToolbar-jsx">EditorToolbar.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a></p>
           </article>
 
+          <article class="file" id="f-src-renderer-src-components-ShowBar-jsx" data-path="src/renderer/src/components/ShowBar.jsx">
+            <header><h3>components/ShowBar.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Show mode: the car fills the whole screen and turns slowly; this is the bar on top of it.</p>
+            <ul>
+              <li>The car's name, the places (<a href="#f-src-renderer-src-components-PlacePicker-jsx">PlacePicker</a>), six camera angles from <code>ANGLES</code>, the livery card and the 4K photo. It only reports clicks; App moves the camera and makes the photo.</li>
+              <li><strong>It fades away.</strong> Every mouse move or key starts a 3 second timer again (<code>wake</code>); when it runs out, the bar and the mouse pointer disappear and only the car is left.</li>
+              <li><strong>Full screen</strong> is a browser feature: <code>document.documentElement.requestFullscreen()</code> in App. In full screen the browser keeps Esc for itself, so App listens to <code>fullscreenchange</code> to notice that you left.</li>
+              <li>The sidebar isn't removed meanwhile, only hidden, so you come back to the same tab.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-PlacePicker-jsx">PlacePicker.jsx</a> <a href="#f-src-renderer-src-three-photo-js">photo.js</a> <a href="#f-src-renderer-src-liveryCard-js">liveryCard.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-PlacePicker-jsx" data-path="src/renderer/src/components/PlacePicker.jsx">
+            <header><h3>components/PlacePicker.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Choose where the car stands: a small picture for each place, and dots for a plain room in one colour.</p>
+            <ul>
+              <li>The pictures come from <code>PLACES</code>, the dots from <code>COLOURS</code> (<a href="#f-src-renderer-src-three-places-js">places.js</a>). In show mode they're all on screen (<code>open</code>); while editing they're behind one button.</li>
+              <li><strong>A panel without JavaScript:</strong> <code>popover</code> and <code>popoverTarget</code> are HTML attributes. The browser opens the panel, puts it above everything else, and closes it on Esc or on a click next to it. The CSS "anchor" lines tie it to its button.</li>
+              <li><code>role="radio"</code> and <code>aria-checked</code> tell a screen reader that exactly one of them is chosen.</li>
+            </ul>
+            <p><strong>Lesson learned:</strong> a popover is drawn on top of everything, but it still inherits CSS from where it sits in the page. The layer around it ignores the mouse (<code>pointer-events: none</code>), so clicks on the panel went through to the car until the panel got its own <code>pointer-events-auto</code>.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-places-js">places.js</a> <a href="#f-src-renderer-src-components-ShowBar-jsx">ShowBar.jsx</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a></p>
+          </article>
+
           <article class="file" id="f-src-renderer-src-components-EditorSidebar-jsx" data-path="src/renderer/src/components/EditorSidebar.jsx">
             <header><h3>components/EditorSidebar.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The right-hand side: a rail of five tabs (Skins, Paint, Designs, Stickers, Model) and the open tab.</p>
-            <p>The open tab is local state (<code>useState('skins')</code>). An effect switches to <strong>Stickers</strong> by itself when you click a sticker on the car or start placing one. The small number on Stickers is how many there are. <code>SIDEBAR</code> is the column's size: App keeps that space free while a car loads, so the car doesn't jump sideways.</p>
+            <p class="summary">The right-hand side: a rail of four tabs (Skins, Paint, Designs, Stickers) and the open tab.</p>
+            <p>The open tab is local state (<code>useState('skins')</code>). An effect switches to <strong>Stickers</strong> by itself when you click a sticker on the car or start placing one. The small number on Stickers is how many there are. Facts about the car's files are at the bottom of Skins, closed until you open them. <code>SIDEBAR</code> is the column's size: App keeps that space free while a car loads, so the car doesn't jump sideways. In show mode it gets <code>hidden</code> instead of being removed, so your tab is still open afterwards.</p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-SkinPicker-jsx">SkinPicker.jsx</a> <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> <a href="#f-src-renderer-src-components-DesignsPanel-jsx">DesignsPanel.jsx</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-components-ModelInfo-jsx">ModelInfo.jsx</a></p>
           </article>
 
@@ -1180,43 +1081,35 @@
 
           <article class="file" id="f-src-renderer-src-components-StickerPanel-jsx" data-path="src/renderer/src/components/StickerPanel.jsx">
             <header><h3>components/StickerPanel.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The "Stickers" tab: add stickers, see them as layers, and adjust the selected one.</p>
+            <p class="summary">The "Stickers" tab: the list of stickers, or the settings of the one you selected.</p>
+            <h4>Two screens</h4>
+            <p>Nothing selected: <strong>Add sticker…</strong>, the paint brush and the list. One selected: only its settings, with <strong>Done</strong> at the top to go back. The first version showed everything at once, and that was too much to look at.</p>
+            <h4>The list</h4>
             <ul>
-              <li><strong>+ Add sticker…</strong> opens the <a href="#f-src-renderer-src-components-StickerLibrary-jsx">sticker library</a>. Whatever you choose there goes to <code>editor.addStickerImage()</code>, then a hint asks you to click on the paint. Esc or "Cancel" stops placing. The library's "From a file on your PC…" uses <code>editor.addSticker()</code> (the file dialog).</li>
-              <li>The layer list shows the top layer first, like most image editors, each with a thumbnail. ⇋ marks mirrored stickers. Double-click a name to rename it (<code>LayerName</code>: Enter or clicking away keeps it, Esc cancels); stickers from a design show the design's name in grey. Each row has two small buttons (<code>LayerToggle</code>): 👁 hides a sticker (it isn't drawn, or saved into the skin, until shown again) and 🔒 locks it (it can still be selected, but the mouse can't move, resize or turn it).</li>
-              <li>Sliders for the selected sticker: <strong>Size</strong> (2 to 600 cm wide), <strong>Stretch</strong> (height ÷ width), <strong>Rotation</strong> and <strong>Opacity</strong>. Each slider uses its own merge key (<code>'size:&lt;id&gt;'</code>…), so one slide is one undo step.</li>
-              <li><strong>Colours</strong> (<code>StickerColors</code>), depending on the sticker:
-                <ul>
-                  <li>a library <strong>shape</strong>: its colour and its second colour (the background of a number board or roundel, or an outline for the others), each with "Pick from car" and "Your car";</li>
-                  <li>a <strong>text or number</strong>: the text colour and the outline (on/off and its colour);</li>
-                  <li>a <strong>sponsor</strong>: the name's colour and the badge's colour;</li>
-                  <li>any other picture (a flag, your own file): one colour that is washed over it (<code>tint</code>: white parts become exactly this colour), and "Original colours".</li>
-                </ul>
-              </li>
-              <li><strong>Edit text…</strong>, only for text stickers: opens the library on the Text tab with the sticker's settings; <code>editor.replaceStickerImage()</code> swaps in the new picture.</li>
-              <li><strong>Fit on the car</strong>: <em>Wrap like vinyl</em> (the default; bends with curves like an engine cover, see <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a>) or <em>Project onto body</em> (like a slide projector). The hint under the buttons explains the selected one.</li>
-              <li><strong>Mirror to other side</strong>: a twin appears at the same spot on the other side of the car. Unticked, the sticker stays on one side only. When ticked, <strong>Flip picture on the other side</strong> appears: off, the twin reads the right way round (for text); on, it's a mirror image (for arrows and stripes).</li>
-              <li><strong>Fill panel</strong>: makes the picture just big enough to cover the door, bonnet or roof under it (<a href="#f-src-renderer-src-three-stickerPlacement-js">fillPanel()</a>).</li>
-              <li><strong>Cut…</strong> opens the <a href="#f-src-renderer-src-components-CutDialog-jsx">scissors</a>. A cut text, shape or sponsor becomes a plain picture, so its text and colours can't be edited any more; Undo brings them back.</li>
-              <li><strong>Only on this panel</strong>: the sticker is cut off at the edges of the panel under its centre, e.g. it stays on the door instead of running onto the wing (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>).</li>
-              <li><strong>Flip picture</strong>, then ↑ Up / ↓ Down (layer order), Copy and Delete.</li>
+              <li><strong>Add sticker…</strong> opens the <a href="#f-src-renderer-src-components-StickerLibrary-jsx">sticker library</a>. Whatever you choose there goes to <code>editor.addStickerImage()</code>, then a hint asks you to click on the paint. The library's "From a file on your PC…" uses <code>editor.addSticker()</code> (the file dialog).</li>
+              <li><strong>Paint brush</strong> (<code>BrushControls</code>): its dabs are small stickers too, but they aren't listed one by one.</li>
+              <li>The top layer comes first, like in most image editors. Double-click a name to rename it (<code>LayerName</code>: Enter or clicking away keeps it, Esc cancels). The small buttons (<code>LayerToggle</code>) hide a sticker (it isn't drawn, or saved into the skin, until shown again) or lock it (the mouse can't move, resize or turn it).</li>
+            </ul>
+            <h4>One sticker's settings</h4>
+            <ul>
+              <li><strong>Fill panel</strong> makes the picture just big enough to cover the door, bonnet or roof under it (<a href="#f-src-renderer-src-three-stickerPlacement-js">fillPanel()</a>). <strong>Cut on car</strong> starts the <a href="#f-src-renderer-src-components-CutBar-jsx">cut</a>. <strong>Copy</strong> and <strong>Delete</strong> do what they say.</li>
+              <li><strong>Size</strong> and <strong>Turn</strong>. Each slider has its own merge key (<code>'size:&lt;id&gt;'</code>…), so one slide is one undo step. <code>reshape()</code> keeps the middle of a <em>cut</em> sticker in place, and Size shows the width of the piece you see.</li>
+              <li><strong>Colours</strong> (<code>StickerColors</code>), depending on the sticker: a library <strong>shape</strong> has two colours, a <strong>text</strong> its colour and an outline, a <strong>sponsor</strong> the name's and the badge's colour, and any other picture one colour that is washed over it (<code>tint</code>).</li>
+              <li><strong>Edit text…</strong>, only for text stickers: opens the library on the Text tab; <code>editor.replaceStickerImage()</code> swaps in the new picture.</li>
+              <li><strong>Also on the other side of the car</strong>: a twin at the same spot on the other side. <strong>Mirror the picture there</strong>: off, the twin reads the right way round (for text); on, it's a mirror image (for arrows and stripes).</li>
+              <li><strong>More options</strong>, a <code>&lt;details&gt;</code> that starts closed: Opacity, Stretch (height ÷ width), Flip, <strong>Stay on this panel</strong> (cut off at the edges of the door or bumper it's on, <a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>), how it lies on the car (bends like vinyl, <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a>, or shines straight on like a projector), and the layer order.</li>
             </ul>
             <h4>Recolouring = drawing the picture again</h4>
-            <p>
-              A shape or text sticker's picture is <em>drawn</em> in its colours, so a new colour means a new picture
-              (<a href="#f-src-renderer-src-stickers-shapes-js">shapeImage</a> or
-              <a href="#f-src-renderer-src-stickers-textSticker-js">renderTextSticker</a>). Dragging in a colour picker sends dozens
-              of colours a second, so <code>useRedraw</code> waits until 150 ms after the last one (a <em>debounce</em>) and
-              shows the chosen colours in the meantime (<code>shown</code>). <code>latestRun</code> counts the requests, so a slow
-              older drawing never replaces a newer one. All redraws of one drag share the merge key
-              <code>'recolour:&lt;id&gt;'</code>: one undo step.
-            </p>
-            <p>
-              <code>Slider</code> and <code>Option</code> (a checkbox with a hint underneath) are tiny components defined in the
-              same file, because the sliders and checkboxes only differ in their text and numbers. Moving, resizing and rotating
-              directly on the car is handled by <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a>.
-            </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a></p>
+            <p>A shape or text sticker's picture is <em>drawn</em> in its colours, so a new colour means a new picture (<a href="#f-src-renderer-src-stickers-shapes-js">shapeImage</a> or <a href="#f-src-renderer-src-stickers-textSticker-js">renderTextSticker</a>). Dragging in a colour picker sends dozens of colours a second, so <code>useRedraw</code> waits until 150 ms after the last one (a <em>debounce</em>) and shows the chosen colours in the meantime (<code>shown</code>). <code>latestRun</code> counts the requests, so a slow older drawing never replaces a newer one. All redraws of one drag share the merge key <code>'recolour:&lt;id&gt;'</code>: one undo step.</p>
+            <p><code>Slider</code> and <code>Option</code> (a checkbox with a hint underneath) are tiny components in the same file, because the sliders and checkboxes only differ in their text and numbers. Moving, resizing and turning on the car itself is <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a>'s job.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-src-renderer-src-components-CutBar-jsx">CutBar.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-components-CutBar-jsx" data-path="src/renderer/src/components/CutBar.jsx">
+            <header><h3>components/CutBar.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The bar over the 3D view while you cut a sticker on the car.</p>
+            <p>It first says what to do ("Draw on the sticker…"). Once the line is closed (<code>ready</code>) it asks: keep the inside, remove the inside, or draw again. If the sticker was a text or a shape, it warns that it becomes a plain picture. The bar only shows buttons: the line is drawn in <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a>, and the cutting happens in <a href="#f-src-renderer-src-stickers-cut-js">cut.js</a>.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-stickers-cut-js">cut.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-StickerLibrary-jsx" data-path="src/renderer/src/components/StickerLibrary.jsx">
@@ -1245,18 +1138,6 @@
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-components-ColorField-jsx">ColorField.jsx</a> <a href="#f-src-renderer-src-stickers-shapes-js">shapes.js</a> <a href="#f-src-renderer-src-stickers-textSticker-js">textSticker.js</a> <a href="#f-src-renderer-src-stickers-flags-js">flags.js</a> <a href="#f-src-main-stickerLibrary-js">main/stickerLibrary.js</a></p>
           </article>
 
-          <article class="file" id="f-src-renderer-src-components-CutDialog-jsx" data-path="src/renderer/src/components/CutDialog.jsx">
-            <header><h3>components/CutDialog.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">Scissors for a sticker: draw around a part of the picture, then keep it or cut it out.</p>
-            <ul>
-              <li>Drag to draw freely; letting go closes the line. Or click corner by corner for straight lines, then click the first corner or press Enter. <em>Box</em> drags a rectangle.</li>
-              <li>The line is a list of points from 0 to 1 across and down the picture, so it doesn't matter how big the picture is on screen.</li>
-              <li>The line and the dark area are an SVG on top of the picture. <code>setPointerCapture</code> keeps the mouse ours when it leaves the picture.</li>
-              <li>Esc first clears the line, then closes the window.</li>
-            </ul>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-stickers-cut-js">cut.js</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a></p>
-          </article>
-
           <article class="file" id="f-src-renderer-src-components-ColorField-jsx" data-path="src/renderer/src/components/ColorField.jsx">
             <header><h3>components/ColorField.jsx</h3><span class="badge renderer">renderer</span></header>
             <p class="summary">The one colour control used everywhere: body, parts, stickers, text, shapes.</p>
@@ -1276,22 +1157,6 @@
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-liveryColors-js">liveryColors.js</a> <a href="#f-src-renderer-src-components-PaintPanel-jsx">PaintPanel.jsx</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-src-renderer-src-components-StickerLibrary-jsx">StickerLibrary.jsx</a> <a href="#f-src-renderer-src-three-colorPick-js">colorPick.js</a></p>
             <p class="try"><strong>Try it:</strong> add a colour to <code>BASICS</code> (say <code>'#ec4899'</code>, pink); it appears in every colour control at once.</p>
-          </article>
-
-          <article class="file" id="f-src-renderer-src-components-PhotoPanel-jsx" data-path="src/renderer/src/components/PhotoPanel.jsx">
-            <header><h3>components/PhotoPanel.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">Photo mode: camera angles, "Save photo (4K)…" and "Livery card…".</p>
-            <p>Opened with <em>Photo</em> in the toolbar. Six angles from <code>ANGLES</code>, and the save buttons. It only reports clicks; App moves the camera and makes the photo. The lighting is chosen in LightSwitch, which is always on screen.</p>
-            <p><strong>Livery card…</strong> (<code>onCard</code>) saves a picture to share: the car with its name and colours.</p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-three-photo-js">photo.js</a> <a href="#f-src-renderer-src-liveryCard-js">liveryCard.js</a> <a href="#f-src-renderer-src-components-LightSwitch-jsx">LightSwitch.jsx</a></p>
-          </article>
-
-          <article class="file" id="f-src-renderer-src-components-LightSwitch-jsx" data-path="src/renderer/src/components/LightSwitch.jsx">
-            <header><h3>components/LightSwitch.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The lighting buttons at the bottom of the 3D view: three garage moods and five plain colours.</p>
-            <p>Each mood's little flag shows its left, ceiling and right lamp colours, read from <code>MOODS</code>. A new mood added there gets its button by itself.</p>
-            <p><strong>Try it:</strong> add a mood to <code>MOODS</code> with your own three colours.</p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-garageLights-js">garageLights.js</a> <a href="#f-src-renderer-src-App-jsx">App.jsx</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-Tour-jsx" data-path="src/renderer/src/components/Tour.jsx">
@@ -1322,14 +1187,10 @@
 
           <article class="file" id="f-src-renderer-src-components-ModelInfo-jsx" data-path="src/renderer/src/components/ModelInfo.jsx">
             <header><h3>components/ModelInfo.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The "Model" tab: facts about the loaded model, any texture problems, and the node tree.</p>
-            <p>
-              File, size, kn5 version, parse time, texture/material counts, and (once built) meshes and triangles. Textures
-              that couldn't be displayed are listed with the reason, except ones the selected skin provides (many cars keep
-              their livery textures only in the skin folders, so "not stored in this kn5 file" is normal for them). Parser
-              warnings are shown too. The node tree is inside a collapsible section.
-            </p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a> <a href="#f-src-renderer-src-components-EditorSidebar-jsx">EditorSidebar.jsx</a> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a> (stats, texture problems)</p>
+            <p class="summary">"Car file details", under the skins: which model file is shown, facts about it, any texture problems, and the node tree.</p>
+            <p>It's a <code>&lt;details&gt;</code> element: HTML's own fold-out, closed until you click it. A car with several kn5 files gets a list to choose from. Then file, size, kn5 version, parse time, texture/material counts, and (once built) meshes and triangles.</p>
+            <p>Textures that couldn't be displayed are listed with the reason, except ones the selected skin provides (many cars keep their livery textures only in the skin folders, so "not stored in this kn5 file" is normal for them). Parser warnings are shown too.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-NodeTree-jsx">NodeTree.jsx</a> <a href="#f-src-renderer-src-components-EditorSidebar-jsx">EditorSidebar.jsx</a> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-NodeTree-jsx" data-path="src/renderer/src/components/NodeTree.jsx">
@@ -1353,16 +1214,18 @@
 
           <article class="file" id="f-src-renderer-src-components-viewer-CarViewer-jsx" data-path="src/renderer/src/components/viewer/CarViewer.jsx">
             <header><h3>viewer/CarViewer.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The <code>&lt;Canvas&gt;</code>: the room, the lights, the car, its shadow and the orbit controls.</p>
+            <p class="summary">The <code>&lt;Canvas&gt;</code>: the place, the lamp above the car, the car, its shadow and the orbit controls.</p>
             <ul>
-              <li><code>frameloop="demand"</code>: draw only when something changes, not 60 times a second. While <strong>Spin</strong> is on it's <code>"always"</code>.</li>
+              <li><code>frameloop="demand"</code>: draw only when something changes, not 60 times a second. While the car turns by itself in show mode it's <code>"always"</code>.</li>
               <li><code>NeutralToneMapping</code>: tone mapping converts bright 3D light into screen colours. The default (ACES) made the picked blue look pale; Neutral keeps colours true.</li>
-              <li><code>KeyLight</code>: a lamp above the car that casts real shadows on the body. The car never moves, so <code>shadowMap.autoUpdate</code> is off and the shadows are drawn once per car or skin.</li>
-              <li><code>GroundShadow</code>: puts the car's baked shadow (groundShadow.js) on the floor. <code>stamp</code> goes up by one when the car or skin changes, which draws both shadows again.</li>
-              <li><code>background</code> is a lighting mood (<code>MOODS</code>) or a plain colour.</li>
+              <li><code>background</code> says where the car stands: a key of <code>PLACES</code> (<code>'tokyo'</code>) or a colour (<code>'#1e3a5f'</code>) for a plain room. <a href="#f-src-renderer-src-components-viewer-PlaceScene-jsx">PlaceScene.jsx</a> draws it.</li>
+              <li><code>KeyLight</code>: a lamp above the car, in the place's colour, that casts real shadows on the body. The car never moves, so <code>shadowMap.autoUpdate</code> is off and the shadows are drawn once per car or skin.</li>
+              <li><code>GroundShadow</code>: puts the car's baked shadow (<a href="#f-src-renderer-src-three-groundShadow-js">groundShadow.js</a>) on the floor. <code>stamp</code> goes up by one when the car or skin changes, which draws both shadows again.</li>
               <li><strong>Lesson learned:</strong> the 3D view and the page are two separate React trees. A change in both doesn't appear at the same moment, so CarModel calls <code>onShown</code> once the car is really in the scene; before that the shadow was drawn of an empty floor.</li>
+              <li><strong>Lesson learned:</strong> a camera has a <code>far</code> limit, and nothing behind it is drawn. It was 200 metres, so the night sky over Tokyo stayed black: the tower stands 460 metres away.</li>
             </ul>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-components-viewer-GarageScene-jsx">GarageScene.jsx</a> <a href="#f-src-renderer-src-components-viewer-StudioEnvironment-jsx">StudioEnvironment.jsx</a> <a href="#f-src-renderer-src-three-groundShadow-js">groundShadow.js</a></p>
+            <p class="try"><strong>Try it:</strong> change the camera's <code>fov: 35</code> to <code>70</code>. The car looks bent, like in a photo taken from very close with a phone.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-components-viewer-PlaceScene-jsx">PlaceScene.jsx</a> <a href="#f-src-renderer-src-three-places-js">places.js</a> <a href="#f-src-renderer-src-three-groundShadow-js">groundShadow.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-components-viewer-CarModel-jsx" data-path="src/renderer/src/components/viewer/CarModel.jsx">
@@ -1371,7 +1234,7 @@
             <h4>Five effects, five jobs</h4>
             <ol>
               <li><strong>Build</strong> (when <code>model</code> changes): <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject()</a>. The cleanup function calls <code>dispose()</code> on the previous car to free GPU memory. Without it, every car you open would stay in video memory.</li>
-              <li>(Also: <code>viewRef</code> gets <code>{ setAngle, capture, flyTo }</code> for photo mode, the skin preview and the Paint tab, see <a href="#f-src-renderer-src-three-photo-js">photo.js</a>. <code>flyTo(part)</code> glides the camera to a part in 0.7 s: each animation frame moves it a little further (<code>lerpVectors</code>), with an "ease in and out" curve, <code>t * t * (3 - 2 * t)</code>, so it starts and stops gently.)</li>
+              <li>(Also: <code>viewRef</code> gets <code>{ setAngle, capture, flyTo, around, fillPanel }</code> for show mode, the skin preview, and the Paint and Stickers tabs, see <a href="#f-src-renderer-src-three-photo-js">photo.js</a>. <code>flyTo(part)</code> glides the camera to a part in 0.7 s: each animation frame moves it a little further (<code>lerpVectors</code>), with an "ease in and out" curve, <code>t * t * (3 - 2 * t)</code>, so it starts and stops gently.)</li>
               <li><strong>Frame</strong> (when a new car is built): puts the camera at a 3/4 front view, far enough to fit the whole car (a little trigonometry with the camera's field of view).</li>
               <li><strong>Skin</strong>: while <code>skinPending</code> is true (the skin's files are still being read) it does nothing, so the old skin stays, or on first load the car stays hidden. Then <a href="#f-src-renderer-src-three-skinTextures-js">createSkinTextureSet()</a> makes GPU textures, <code>applySkinTextures()</code> swaps them in, the previous skin's textures are freed, and only then <code>setShown(true)</code>. That's why there's never a bare car "in between" two skins.</li>
               <li><strong>Sticker pictures</strong> (when the picture list changes): <a href="#f-src-renderer-src-three-stickerTexture-js">createStickerTexture()</a> once per picture, kept in a cache; pictures no longer in the list are freed. A picture that finishes loading checks the <em>newest</em> list (<code>latestImages</code>) to see if it's still wanted. An earlier version checked the list it started with, so when a design added several pictures quickly, the first one could be thrown away and its sticker never appeared.</li>
@@ -1396,7 +1259,7 @@
 
           <article class="file" id="f-src-renderer-src-components-viewer-StickerTool-jsx" data-path="src/renderer/src/components/viewer/StickerTool.jsx">
             <header><h3>viewer/StickerTool.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">Everything you do to stickers with the mouse in the 3D view: place, select, drag, resize, rotate, and pick a colour (v0.3).</p>
+            <p class="summary">Everything you do to stickers with the mouse in the 3D view: place, select, drag, resize, turn, cut, and pick a colour.</p>
             <h4>What's under the mouse?</h4>
             <p>
               A <strong>raycaster</strong> shoots an invisible ray from the camera through the mouse position and reports the first
@@ -1410,12 +1273,22 @@
               <li><strong>Picking a colour</strong> (while <code>colorPick</code> is set): a click anywhere on the car (every visible part, not just the paint) reads the colour there with <a href="#f-src-renderer-src-three-colorPick-js">readColorAt()</a> and hands it back. The cursor becomes a crosshair. Nothing else happens on that click.</li>
               <li><strong>Placing</strong>: a click on the paint creates the sticker there, turned so it's upright on screen (<code>rotationFor(normal, screenUp())</code>). A click on a wheel or a window does nothing; you keep placing.</li>
               <li><strong>Hidden</strong> stickers can't be clicked; <strong>locked</strong> ones can be selected but not dragged, resized or turned.</li>
-              <li><strong>Click on a sticker</strong> selects it and starts a drag. Clicking a mirrored twin works too: the original is moved to the mirrored spot.</li>
-              <li><strong>Drag</strong>: each move puts the sticker where the mouse is, facing out of the new surface. Its angle <em>relative to the screen</em> is measured when you grab it (<code>screenAngleOf</code>) and kept while dragging, so it looks the same on screen as it slides from the bonnet over the wing onto the door.</li>
+              <li><strong>Click on a sticker</strong> selects it; if several lie on top of each other, the top one. Dragging a mirrored twin works too: the original is moved to the mirrored spot.</li>
+              <li><strong>Click next to it</strong> to unselect it. The mouse going down there could also be the start of turning the car, so <code>press</code> remembers where that was, and only a mouse that moved less than 4 pixels counts as a click.</li>
+              <li><strong>The dots</strong> (<code>handlesOf</code>): pull a corner to resize, the dot above to turn. Both work around the sticker's middle <em>on screen</em>: how much farther from the middle the mouse is than at the start is how much bigger the sticker gets. Near 0°, 90°, 180° the turn clicks into place. On a very small sticker the dots lie over it, so whichever is nearer to the mouse wins, a dot or the middle.</li>
+              <li><strong>Drag</strong>: each move puts the sticker under the mouse, held where you grabbed it, facing out of the new surface. Its angle <em>relative to the screen</em> is measured when you grab it (<code>screenAngleOf</code>) and kept while dragging, so it looks the same on screen as it slides from the bonnet over the wing onto the door.</li>
               <li><strong>Shift + wheel</strong>: size (6% per notch, 2 cm to 6 m). <strong>Alt + wheel</strong>: rotate 5° per notch.</li>
               <li><strong>Keyboard</strong>: the arrow keys move the selected sticker 1 cm along the paint (Shift: 5 cm), <kbd>[</kbd> <kbd>]</kbd> turn it 5° (Shift: 15°), <kbd>-</kbd> <kbd>=</kbd> size it. <code>nudge()</code> moves it along its own right/up, then shoots a short ray back along its normal to land on the paint there, facing out of it, its "up" kept (<code>rotationFor</code>). Ignored while typing or on a slider.</li>
               <li>Anywhere else: the events pass through and the camera orbits as usual.</li>
             </ul>
+            <h4>Cutting on the car</h4>
+            <p>
+              While <code>cutting</code> is set, the mouse draws a line on the paint: hold and draw it in one go, or click corner
+              by corner and finish on the first dot. Every spot is kept twice: in 3D, to show the line
+              (<a href="#f-src-renderer-src-three-editorLines-js">editorLines.js</a>), and as a point of the sticker's picture
+              (<code>pictureAt</code> in <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a>), to cut
+              it. So the cut is exactly where you drew it, also around a curve and also on the mirrored twin.
+            </p>
             <h4>Beating the camera controls to the mouse</h4>
             <p>
               Browser events travel twice: first <em>down</em> from the page to the element ("capture"), then back <em>up</em>
@@ -1426,8 +1299,8 @@
             <h4>The yellow outline</h4>
             <p>
               <a href="#f-src-renderer-src-three-stickerPlacement-js">outlineOnSurface()</a> traces the sticker's edge over the
-              body, for the selected sticker and faintly for its twin. <code>depthTest: false</code> draws it on top of
-              everything, so you can see it even through the car. It's on layer 1, which the floor's mirror doesn't draw.
+              body, for the sticker and its twin. Before every frame <code>useFrame</code> checks which of the two faces you: that
+              one is bright and gets the dots, the other is faint.
             </p>
             <h4>Smooth dragging</h4>
             <p>
@@ -1443,18 +1316,23 @@
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-src-renderer-src-three-colorPick-js">colorPick.js</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a> <a href="#f-src-renderer-src-three-buildCarObject-js">buildCarObject.js</a></p>
           </article>
 
-          <article class="file" id="f-src-renderer-src-components-viewer-StudioEnvironment-jsx" data-path="src/renderer/src/components/viewer/StudioEnvironment.jsx">
-            <header><h3>viewer/StudioEnvironment.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">What the car reflects: the garage's own lamps.</p>
-            <p>Shiny paint needs something to <em>reflect</em>. <code>lightRoom()</code> builds the lamps in a separate scene, <code>PMREMGenerator</code> photographs it from where the car stands and makes blurred versions, so rough and glossy surfaces both look right. The result goes into <code>scene.environment</code>, which lights every material. The picture is 1024 pixels, sharp enough to see the hexagons in the bonnet. The component draws nothing itself (<code>return null</code>).</p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-garageLights-js">garageLights.js</a> <a href="#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer.jsx</a></p>
-          </article>
-
-          <article class="file" id="f-src-renderer-src-components-viewer-GarageScene-jsx" data-path="src/renderer/src/components/viewer/GarageScene.jsx">
-            <header><h3>viewer/GarageScene.jsx</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The room around the car: walls, hexagon lamps, ceiling and the mirror floor.</p>
-            <p>The walls' light is <em>painted</em> into their picture on a canvas (<code>wallTexture</code>) instead of calculated, so the room costs almost nothing to draw. When the mood changes, the old room's GPU memory is freed (<code>disposeTree</code>).</p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-garageLights-js">garageLights.js</a> <a href="#f-src-renderer-src-three-garageFloor-js">garageFloor.js</a> <a href="#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer.jsx</a></p>
+          <article class="file" id="f-src-renderer-src-components-viewer-PlaceScene-jsx" data-path="src/renderer/src/components/viewer/PlaceScene.jsx">
+            <header><h3>viewer/PlaceScene.jsx</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">Puts the place around the car: its walls, its floor, and what the paint reflects.</p>
+            <ul>
+              <li>It loads the place's photos (<a href="#f-src-renderer-src-three-places-js">places.js</a>), builds the walls and the floor, and hands <code>scene.environment</code> the reflections. The component draws nothing itself; it adds objects to the scene in an effect.</li>
+              <li><strong>Reflections:</strong> shiny paint needs something to <em>reflect</em>. <code>PMREMGenerator</code> photographs the place from where the car stands and makes blurred versions, so rough and glossy surfaces both look right.</li>
+              <li><strong>No black moment:</strong> loading takes a fraction of a second. Until the new place is ready you keep seeing the old one, and only then the old one is removed and its memory on the graphics card freed (<code>dispose</code>).</li>
+              <li><strong>A cache of promises:</strong> <code>photos.current[file] ??= load(file)</code> loads a file only if it isn't there yet. All plain rooms use the same photo, so changing the colour is instant.</li>
+              <li><code>live</code> is true while the car turns by itself. Only then are frames drawn all the time, so only then does the water move.</li>
+            </ul>
+            <h4>Lessons learned</h4>
+            <ul>
+              <li><code>cancelled</code> in the effect matters. Click two places quickly and the first may finish loading last; without the check it would replace the one you wanted.</li>
+              <li>Changing the place froze the view for half a second: a picture from an <code>&lt;img&gt;</code> is unpacked right when it's needed. From the file's bytes it happens in the background, and only 0.2 seconds are left.</li>
+              <li>three.js's <code>Reflector</code> draws its mirror picture in the <em>middle</em> of drawing the scene. three.js then thought the lamps had changed and set up every material of the car again, twice per frame. <code>scene.onBeforeRender</code> draws the mirror just before instead, and a 247 MB car needs a third less work per frame.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-places-js">places.js</a> <a href="#f-src-renderer-src-three-placeFloor-js">placeFloor.js</a> <a href="#f-src-renderer-src-components-viewer-CarViewer-jsx">CarViewer.jsx</a> <a href="#f-src-renderer-src-components-PlacePicker-jsx">PlacePicker.jsx</a></p>
           </article>
         </section>
 
@@ -1535,7 +1413,7 @@
               other: <a href="#f-src-renderer-src-three-paintParts-js">toggleMaterial</a>). For stickers <code>addSticker</code>
               (asks main for a picture, then waits for a click: <code>placingImageId</code>), <code>placeSticker</code> (40 cm wide and wrapped like vinyl to
               start with), <code>selectSticker</code>, <code>updateSticker</code>, <code>removeSticker</code>, <code>duplicateSticker</code>,
-              <code>moveStickerLayer</code>. <code>addDesign(items, extra, tag)</code> adds a whole ready-made design as one undo step, replacing an earlier copy of the same design (<a href="#f-src-renderer-src-stickers-designs-js">withDesign</a>); <code>previewDesign(key, items, extra, tag)</code> shows a design without adding it: the hook keeps <code>preview</code> (a function that would make the change) and <code>previewEdit</code> (the edit with it applied, which the 3D view draws instead); <code>commitPreview()</code> makes it a real change (one undo step) and <code>clearPreview()</code> drops it. A preview's pictures are forgotten when it's taken off or replaced (<code>forgetImages</code>), unless it was kept; otherwise every hover added pictures, and graphics-card textures, that stayed until the car was closed. <code>recolourStickers(list, extra)</code> gives several stickers new pictures in one undo step (🎨 New colours); <code>updateDesign(tag, changes)</code> and <code>removeDesign(tag)</code> change or remove all of one design's stickers at once. Every new sticker gets its defaults from <code>newDecal()</code>, including <code>hidden</code> and <code>locked</code> (both off). <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
+              <code>moveStickerLayer</code>. <code>addDesign(items, extra, tag)</code> adds a whole ready-made design as one undo step, replacing an earlier copy of the same design (<a href="#f-src-renderer-src-stickers-designs-js">withDesign</a>); <code>previewDesign(key, items, extra, tag)</code> shows a design without adding it: the hook keeps <code>preview</code> (a function that would make the change) and <code>previewEdit</code> (the edit with it applied, which the 3D view draws instead); <code>commitPreview()</code> makes it a real change (one undo step) and <code>clearPreview()</code> drops it. A preview's pictures are forgotten when it's taken off or replaced (<code>forgetImages</code>), unless it was kept; otherwise every hover added pictures, and graphics-card textures, that stayed until the car was closed. <code>recolourStickers(list, extra)</code> gives several stickers new pictures in one undo step (🎨 New colours); <code>updateDesign(tag, changes)</code> and <code>removeDesign(tag)</code> change or remove all of one design's stickers at once. Every new sticker gets its defaults from <code>newDecal()</code>, including <code>hidden</code> and <code>locked</code> (both off). <code>addStickerImage(picked)</code> starts placing any picture (a library shape, text, flag or file; <code>addSticker</code> is the file-dialog version) <code>cutSticker()</code> puts a cut picture on a sticker together with its <code>trim</code>, and <code>replaceStickerImage(id, picked, mergeKey)</code> swaps a sticker's picture (after <em>Edit text…</em> or a new colour). It keeps a stretch you gave the sticker: it measures the old picture's proportions again and applies the same factor to the new one. Plus <code>undo</code>, <code>redo</code>, <code>reset</code> (opening a car or skin) and
               <code>markSaved</code>.
             </p>
             <p>
@@ -1569,7 +1447,7 @@
             <ul>
               <li>One <code>keydown</code> listener on the window, added once. It reads the newest editor from a ref, the same trick as <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel</a>.</li>
               <li><code>isTyping()</code>: while you type in a text box, only Ctrl+S works, so Backspace deletes letters, not your sticker. Sliders and checkboxes don't count as typing.</li>
-              <li><code>event.preventDefault()</code> stops Chromium's own meaning of a key (Ctrl+S would otherwise try to save the web page).</li>
+              <li><code>event.preventDefault()</code> stops Chromium's own meaning of a key (Ctrl+S would otherwise try to save the web page). When the <a href="#f-src-renderer-src-components-PlacePicker-jsx">place panel</a> is open, Esc is left to the browser, which closes that panel.</li>
             </ul>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-App-jsx">App.jsx</a> <a href="#f-src-renderer-src-hooks-useLiveryEditor-js">useLiveryEditor.js</a></p>
           </article>
@@ -1653,12 +1531,14 @@
 
           <article class="file" id="f-src-renderer-src-stickers-cut-js" data-path="src/renderer/src/stickers/cut.js">
             <header><h3>stickers/cut.js</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">Cuts a sticker's picture along a drawn line, and works out how to keep the piece in place on the car.</p>
+            <p class="summary">Cuts a sticker's picture along a line drawn on the car, so that what's left stays exactly where it was.</p>
             <ul>
               <li><code>cutPicture()</code>: draws the picture on a canvas, then fills the line's shape with <code>destination-in</code> (keep only what's inside) or <code>destination-out</code> (erase it). The result is a PNG.</li>
-              <li>The empty border is trimmed off, so the sticker's outline fits the piece. That moves the middle of the picture, so <code>cutPlacement()</code> gives the new size and how far the centre shifts.</li>
+              <li><strong>The picture keeps its full size</strong>, with see-through parts where something was cut away. So the sticker's place, size and turn don't change at all, and nothing can move.</li>
+              <li><code>trimAfterCut()</code>: the box around what's left, as parts of the picture from 0 to 1. The sticker remembers it as <code>trim</code>, and the outline, the dots and the mouse only use that part (<a href="#f-src-renderer-src-three-decalMath-js">visiblePart</a>).</li>
             </ul>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-CutDialog-jsx">CutDialog.jsx</a> <a href="#f-src-renderer-src-components-StickerPanel-jsx">StickerPanel.jsx</a> <a href="#f-tests-cut-test-js">cut.test.js</a></p>
+            <p><strong>Lesson learned:</strong> the first version made a smaller picture and calculated where its new middle was. On a curved door that was a few millimetres off, so the piece jumped a little after every cut. Not moving anything is better than moving it back.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-CutBar-jsx">CutBar.jsx</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-tests-cut-test-js">cut.test.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-stickers-looks-js" data-path="src/renderer/src/stickers/looks.js">
@@ -1886,7 +1766,7 @@
                   <li><strong>Projected</strong> (<code>drawProjectedDecal</code>): <code>DECAL_FRAGMENT</code> turns the pixel's 3D point into the sticker's box (<a href="#f-src-renderer-src-three-decalMath-js">decalInverseMatrix</a>); outside the box, or on a surface turned away more than ~70°, it draws nothing.</li>
                   <li><strong>Wrapped like vinyl</strong> (<code>drawWrappedDecal</code>): <a href="#f-src-renderer-src-three-vinylWrap-js">vinylWrap.js</a> unrolls the surface around the sticker, <code>wrapPiece()</code> collects the reached triangles with their flat coordinates (cached, so turning the sticker is instant; a triangle only partly reached at the edge continues flat from its reached corner, so the edge is smooth), and <code>WRAP_FRAGMENT</code> looks up the picture there. Pixels the wrap covers are marked in a <code>cover</code> target, together with pieces that stick out (like a side mirror), which must stay clean; the projected version then fills in only what's left.</li>
                 </ul>
-                For an "Only on this panel" sticker, <code>surfaceAt()</code> finds the panel under its centre with a short ray, and every other panel is skipped (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>).</li>
+                For a "Stay on this panel" sticker, <code>surfaceAt()</code> finds the panel under its centre with a short ray, and every other panel is skipped (<a href="#f-src-renderer-src-three-carParts-js">carParts.js</a>).</li>
               <li><strong>dilate</strong>: grows the painted area 4 pixels outwards. Far away, the game uses smaller copies of the texture (mip levels) that blend neighbouring pixels, and without this margin a thin line of the old colour would show along the seams.</li>
             </ol>
             <p>
@@ -1906,6 +1786,13 @@
               <li><code>exportSkin()</code> reads that same image back (<code>readRenderTargetPixels</code>) and encodes it with <a href="#f-src-renderer-src-three-textureImage-js">encodeTexture()</a>. It also writes the <strong>finish</strong> textures (txMaps): the same passes, with each layer's finish values as "colour" and the alpha kept. The body's is always written, so going back to "Original" and saving really restores the original shine; a part's only when it has a finish. If a layer's materials have no finish texture, a warning says so; a finish texture that's missing or can't be read is only reported when a finish was actually chosen. Before reading anything, <code>exportSkin()</code> repaints the edit being saved: the screen may be showing a design that's only being tried on, which must not end up in the skin's files.</li>
               <li><code>bases</code> are the clean source textures, saved in the project for re-editing.</li>
             </ul>
+            <h4>The way back, for cutting</h4>
+            <p>
+              <code>pictureAt()</code> answers the opposite question: which point of the sticker's picture is at this spot on the
+              car? For a projected sticker that's its box again. For a wrapped one, <code>flatAt()</code> looks up where the three
+              corners of the triangle lie on the unrolled surface and mixes them by how near the spot is to each corner (its
+              <em>barycentric coordinates</em>).
+            </p>
             <h4>Colours done right</h4>
             <p>
               Textures are stored in <strong>sRGB</strong> (a "gamma" encoding that spends more numbers on dark shades). The render
@@ -1935,7 +1822,7 @@
               <code>{ x, y, z }</code> centre, <code>{ nx, ny, nz }</code> surface normal, <code>rotation</code> (degrees),
               <code>width</code> (metres) and <code>aspect</code> (height = width × aspect), plus <code>opacity</code>,
               <code>flip</code>, <code>mirror</code>, <code>mirrorFlip</code> (the twin shows the picture flipped),
-              <code>panelOnly</code> (cut off at its panel's edges) and <code>fit</code>: <code>'wrap'</code> (bends with the
+              <code>panelOnly</code> (cut off at its panel's edges), <code>trim</code> (what a cut left of the picture) and <code>fit</code>: <code>'wrap'</code> (bends with the
               surface like vinyl, the default) or <code>'project'</code> (like a slide projector).
             </p>
             <h4>Key parts</h4>
@@ -1946,6 +1833,7 @@
               <li><code>rotationFor(normal, desiredUp)</code>: the rotation that points the sticker's up as close as possible to a wanted direction. Used to place stickers upright on screen and to keep them steady while dragging.</li>
               <li><code>mirrorDecal()</code>: the twin on the other side. X, the normal's X and the rotation are negated. Because <code>r</code> is always computed as <code>u × n</code>, the twin's picture still reads left-to-right; a plain mirror image would show text back-to-front. That's right for text, but an arrow pointing to the front would then point to the back on the other side. <code>mirrorFlip</code> flips the twin's picture, making it a true mirror image, so arrows, flames and stripes point the same way on both sides.</li>
               <li><code>expandMirrors()</code>: every sticker, plus a twin for mirrored ones.</li>
+              <li><code>visiblePart(decal)</code>: the part you see of a cut sticker, in metres from its centre, and that part's middle (<code>dx</code>, <code>dy</code>). The outline, the dots and the mouse go by that part, not by the whole picture.</li>
               <li><code>wrapToPicture(decal)</code>: for wrapped stickers, the 2×2 matrix that turns a flat position on the unrolled surface into a point of the picture. Rotation, size and flip live only here, so changing them doesn't need a new unroll.</li>
             </ul>
             <h4>Lessons learned</h4>
@@ -1959,7 +1847,7 @@
 
           <article class="file" id="f-src-renderer-src-three-carParts-js" data-path="src/renderer/src/three/carParts.js">
             <header><h3>three/carParts.js</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">Finds the car's panels (door, bonnet, bumper…), for "Only on this panel" stickers.</p>
+            <p class="summary">Finds the car's panels (door, bonnet, bumper…), for "Stay on this panel" stickers.</p>
             <h4>What's a panel?</h4>
             <p>
               A kn5 file never says "this is the door". But modellers build the body from separate pieces, and two pieces never
@@ -1983,7 +1871,7 @@
 
           <article class="file" id="f-src-renderer-src-three-vinylWrap-js" data-path="src/renderer/src/three/vinylWrap.js">
             <header><h3>three/vinylWrap.js</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">"Wrap like vinyl": stickers that bend with the car's surface instead of being projected onto it.</p>
+            <p class="summary">"Like vinyl": stickers that bend with the car's surface instead of being projected onto it.</p>
             <h4>Why</h4>
             <p>
               A projected sticker is like a slide projector: on a strong curve, such as the engine cover behind an F1 driver's
@@ -2012,7 +1900,7 @@
               onto inner faces, fixed it.
             </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-liveryCompositor-js">liveryCompositor.js</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-tests-vinylWrap-test-js">vinylWrap.test.js</a></p>
-            <p class="try"><strong>Try it:</strong> put a big sticker on a curved part with "Wrap like vinyl", then switch to "Project onto body" and compare: the projected one stretches where the surface curves away.</p>
+            <p class="try"><strong>Try it:</strong> put a big sticker on a curved part with "Like vinyl", then switch to "Projected" (under "More options") and compare: the projected one stretches where the surface curves away.</p>
           </article>
 
           <article class="file" id="f-src-renderer-src-three-stickerPlacement-js" data-path="src/renderer/src/three/stickerPlacement.js">
@@ -2020,11 +1908,24 @@
             <p class="summary">Fits stickers to the body: moves them along the paint, traces their edge over curves, fills a panel.</p>
             <ul>
               <li><code>speedUpRays()</code>: sorts a mesh's triangles into nested boxes (a "BVH", from <code>three-mesh-bvh</code>). A ray then tests a handful of triangles instead of all of them.</li>
-              <li><code>slideOnSurface()</code>: a step sideways, then a short ray back onto the paint. Used by the arrow keys and after a cut.</li>
+              <li><code>slideOnSurface()</code>: a step sideways, then a short ray back onto the paint. Used by the arrow keys and when you drag a cut sticker.</li>
               <li><code>outlineOnSurface()</code>: 40 rays around the sticker's edge, so the yellow outline follows the door's curve.</li>
-              <li><code>fillPanel()</code>: measures the panel under the sticker and makes the picture just big enough to cover it, with "Only on this panel" on. If the panel's middle is a hole, the sticker stays where it is and grows until it reaches the farthest edge.</li>
+              <li><code>aroundPiece()</code>: resizes or turns a <em>cut</em> sticker around the piece you see. The sticker's own centre can be far from that piece, so without this the piece would wander off while you resize it.</li>
+              <li><code>fillPanel()</code>: measures the panel under the sticker and makes the picture just big enough to cover it, with "Stay on this panel" on. If the panel's middle is a hole, the sticker stays where it is and grows until it reaches the farthest edge.</li>
             </ul>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-carParts-js">carParts.js</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-tests-stickerPlacement-test-js">stickerPlacement.test.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-three-editorLines-js" data-path="src/renderer/src/three/editorLines.js">
+            <header><h3>three/editorLines.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The lines and dots drawn over the car while editing: a sticker's outline, its handles, and the line of a cut.</p>
+            <ul>
+              <li><code>overlayLine()</code>: WebGL draws every line 1 pixel thin. <code>Line2</code> from three.js builds the line from small flat strips, so it can be 2.5 pixels wide.</li>
+              <li><code>overlayDots()</code>: points with a round picture on them. <code>sizeAttenuation: false</code> keeps them the same size on screen, near or far.</li>
+              <li><code>depthTest: false</code> draws them on top of everything, so you see them even through the car. <code>layers.set(1)</code> hides them from the floor's mirror, which only looks at layer 0.</li>
+            </ul>
+            <p><strong>Lesson learned:</strong> these lines are meshes too. While they sat <em>inside</em> the car object, painting and saving treated them as parts of the car, and saving failed. Now they're next to it.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool.jsx</a> <a href="#f-src-renderer-src-three-photo-js">photo.js</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-three-stickerTexture-js" data-path="src/renderer/src/three/stickerTexture.js">
@@ -2075,32 +1976,57 @@
             <p class="summary">Photos of the car: camera angles, and sharp pictures of the 3D view at any size.</p>
             <ul>
               <li><code>ANGLES</code> and <code>anglePosition()</code>: where the camera goes for each angle, as a direction times a distance worked out from the car's size and the camera's field of view (the same idea as framing the car when it loads, a bit closer). It also takes the view's shape: in a narrow window the car's length is what must fit, so the camera steps back (lesson learned: Rear ¾ cut off the Ferrari's wing).</li>
-              <li><code>capturePhoto()</code>: copies the camera (the view itself never moves), resizes the canvas's drawing area to the photo's size (3840 × 2160 for 4K), draws one frame, copies it with <code>canvas.toBlob</code>, and puts the canvas straight back, all before the screen is redrawn, so you never see the big frame. Objects marked <code>userData.editorOnly</code> (the sticker outline) are hidden for that frame. Resizing a canvas wipes it, and the view only draws on demand, so <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel</a> asks for a new frame (<code>invalidate()</code>) right after; without that the car vanished from the screen after every photo (and every save, which takes the <code>preview.jpg</code>).</li>
+              <li><code>capturePhoto()</code>: copies the camera (the view itself never moves), resizes the canvas's drawing area to the photo's size (3840 × 2160 for 4K), draws one frame, copies it with <code>canvas.toBlob</code>, and puts the canvas straight back, all before the screen is redrawn, so you never see the big frame. Objects marked <code>userData.editorOnly</code> (the sticker outline) are hidden for that frame. The place around the car is in the photo. Resizing a canvas wipes it, and the view only draws on demand, so <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel</a> asks for a new frame (<code>invalidate()</code>) right after; without that the car vanished from the screen after every photo (and every save, which takes the <code>preview.jpg</code>).</li>
               <li>Saving a skin uses it too: a 1022 × 575 <code>preview.jpg</code> from the front ¾, the picture the game shows in its skin list.</li>
             </ul>
             <p><code>partView(part, carSize, fov)</code>: where the camera goes to show one part up close: the front wheel for rims and calipers, the nose for the lights, the side for the windows, otherwise the whole car (used by <code>flyTo</code> in <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel</a>).</p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-components-PhotoPanel-jsx">PhotoPanel.jsx</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a> <a href="#f-src-main-photos-js">main/photos.js</a></p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-CarModel-jsx">CarModel.jsx</a> <a href="#f-src-renderer-src-components-ShowBar-jsx">ShowBar.jsx</a> <a href="#f-src-renderer-src-hooks-useSkinSaving-js">useSkinSaving.js</a> <a href="#f-src-main-photos-js">main/photos.js</a></p>
           </article>
 
-          <article class="file" id="f-src-renderer-src-three-garageLights-js" data-path="src/renderer/src/three/garageLights.js">
-            <header><h3>three/garageLights.js</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The garage's lamps in three moods, both to look at and for the paint to reflect.</p>
+          <article class="file" id="f-src-renderer-src-three-places-js" data-path="src/renderer/src/three/places.js">
+            <header><h3>three/places.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The places the car can stand in: the raw garage in three moods, a street in Tokyo, a Formula 1 garage, and plain rooms.</p>
+            <h4>A photo on boxes</h4>
+            <p>Real light bounces from wall to wall. Following every ray takes a computer minutes, far too long while you edit. So each place was built and lit once in <strong>Blender</strong>, a free 3D program, and photographed <em>all around</em> from the middle of the car (<code>CENTRE</code>). Such a picture is called a <em>panorama</em>: its width is a full turn, its height goes from straight down to straight up.</p>
+            <p>The app builds the place from a few plain boxes, and <code>projector()</code> paints them with that photo, like a slide projector standing where the camera stood. For every pixel the shader asks: in which direction from the camera is this spot? Then it reads the photo there. So the place looks real, moves right when you turn the car, and is almost no work for the graphics card.</p>
             <ul>
-              <li><code>MOODS</code>: the colours and strength of each mood.</li>
-              <li><code>honeycombEdges()</code>: where each light strip of the hexagon ceiling goes. Neighbours share an edge, so a <code>Map</code> keeps each one once. All strips are one <code>InstancedMesh</code>: one drawing order for the graphics card.</li>
-              <li><code>lightRoom()</code>: the same lamps plus a big soft light on each side, only for reflections. Like a real car photographer's softboxes, they draw the shape of the body.</li>
+              <li><code>PLACES</code>: one entry per place. The comment above it says what each value means. A new entry gets its button by itself (<a href="#f-src-renderer-src-components-PlacePicker-jsx">PlacePicker.jsx</a>).</li>
+              <li><code>placeWalls()</code> makes the boxes. It keeps only the sides the photo's camera could see, and they're one-sided: when your camera is behind a wall, you look through it.</li>
+              <li><code>DECODE</code>: a lamp is a hundred times brighter than a wall, but a picture file only stores 0 to 255. The photos keep light <code>x</code> as <code>sqrt(x / (1 + x))</code>, which squeezes everything into 0 to 1; the shader undoes it.</li>
+              <li><code>colourRoom(hex)</code>: every plain room comes from <em>one</em> photo. Its three colour channels aren't red, green and blue but three kinds of light, and <code>lamps</code>, a 3 × 3 matrix, mixes the room's colour from them.</li>
+              <li><code>loadPhoto()</code>: reads the file's bytes with <code>fetch</code>, and <code>createImageBitmap()</code> unpacks them in the background. Once the picture is on the graphics card, <code>close()</code> frees the unpacked copy: 100 MB per place.</li>
             </ul>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-GarageScene-jsx">GarageScene.jsx</a> <a href="#f-src-renderer-src-components-viewer-StudioEnvironment-jsx">StudioEnvironment.jsx</a> <a href="#f-src-renderer-src-components-LightSwitch-jsx">LightSwitch.jsx</a></p>
+            <h4>Lesson learned</h4>
+            <p>Things that hang free, like the gate over the Tokyo street, are also in the photo of the sky behind them. Seen from another spot, there was a second gate on the sky. That's what <code>beyond</code> is for: a second photo, taken without them, for everything far behind. The open door of the F1 garage works the same way.</p>
+            <p class="try"><strong>Try it:</strong> add a colour to <code>COLOURS</code>, for example <code>['#7f1d1d', 'Dark red']</code>. The room, its reflections and its button appear by themselves.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-PlaceScene-jsx">PlaceScene.jsx</a> <a href="#f-src-renderer-src-three-placeFloor-js">placeFloor.js</a> <a href="#f-src-renderer-src-components-PlacePicker-jsx">PlacePicker.jsx</a> <a href="#f-src-renderer-src-assets-places-">places</a> <a href="#f-tests-places-test-js">places.test.js</a></p>
           </article>
 
-          <article class="file" id="f-src-renderer-src-three-garageFloor-js" data-path="src/renderer/src/three/garageFloor.js">
-            <header><h3>three/garageFloor.js</h3><span class="badge renderer">renderer</span></header>
-            <p class="summary">The polished concrete floor that mirrors the car.</p>
+          <article class="file" id="f-src-renderer-src-assets-places-" data-path="src/renderer/src/assets/places/">
+            <header><h3>assets/places/</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The photos of the places, and the lists of their walls. (One card for the whole folder.)</p>
             <ul>
-              <li>three.js's <code>Reflector</code> draws the scene a second time from under the floor. Our shader blurs that picture and mirrors more the flatter you look at it (the "Fresnel effect").</li>
+              <li><code>room</code>, <code>garage-studio</code>, <code>garage-neon</code>, <code>garage-sunset</code>, <code>tokyo</code>, <code>pit</code>: the photos all around. <code>…-floor</code>: the floor from above. <code>…-small</code>: the picture on the button. <code>tokyo-far</code> and <code>pit-outside</code>: what's behind the first photo.</li>
+              <li><code>…-walls.json</code>: the boxes, each as its lowest and its highest corner in metres. Blender wrote them together with the photo, so they fit.</li>
+              <li><code>asphalt</code>, <code>concrete</code>: photo scans of real ground, for its fine grain. <code>…-normal</code> isn't a colour picture: its colours say which way each spot of the surface is tilted.</li>
+              <li><strong>AVIF</strong> is a picture format like JPEG that needs about half the space.</li>
+              <li>Where the scans and models came from is in <a href="#f-THIRD-PARTY-NOTICES-md">THIRD-PARTY-NOTICES.md</a>. All are CC0: free for everyone, for anything.</li>
+            </ul>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-places-js">places.js</a> <a href="#f-src-renderer-src-three-placeFloor-js">placeFloor.js</a></p>
+          </article>
+
+          <article class="file" id="f-src-renderer-src-three-placeFloor-js" data-path="src/renderer/src/three/placeFloor.js">
+            <header><h3>three/placeFloor.js</h3><span class="badge renderer">renderer</span></header>
+            <p class="summary">The floor under the car: a mirror, with puddles if the place is wet.</p>
+            <ul>
+              <li>three.js's <code>Reflector</code> draws the scene a second time, from under the floor, into a picture. Our shader decides for every spot how much of that picture you see: polished paint a little, blurred; dry concrete almost nothing; water a lot.</li>
+              <li><strong>Fresnel effect:</strong> water mirrors more the flatter you look at it. Stand at a lake: at your feet you see the bottom, far away you see the sky.</li>
+              <li>Where the water is comes from <code>noise()</code>, soft random hills: water collects where it's low. <code>ripples()</code> tilts the surface a little and lets a drop fall every few seconds.</li>
+              <li>The light on the floor is the place's photo from above; a scan of real concrete or asphalt adds the grain.</li>
               <li><strong>Lesson learned:</strong> a picture drawn into a texture normally uses other colour settings than the screen. three.js then swapped every material's shader twice per frame, and a 247 MB car dropped to 50 frames a second. Giving the mirror the screen's settings brought it back to 100.</li>
             </ul>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-components-viewer-GarageScene-jsx">GarageScene.jsx</a> <a href="#f-src-renderer-src-three-garageLights-js">garageLights.js</a></p>
+            <p class="try"><strong>Try it:</strong> in <code>PLACES</code>, change the raw garage's <code>wet</code> from 1 to 1.2, then to 0.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-places-js">places.js</a> <a href="#f-src-renderer-src-components-viewer-PlaceScene-jsx">PlaceScene.jsx</a></p>
           </article>
 
           <article class="file" id="f-src-renderer-src-three-groundShadow-js" data-path="src/renderer/src/three/groundShadow.js">
@@ -2139,10 +2065,15 @@
               never wheels) and returns, in car space (X across, Y up, Z forward):
             </p>
             <ul>
-              <li><code>box</code>: the size of all that paint (a <code>Box3</code>, converted from world space with the car's inverse matrix);</li>
+              <li><code>box</code>: the size of all that paint (a <code>Box3</code>, converted from world space with the car's inverse matrix). Its top is measured with 20 rays from above, a hand's width beside the middle, so an antenna doesn't count;</li>
               <li><code>probe(origin, direction)</code>: shoots a ray, like <a href="#f-src-renderer-src-components-viewer-StickerTool-jsx">StickerTool</a> does from the mouse, and returns the first paint it hits with the surface's direction there, or <code>null</code>;</li>
               <li><code>empty</code>: no paint at all (nothing ticked as paint).</li>
             </ul>
+            <h4>Lesson learned</h4>
+            <p>
+              Door numbers go at 45% of the car's height. On the Abarth 500 they sat 10 cm too high, half behind the mirror and cut
+              off by the window: the tip of its antenna counted as the top of the car.
+            </p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-stickers-designs-js">designs.js</a> <a href="#f-src-renderer-src-components-DesignsPanel-jsx">DesignsPanel.jsx</a> <a href="#f-src-renderer-src-three-paintParts-js">paintParts.js</a></p>
           </article>
 
@@ -2284,16 +2215,30 @@
 
           <article class="file" id="f-tests-cut-test-js" data-path="tests/cut.test.js">
             <header><h3>tests/cut.test.js</h3><span class="badge tests">tests</span></header>
-            <p class="summary">Checks that a cut piece stays exactly where it was on the car.</p>
-            <p>The corners of the piece are worked out before and after the cut, also for a turned and a flipped sticker, and must be the same spots.</p>
-            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-stickers-cut-js">cut.js</a></p>
+            <p class="summary">Checks which part of a sticker is left after a cut.</p>
+            <p>Keeping the inside leaves the box around the line; a hole leaves the sticker as big as it was, also after an earlier cut; and a line that misses what's left gives <code>null</code>. The mouse must find only the part that's left, also on a flipped sticker.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-stickers-cut-js">cut.js</a> <a href="#f-src-renderer-src-three-decalMath-js">decalMath.js</a></p>
           </article>
 
           <article class="file" id="f-tests-stickerPlacement-test-js" data-path="tests/stickerPlacement.test.js">
             <header><h3>tests/stickerPlacement.test.js</h3><span class="badge tests">tests</span></header>
-            <p class="summary">Checks filling a panel, sliding and the outline on a "car" of two flat sheets.</p>
-            <p>Filling the first sheet must cover it and leave the second alone, and return <code>null</code> next to the car.</p>
+            <p class="summary">Checks filling a panel, sliding, the outline and resizing a cut piece on a "car" of two flat sheets.</p>
+            <p>Filling the first sheet must cover it and leave the second alone, and return <code>null</code> next to the car. A cut piece that is resized or turned must keep its middle in the same spot.</p>
             <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-stickerPlacement-js">stickerPlacement.js</a></p>
+          </article>
+
+          <article class="file" id="f-tests-places-test-js" data-path="tests/places.test.js">
+            <header><h3>tests/places.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks that every place is complete: all its pictures, and walls on every side of the car.</p>
+            <p><code>it.each(all)</code> runs the same test once for every place and colour, so a new one is checked by itself. A ray from the photo's camera must hit a wall in each direction, and none closer than 2 metres, or a wall would stand inside the car.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-places-js">places.js</a></p>
+          </article>
+
+          <article class="file" id="f-tests-carSurface-test-js" data-path="tests/carSurface.test.js">
+            <header><h3>tests/carSurface.test.js</h3><span class="badge tests">tests</span></header>
+            <p class="summary">Checks how the car is measured for the ready-made designs, on a "car" made of a block with an antenna.</p>
+            <p>With and without the antenna, the car's top must be the block's roof. <code>it.each([false, true])</code> runs the same test for both.</p>
+            <p class="links"><strong>Connected to:</strong> <a href="#f-src-renderer-src-three-carSurface-js">carSurface.js</a></p>
           </article>
 
           <article class="file" id="f-tests-skinProject-test-js" data-path="tests/skinProject.test.js">
@@ -2389,7 +2334,7 @@
             <p class="summary">Checks that this page explains every file in the project.</p>
             <p>
               It asks git for the project's files (<code>git ls-files</code>, which respects <code>.gitignore</code>), collects every
-              <code>data-path="…"</code> on this page, and lists files that aren't explained, and explanations of files that no longer
+              <code>data-path="…"</code> on this page (one that ends in <code>/</code> stands for a whole folder), and lists files that aren't explained, and explanations of files that no longer
               exist. It exits with an error code if either list isn't empty.
             </p>
           </article>
@@ -2461,8 +2406,9 @@
 
           <article class="file" id="f-explanation-site-js" data-path="explanation/site.js">
             <header><h3>explanation/site.js</h3><span class="badge tooling">tooling</span></header>
-            <p class="summary">The search box, the "current section" highlight, and the learning page's buttons.</p>
+            <p class="summary">The file list in the sidebar, the search box, the "current section" highlight, and the learning page's buttons.</p>
             <ul>
+              <li><code>buildFileList()</code>: makes a sidebar link for every card on this page. The list used to be typed by hand, and after a while 20 files were missing.</li>
               <li><code>setupSearch()</code>: on every keystroke, hides cards whose text doesn't contain the search, plus their sidebar links and empty folder headings. <code>/</code> focuses the box.</li>
               <li><code>highlightCurrentSection()</code>: an <code>IntersectionObserver</code> tells us which section is at the top of the screen, and its sidebar link is highlighted.</li>
               <li><code>setupLearning()</code> (only does something on <a href="#f-explanation-learn-html">learn.html</a>): the <em>Copy prompt</em> buttons use <code>navigator.clipboard.writeText</code>, with an older fallback for browsers that block it. The <em>Done</em> ticks are kept in <code>localStorage</code>; every read and write is wrapped in <code>try</code>/<code>catch</code>, so the page still works where storage is blocked.</li>

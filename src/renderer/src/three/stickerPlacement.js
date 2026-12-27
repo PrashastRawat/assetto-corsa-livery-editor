@@ -5,7 +5,7 @@
 import * as THREE from 'three'
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh'
 import { partAtHit } from './carParts.js'
-import { decalBasis, rotationFor } from './decalMath.js'
+import { decalBasis, rotationFor, visiblePart } from './decalMath.js'
 
 /**
  * Make rays against these meshes fast. Normally a ray is tested against every
@@ -51,18 +51,37 @@ export function slideOnSurface(built, meshes, decal, dx, dy) {
 /** The sticker's edge laid over the body: points for a closed line. Off the paint, it stays flat. */
 export function outlineOnSurface(built, meshes, decal, perSide = 10) {
   const { center, n, r, u, width, height } = decalBasis(decal)
-  const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]
+  const { left, right, bottom, top } = visiblePart(decal)
+  const corners = [[left, bottom], [right, bottom], [right, top], [left, top]]
   const reach = 0.05 + 0.3 * Math.max(width, height)
   const points = []
   corners.forEach(([ax, ay], i) => {
     const [bx, by] = corners[(i + 1) % 4]
     for (let k = 0; k < perSide; k++) {
       const t = k / perSide
-      const flat = center.clone().addScaledVector(r, (ax + (bx - ax) * t) * width).addScaledVector(u, (ay + (by - ay) * t) * height)
+      const flat = center.clone().addScaledVector(r, ax + (bx - ax) * t).addScaledVector(u, ay + (by - ay) * t)
       points.push((paintUnder(built, meshes, flat, n, reach)?.point ?? flat).addScaledVector(n, 0.004))
     }
   })
   return points
+}
+
+/**
+ * Resize, turn, stretch or flip a cut sticker around the piece you see. Its
+ * centre may be far from that piece, so without this the piece would drift.
+ * @param {object} changes  the sticker fields to change
+ * @returns {object} the same changes, plus where the centre has to go
+ */
+export function aroundPiece(built, meshes, decal, changes) {
+  if (!decal.trim) return changes
+  const { r, u } = decalBasis(decal)
+  const after = { ...decal, ...changes }
+  const turned = decalBasis(after)
+  const [old, now] = [visiblePart(decal), visiblePart(after)]
+  const shift = r.clone().multiplyScalar(old.dx).addScaledVector(u, old.dy)
+    .addScaledVector(turned.r, -now.dx).addScaledVector(turned.u, -now.dy)
+  if (shift.length() < 1e-5) return changes
+  return { ...changes, ...slideOnSurface(built, meshes, after, shift.dot(turned.r), shift.dot(turned.u)) }
 }
 
 /**
@@ -93,12 +112,16 @@ export function fillPanel(built, meshes, decal) {
     range.top = Math.max(range.top, y)
   }
 
-  const cover = (w, h) => THREE.MathUtils.clamp(Math.max(w, h / decal.aspect) * 1.06, 0.02, 6) // a little over, for curves
-  const moved = slideOnSurface(built, meshes, decal, (range.left + range.right) / 2, (range.bottom + range.top) / 2)
+  // A cut sticker is bigger than the piece you see: that piece has to cover the panel.
+  const { w: seenW, h: seenH } = decal.trim ?? { w: 1, h: 1 }
+  const cover = (w, h) => THREE.MathUtils.clamp(Math.max(w / seenW, h / (decal.aspect * seenH)) * 1.06, 0.02, 6) // a little over, for curves
+  const width = cover(range.right - range.left, range.top - range.bottom)
+  const piece = visiblePart({ ...decal, width })
+  const moved = slideOnSurface(built, meshes, decal, (range.left + range.right) / 2 - piece.dx, (range.bottom + range.top) / 2 - piece.dy)
   const middle = { ...decal, ...moved }
   const there = decalBasis(middle)
   if (partAtHit(paintUnder(built, meshes, there.center, there.n, 0.05)?.hit) === part) {
-    return { ...moved, width: cover(range.right - range.left, range.top - range.bottom), panelOnly: true }
+    return { ...moved, width, panelOnly: true }
   }
   // The panel's middle is a hole or another part (a vent): stay here and reach the farthest edge.
   return { width: cover(2 * Math.max(-range.left, range.right), 2 * Math.max(-range.bottom, range.top)), panelOnly: true }

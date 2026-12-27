@@ -20,7 +20,7 @@ const BASICS = ['#ffffff', '#111111', '#c8102e', '#1d4ed8', '#facc15', '#15803d'
 function Swatches({ title, colors, value, onChange }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {title && <span className="mr-0.5 w-14 text-[11px] text-zinc-500">{title}</span>}
+      {title && <span className="mr-0.5 w-14 text-xs text-zinc-500">{title}</span>}
       {colors.map((color) => (
         <button
           key={color}
@@ -40,7 +40,7 @@ function Swatches({ title, colors, value, onChange }) {
 /** A colour bar: a slider whose track shows the colours it goes through (style: .color-bar in index.css). */
 function Bar({ label, value, max, background, onChange, testId }) {
   return (
-    <label className="flex items-center gap-2 text-[11px] text-zinc-500">
+    <label className="flex items-center gap-2 text-xs text-zinc-500">
       <span className="w-14 shrink-0">{label}</span>
       <input
         type="range"
@@ -98,12 +98,12 @@ function MoreColours({ value, onChange, testId }) {
         testId={id('brightness')}
       />
       <div>
-        <p className="mb-0.5 text-[11px] text-zinc-500">Goes with this colour</p>
+        <p className="mb-0.5 text-xs text-zinc-500">Goes with this colour</p>
         <Swatches colors={matchingColours(value)} value={value} onChange={onChange} />
       </div>
       {COLOUR_PRESETS.map(({ name, colors }) => (
         <div key={name}>
-          <p className="mb-0.5 text-[11px] text-zinc-500">{name}</p>
+          <p className="mb-0.5 text-xs text-zinc-500">{name}</p>
           <Swatches colors={colors} value={value} onChange={onChange} />
         </div>
       ))}

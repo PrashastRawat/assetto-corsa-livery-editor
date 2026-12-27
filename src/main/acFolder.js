@@ -65,7 +65,7 @@ export async function missingCarsError(acRoot) {
     return new AppError(
       'AC_FOLDER_MISSING',
       `The Assetto Corsa folder "${acRoot}" can't be found. If it's on a drive that isn't connected, connect it and ` +
-        'click Try again. If the game was moved, click Change… and choose its new folder.'
+        'click Try again. If the game was moved, click Game folder… and choose its new folder.'
     )
   }
   return null

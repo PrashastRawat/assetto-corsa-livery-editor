@@ -35,7 +35,7 @@
 import * as THREE from 'three'
 import { carMeshes, isShown } from './buildCarObject.js'
 import { labelParts, partAtHit } from './carParts.js'
-import { decalBasis, decalInverseMatrix, expandMirrors, wrapToPicture } from './decalMath.js'
+import { decalBasis, decalInverseMatrix, expandMirrors, pointInDecal, wrapToPicture } from './decalMath.js'
 import { applyFinishPreview, FINISHES } from './finishes.js'
 import { createTexture } from './kn5Textures.js'
 import { PARTS } from './paintParts.js'
@@ -576,17 +576,23 @@ export class LiveryCompositor {
    * opacity reuses it; moving or resizing the sticker computes it again.
    */
   wrapPiece(decal, group) {
+    const entry = this.wrapEntry(decal)
+    if (!entry.wrap) return null
+    if (!entry.pieces.has(group.key)) entry.pieces.set(group.key, this.wrapScenes(group, decal, entry.wrap, entry.radius))
+    return entry.pieces.get(group.key)
+  }
+
+  /** The cached part of wrapPiece: { wrap, radius, pieces }. */
+  wrapEntry(decal) {
     const radius = wrapRadius(decal.width, decal.width * decal.aspect)
     const key = [decal.x, decal.y, decal.z, decal.nx, decal.ny, decal.nz, decal.width, decal.aspect, Boolean(decal.panelOnly)].join()
     let entry = this.wrapCache.get(key)
     if (!entry) {
-      entry = { wrap: this.unfold(decal, radius), pieces: new Map() }
+      entry = { wrap: this.unfold(decal, radius), radius, pieces: new Map() }
       if (this.wrapCache.size > 40) this.clearWrapCache()
       this.wrapCache.set(key, entry)
     }
-    if (!entry.wrap) return null
-    if (!entry.pieces.has(group.key)) entry.pieces.set(group.key, this.wrapScenes(group, decal, entry.wrap, radius))
-    return entry.pieces.get(group.key)
+    return entry
   }
 
   /**
@@ -615,6 +621,39 @@ export class LiveryCompositor {
       blocked = found.blocked
     }
     return { coords: unfoldAround(surface, start, radius), blocked }
+  }
+
+  /**
+   * Which point of a sticker's picture is at a spot on the car: { x, y }, 0..1
+   * across and down (outside that: next to the picture). For cutting on the car.
+   * @param {object} decal
+   * @param {THREE.Vector3} point     the spot, car space
+   * @param {{ object: THREE.Mesh, face: object }} hit  the raycaster's hit there
+   */
+  pictureAt(decal, point, hit) {
+    if (decal.fit === 'wrap') {
+      const flat = this.flatAt(decal, point, hit)
+      if (flat) {
+        const [a, b, c, d] = wrapToPicture(decal)
+        return { x: 0.5 + a * flat.x + c * flat.y, y: 0.5 - b * flat.x - d * flat.y }
+      }
+    }
+    const p = pointInDecal(decal, point)
+    return { x: p.x + 0.5, y: 0.5 - p.y }
+  }
+
+  /** A spot on the car laid flat (see unfold), blended from its triangle's corners; null if the wrap doesn't reach it. */
+  flatAt(decal, point, hit) {
+    const wrap = this.wrapEntry(decal).wrap
+    const m = this.wrapSurface?.meshIndex.get(hit.object)
+    if (!wrap || m === undefined) return null
+    const P = this.wrapSurface.positions
+    const nodes = [hit.face.a, hit.face.b, hit.face.c].map((v) => this.wrapSurface.vertexNode[m][v])
+    if (nodes.some((node) => Number.isNaN(wrap.coords[node * 2]))) return null
+    const share = THREE.Triangle.getBarycoord(point, ...nodes.map((node) => new THREE.Vector3().fromArray(P, node * 3)), new THREE.Vector3())
+    if (!share) return null
+    const mix = (k) => share.x * wrap.coords[nodes[0] * 2 + k] + share.y * wrap.coords[nodes[1] * 2 + k] + share.z * wrap.coords[nodes[2] * 2 + k]
+    return { x: mix(0), y: mix(1) }
   }
 
   /**

@@ -1,14 +1,34 @@
 // Small helpers for the explanation pages. Plain JavaScript, no libraries.
 //
-// 1. Search box: typing filters the file list (files.html) and the sidebar.
-// 2. Highlights the sidebar link of the section you're reading.
-// 3. Learning path (learn.html): "Copy prompt" buttons and "Done" ticks.
+// 1. The sidebar of files.html: one link per file card.
+// 2. Search box: typing filters the file list (files.html) and the sidebar.
+// 3. Highlights the sidebar link of the section you're reading.
+// 4. Learning path (learn.html): "Copy prompt" buttons and "Done" ticks.
 
 document.addEventListener('DOMContentLoaded', () => {
+  buildFileList() // first: the next two use its links
   setupSearch()
   highlightCurrentSection()
   setupLearning()
 })
+
+/** The file list in the sidebar comes from the cards on the page, so it can't get out of date. */
+function buildFileList() {
+  const nav = document.querySelector('[data-file-list]')
+  if (!nav) return
+  for (const folder of document.querySelectorAll('[data-folder]')) {
+    const heading = document.createElement('h4')
+    heading.textContent = folder.querySelector('.folder-title').textContent.replace('src/renderer/src/', '…/')
+    nav.append(heading)
+    for (const card of folder.querySelectorAll('.file')) {
+      const link = document.createElement('a')
+      link.className = 'file-link'
+      link.href = `#${card.id}`
+      link.textContent = card.dataset.path.replace(/.*\/(?=.)/, '') // the name without its folders
+      nav.append(link)
+    }
+  }
+}
 
 function setupLearning() {
   const steps = [...document.querySelectorAll('.step[data-step]')]

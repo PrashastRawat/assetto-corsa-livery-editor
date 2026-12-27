@@ -1,7 +1,7 @@
 // The strip across the top: app name, the button that shows the car list, the
-// tour, and the current AC folder with its "Change…" button.
+// tour, and the button to choose another AC folder.
 
-import { CarFront, CircleHelp } from 'lucide-react'
+import { CarFront, CircleHelp, FolderOpen } from 'lucide-react'
 // The version comes straight from package.json (Vite can import JSON files).
 import { version } from '../../../../package.json'
 
@@ -25,11 +25,9 @@ export default function TopBar({ acFolder, onChooseFolder, onHelp, listOpen, onT
             Tour
           </button>
         )}
-        <span className="ml-3 truncate text-xs text-zinc-500" title={acFolder}>
-          {acFolder}
-        </span>
-        <button onClick={onChooseFolder} className={button}>
-          Change…
+        <button onClick={onChooseFolder} className={button} title={`Assetto Corsa is read from ${acFolder}. Click to choose another folder.`} data-testid="change-folder">
+          <FolderOpen size={16} aria-hidden />
+          Game folder…
         </button>
       </div>
     </header>

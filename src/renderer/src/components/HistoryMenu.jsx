@@ -37,8 +37,7 @@ export default function HistoryMenu({ editor }) {
         aria-label="History"
         data-testid="history"
       >
-        {/* The name hides when the 3D view is narrow, like EditorToolbar's Label. */}
-        <History size={16} aria-hidden /><span className="hidden @min-[66rem]:inline">History</span>
+        <History size={16} aria-hidden />
       </button>
       {open && (
           <ol
@@ -56,10 +55,10 @@ export default function HistoryMenu({ editor }) {
                     }`}
                     data-step={step.index}
                   >
-                    <span className="w-6 shrink-0 text-right text-[11px] text-zinc-500">{step.index}</span>
+                    <span className="w-6 shrink-0 text-right text-xs text-zinc-500">{step.index}</span>
                     <span className="min-w-0 flex-1 truncate">{step.label}</span>
-                    {step.index === current && <span className="text-[11px] text-accent">now</span>}
-                    {undone && <span className="text-[11px]">undone</span>}
+                    {step.index === current && <span className="text-xs text-accent">now</span>}
+                    {undone && <span className="text-xs">undone</span>}
                   </button>
                 </li>
               )

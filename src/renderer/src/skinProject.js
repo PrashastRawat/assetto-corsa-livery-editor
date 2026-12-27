@@ -87,6 +87,12 @@ function isValidDecal(decal) {
   )
 }
 
+/** A cut sticker's visible part (decalMath.js): inside the picture, and not empty. */
+function isValidTrim(trim) {
+  const { x, y, w, h } = trim ?? {}
+  return [x, y, w, h].every(Number.isFinite) && x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1.001 && y + h <= 1.001
+}
+
 const HEX = /^#[0-9a-f]{6}$/i
 
 /**
@@ -156,6 +162,7 @@ export function editFromProject(data, materials, fallbackBodyIds, fallbackPartId
             locked: false,
             ...d,
             fit: d.fit === 'wrap' ? 'wrap' : 'project',
+            trim: isValidTrim(d.trim) ? d.trim : undefined,
             tint: /^#[0-9a-f]{6}$/i.test(d.tint ?? '') ? d.tint : '#ffffff'
           }))
       : []

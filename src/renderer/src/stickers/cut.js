@@ -1,49 +1,37 @@
-// Cutting a sticker's picture along a line the user drew (CutDialog.jsx).
-// The line is a list of points { x, y } from 0 to 1 across and down the picture.
+// Cutting a sticker along a line the user drew on it, on the car
+// (viewer/StickerTool.jsx). The line is a list of points { x, y } from 0 to 1
+// across and down the picture.
+//
+// The cut picture keeps its full size, with see-through parts where something
+// was cut away. So the sticker's place and size don't change, and what's left
+// stays exactly where it was. `trim` (decalMath.js) remembers which part is left.
 
 import { decodeStickerImage } from '../three/stickerTexture.js'
 
-/** The part of the picture that's left after a cut, as fractions: { x, y, w, h }. */
-export function cutBox(points, keepInside) {
-  if (!keepInside) return { x: 0, y: 0, w: 1, h: 1 } // a hole: the picture stays as big as it was
-  const clamp = (v) => Math.min(1, Math.max(0, v))
-  const xs = points.map((p) => clamp(p.x))
-  const ys = points.map((p) => clamp(p.y))
-  const x = Math.min(...xs)
-  const y = Math.min(...ys)
-  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }
-}
-
 /**
- * What changes on the sticker so the piece that's left doesn't move or grow
- * on the car: its size, and how far (metres) its centre shifts along its own
- * right (dx) and up (dy).
+ * The part of the picture that's left: { x, y, w, h }, 0..1. Null if the line misses the sticker.
+ * @param {object} [trim]  what was left after an earlier cut
  */
-export function cutPlacement(decal, box) {
-  const height = decal.width * decal.aspect
-  return {
-    size: { width: decal.width * box.w, aspect: (decal.aspect * box.h) / box.w },
-    dx: (box.x + box.w / 2 - 0.5) * decal.width * (decal.flip ? -1 : 1),
-    dy: (0.5 - box.y - box.h / 2) * height
-  }
+export function trimAfterCut(points, keepInside, trim = { x: 0, y: 0, w: 1, h: 1 }) {
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  const left = Math.max(trim.x, Math.min(...xs))
+  const top = Math.max(trim.y, Math.min(...ys))
+  const w = Math.min(trim.x + trim.w, Math.max(...xs)) - left
+  const h = Math.min(trim.y + trim.h, Math.max(...ys)) - top
+  if (!(w > 0.004 && h > 0.004)) return null
+  return keepInside ? { x: left, y: top, w, h } : trim // a hole: the sticker stays as big as it was
 }
 
 /**
  * Cut the picture. Everything outside the line goes, or everything inside it.
- * @returns {Promise<{ picked: { name: string, mime: string, bytes: Uint8Array }, box: object }>}
+ * @returns {Promise<{ name: string, mime: string, bytes: Uint8Array }>}
  */
 export async function cutPicture(image, points, keepInside) {
   const bitmap = await decodeStickerImage(image)
   const { width, height } = bitmap
-  const box = cutBox(points, keepInside)
-  // Whole pixels, and the box to match, so nothing shifts by half a pixel.
-  const left = Math.floor(box.x * width)
-  const top = Math.floor(box.y * height)
-  const w = Math.max(1, Math.ceil((box.x + box.w) * width) - left)
-  const h = Math.max(1, Math.ceil((box.y + box.h) * height) - top)
-  const canvas = new OffscreenCanvas(w, h)
+  const canvas = new OffscreenCanvas(width, height)
   const g = canvas.getContext('2d')
-  g.translate(-left, -top)
   g.drawImage(bitmap, 0, 0)
   bitmap.close()
   g.globalCompositeOperation = keepInside ? 'destination-in' : 'destination-out'
@@ -52,8 +40,5 @@ export async function cutPicture(image, points, keepInside) {
   g.closePath()
   g.fill()
   const blob = await canvas.convertToBlob({ type: 'image/png' })
-  return {
-    picked: { name: image.name, mime: 'image/png', bytes: new Uint8Array(await blob.arrayBuffer()) },
-    box: { x: left / width, y: top / height, w: w / width, h: h / height }
-  }
+  return { name: image.name, mime: 'image/png', bytes: new Uint8Array(await blob.arrayBuffer()) }
 }

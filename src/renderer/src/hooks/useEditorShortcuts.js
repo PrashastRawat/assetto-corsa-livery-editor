@@ -39,6 +39,7 @@ export function useEditorShortcuts(editor, { enabled, onSave }) {
       else if (ctrl && key === 'd' && selected) editor.duplicateSticker(selected)
       else if ((key === 'delete' || key === 'backspace') && selected) editor.removeSticker(selected)
       else if (key === 'escape') {
+        if (document.querySelector(':popover-open')) return // it closes that panel (PlacePicker.jsx)
         if (editor.placingImageId) editor.cancelPlacing()
         else editor.selectSticker(null)
       } else return

@@ -32,16 +32,26 @@ a colour straight off the 3D model, and the colours already on your car are alwa
 
 The sticker library has recolourable shapes, text and numbers in racing fonts, 271 country flags, made-up
 sponsors, and a *My stickers* folder for your own pictures (PNG, JPEG, WebP, GIF, BMP, SVG). Click the car to
-place a sticker, drag to move it, use Shift + wheel to resize, Alt + wheel to rotate and the arrow keys to
-nudge. Stickers bend around curves, can be mirrored to the other side, and can be hidden, locked and renamed.
+place a sticker, drag to move it, and pull its dots to resize or turn it. Stickers bend around curves, can be
+mirrored to the other side, and can be hidden, locked and renamed.
+
+*Cut on car* trims a sticker right where it sits: draw a line around the piece you want and the rest is gone, or
+cut a hole. The piece doesn't move. *Fill panel* sizes a picture to cover a whole door, bonnet or roof.
 
 ![The sticker library](docs/screenshots/sticker-library.jpg)
+
+### Show the car
+
+*Show car* fills the screen with your car, turning slowly in a raw garage, a neon garage, evening sun, a street in
+Tokyo at night, a Formula 1 garage or a plain room in five colours. From there you can save 4K photos and a livery
+card to share.
+
+![Show car: the Ferrari on a wet street in Tokyo at night](docs/screenshots/show-car.jpg)
 
 ### And also
 
 - Undo and redo everything (Ctrl+Z / Ctrl+Y), or jump back to any step in the History list.
-- A Before view to compare against the original skin, and a showroom spin.
-- Photo mode with camera angles, backgrounds, 4K photos and a shareable livery card.
+- A Before view to compare against the original skin.
 - A short guided tour the first time you open the app.
 - It finds your Assetto Corsa folder and lists every car, including cars moved to another drive with a
   junction (`mklink /J`).
@@ -90,6 +100,6 @@ To learn the code from scratch, open [`explanation/learn.html`](explanation/lear
 to learn it, with a prompt for Claude per step.
 
 Built with Electron, electron-vite, React, Tailwind CSS, three.js and React Three Fiber, in plain JavaScript.
-The flags and fonts in the sticker library are free assets; their licences are in
+The flags, the fonts and the scanned materials in the garages are free assets; their licences are in
 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Screenshots show the Ferrari 488 GT3 that comes with
 Assetto Corsa, painted in EDITRace.

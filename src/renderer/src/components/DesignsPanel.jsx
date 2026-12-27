@@ -311,7 +311,7 @@ export default function DesignsPanel({ editor, built }) {
             >
               <img src={shapePreviewUrl(shapeById(design.preview), { color: accent, color2: '#111111' })} alt="" className="h-12 w-full object-contain" />
               <span className="text-sm text-zinc-100">{design.name}</span>
-              <span className="text-[11px] leading-tight text-zinc-500">{design.hint}</span>
+              <span className="text-xs leading-tight text-zinc-500">{design.hint}</span>
             </button>
           ))}
         </div>

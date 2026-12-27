@@ -1,5 +1,5 @@
-// Right panel, bottom: facts about the loaded kn5 file, any problems found,
-// and the node tree.
+// Below the skins, closed until you open it: which model file is shown, facts
+// about it, any problems found, and the node tree.
 
 import NodeTree from './NodeTree.jsx'
 
@@ -15,15 +15,32 @@ function Row({ label, value }) {
 const mb = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
 const n = (x) => x.toLocaleString()
 
-export default function ModelInfo({ loaded, built, skinFiles }) {
+export default function ModelInfo({ loaded, built, skinFiles, car, kn5File, onKn5 }) {
   const { model } = loaded
   // A texture missing from the kn5 is fine if the selected skin provides it
   // (many cars keep their livery textures only in the skin folders).
   const fromSkin = new Set((skinFiles ?? []).map((f) => f.name.toLowerCase()))
   const problems = (built?.textureProblems ?? []).filter((p) => !fromSkin.has(p.texture.toLowerCase()))
   return (
-    <section className="p-4 text-xs" data-testid="model-info">
-      <h2 className="font-wide text-lg text-zinc-100">Model</h2>
+    <details className="border-t border-zinc-800 p-4 text-xs" data-testid="model-info">
+      <summary className="cursor-pointer text-sm text-zinc-400 hover:text-zinc-100">Car file details</summary>
+      {car.kn5Files.length > 1 && (
+        <label className="mt-3 block text-zinc-400">
+          Model file to show
+          <select
+            value={kn5File ?? ''}
+            onChange={(e) => onKn5(e.target.value)}
+            className="mt-1 w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-sm text-zinc-200"
+            data-testid="kn5-select"
+          >
+            {car.kn5Files.map((f) => (
+              <option key={f.file} value={f.file}>
+                {f.file} ({mb(f.sizeBytes)}){f.file === car.defaultKn5 ? ' – main model' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <dl className="mt-3 space-y-1">
         <Row label="File" value={loaded.kn5File} />
         <Row label="Size" value={mb(loaded.fileSizeBytes)} />
@@ -68,6 +85,6 @@ export default function ModelInfo({ loaded, built, skinFiles }) {
           <NodeTree root={model.root} />
         </div>
       </details>
-    </section>
+    </details>
   )
 }

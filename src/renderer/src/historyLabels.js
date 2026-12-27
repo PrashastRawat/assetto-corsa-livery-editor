@@ -10,6 +10,7 @@ const stickers = (n) => (n === 1 ? 'a sticker' : `${n} stickers`)
 /** What happened to one sticker that's in both versions (`count`: how many changed). */
 function stickerChange(old, now, count) {
   const what = count > 1 ? `${count} stickers` : 'sticker'
+  if (old.imageId !== now.imageId && now.trim) return 'Cut sticker'
   if (old.imageId !== now.imageId) return count > 1 ? `New colours for ${count} stickers` : 'Sticker picture'
   if (old.hidden !== now.hidden) return `${now.hidden ? 'Hid' : 'Showed'} ${what}`
   if (old.locked !== now.locked) return `${now.locked ? 'Locked' : 'Unlocked'} ${what}`

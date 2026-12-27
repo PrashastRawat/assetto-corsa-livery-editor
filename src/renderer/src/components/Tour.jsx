@@ -1,6 +1,6 @@
 // The guided tour: a few steps that each light up one part of the screen
 // with a short explanation. It starts by itself the first time a car is on
-// screen, and the "?" in the top bar plays it again.
+// screen, and "Tour" in the top bar plays it again.
 //
 // The spotlight is one box over the part being explained, with a huge
 // shadow around it that darkens everything else. Nothing here catches the
@@ -27,12 +27,12 @@ const STEPS = [
   {
     target: '[data-tab="stickers"]',
     title: 'Stickers',
-    text: 'Shapes, numbers, sponsors, flags or your own pictures. Drag them on the car, fill a whole panel, or cut them to any shape.'
+    text: 'Shapes, numbers, sponsors, flags or your own pictures. Drag them on the car, pull the dots to resize or turn them, and cut them right on the car.'
   },
   {
     target: '[data-testid=editor-toolbar]',
     title: 'Toolbar',
-    text: 'Undo, History, Before, Spin and Photo. Save turns your livery into a skin you can pick in Assetto Corsa.'
+    text: 'Undo, compare with before, and Show car: the whole screen, with light and photos. Save turns your livery into a skin you can pick in Assetto Corsa.'
   }
 ]
 

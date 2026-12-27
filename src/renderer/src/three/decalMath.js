@@ -14,6 +14,9 @@
 //   mirror             also draw a twin on the other side of the car
 //   mirrorFlip         the twin shows the picture flipped (a true mirror image)
 //   panelOnly          cut off at the edges of its panel (see carParts.js)
+//   trim               a cut sticker: the part of its picture that's left, { x, y, w, h }
+//                      from 0 to 1 across and down. The picture itself keeps its size,
+//                      so cutting never moves what's left (stickers/cut.js)
 //   fit                'project': projected onto the body like a slide projector
 //                      'wrap': bends with the surface like vinyl (vinylWrap.js)
 //
@@ -124,7 +127,26 @@ export function pointInDecal(decal, point) {
 /** Is this car-space point on the sticker (used to "grab" it with the mouse)? */
 export function isOnDecal(decal, point) {
   const p = pointInDecal(decal, point)
-  return Math.abs(p.x) <= 0.5 && Math.abs(p.y) <= 0.5 && Math.abs(p.z) <= 0.5
+  const { x, y, w, h } = decal.trim ?? WHOLE
+  const [across, down] = [p.x + 0.5, 0.5 - p.y]
+  return across >= x && across <= x + w && down >= y && down <= y + h && Math.abs(p.z) <= 0.5
+}
+
+const WHOLE = { x: 0, y: 0, w: 1, h: 1 }
+
+/**
+ * The part of the sticker you see (all of it, unless it was cut), in metres
+ * along the sticker's own right and up, measured from its centre.
+ * @returns {{ left: number, right: number, bottom: number, top: number, dx: number, dy: number }}
+ *   dx, dy: the middle of that part
+ */
+export function visiblePart(decal) {
+  const { x, y, w, h } = decal.trim ?? WHOLE
+  const height = decal.width * decal.aspect
+  const across = [x - 0.5, x + w - 0.5].map((v) => v * decal.width * (decal.flip ? -1 : 1)).sort((a, b) => a - b)
+  const [left, right] = across
+  const [bottom, top] = [(0.5 - y - h) * height, (0.5 - y) * height]
+  return { left, right, bottom, top, dx: (left + right) / 2, dy: (bottom + top) / 2 }
 }
 
 /**
